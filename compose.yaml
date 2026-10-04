@@ -1,0 +1,39 @@
+name: pengepul
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pengepul}
+      POSTGRES_DB: ${POSTGRES_DB:-pengepul}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup first}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+  migrate:
+    image: migrate/migrate:v4.20.1@sha256:76cc2074cb6642631f34a898ced71e6aeaa6b1a4d78c4daa743275a22e0c5be7
+    profiles: [tools]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/migrations:/migrations:ro
+    entrypoint: ['/bin/sh', '/tooling/migrate.sh']
+    environment:
+      PGUSER: ${POSTGRES_USER:-pengepul}
+      PGDATABASE: ${POSTGRES_DB:-pengepul}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Run npm run setup first}
+    configs:
+      - source: migrate_script
+        target: /tooling/migrate.sh
+configs:
+  migrate_script:
+    file: ./infra/migrate.sh
+volumes:
+  postgres_data:

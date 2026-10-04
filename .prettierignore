@@ -1,0 +1,14 @@
+.tools/
+.cache/
+node_modules/
+**/node_modules/
+**/build/
+**/dist/
+**/.gradle/
+**/.kotlin/
+android/app/schemas/
+docs/
+AGENTS.md
+README.md
+package-lock.json
+**/*.sum

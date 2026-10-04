@@ -1,0 +1,76 @@
+name: Foundation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: foundation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.3'
+      - run: node scripts/dev.mjs check-format-go
+      - run: node scripts/dev.mjs check-backend
+      - run: go test -race ./...
+        working-directory: backend
+      - run: docker build -t pengepul-api:ci backend
+      - run: node scripts/dev.mjs generate
+      - run: git diff --exit-code -- backend/internal/platform/dbgen
+      - run: node scripts/dev.mjs setup
+      - run: node scripts/dev.mjs db-up
+      - run: node scripts/dev.mjs migrate-up
+      - run: node scripts/dev.mjs integration
+      # Verify reversible migrations and a clean reapplication on CI's disposable database.
+      - run: node scripts/dev.mjs migrate-down
+      - run: node scripts/dev.mjs migrate-up
+      - run: node scripts/dev.mjs migrate-up
+      - run: node scripts/dev.mjs integration
+      - if: always()
+        run: docker compose down --volumes
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.3'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run check:web
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.3'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - run: chmod +x android/gradlew
+      - run: node scripts/dev.mjs check-android
+      - run: git diff --exit-code -- android/app/schemas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-reports
+          path: android/app/build/reports

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Pengepul</string>
+    <string name="welcome">Selamat datang</string>
+    <string name="foundation_message">Ruang kerja Anda sedang disiapkan.</string>
+    <string name="about">Tentang aplikasi</string>
+    <string name="about_message">Pengepul membantu pekerjaan sehari-hari usaha pengepul hasil pertanian.</string>
+    <string name="back">Kembali</string>
+</resources>

@@ -50,3 +50,22 @@ weighing session
 ```
 
 Do not start with dashboards, analytics, or microservices.
+
+## Phase 0 development
+
+The foundation now includes Go health endpoints, a PostgreSQL identity/tenant
+schema, Android and admin-web shells, and CI. Product workflows are not implemented.
+
+See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
+Android builds, migrations, and all verification commands.
+
+```sh
+npm ci
+npm run setup
+npm run db:up
+npm run db:migrate
+npm run dev:backend
+```
+
+Run `npm run dev:web` in another terminal. Use `npm run check` for all builds and
+unit checks, and `npm run test:integration` against the local migrated database.

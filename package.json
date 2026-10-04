@@ -1,0 +1,35 @@
+{
+  "name": "pengepul",
+  "private": true,
+  "version": "0.0.0",
+  "workspaces": [
+    "admin-web"
+  ],
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "scripts": {
+    "setup": "node scripts/dev.mjs setup",
+    "db:up": "node scripts/dev.mjs db-up",
+    "db:down": "node scripts/dev.mjs db-down",
+    "db:migrate": "node scripts/dev.mjs migrate-up",
+    "db:rollback": "node scripts/dev.mjs migrate-down",
+    "dev:backend": "node scripts/dev.mjs backend",
+    "dev:web": "npm run dev --workspace admin-web",
+    "generate": "node scripts/dev.mjs generate",
+    "check:backend": "node scripts/dev.mjs check-backend",
+    "check:android": "node scripts/dev.mjs check-android",
+    "check:web": "npm run build --workspace admin-web && npm test --workspace admin-web",
+    "test:integration": "node scripts/dev.mjs integration",
+    "test:android:device": "node scripts/dev.mjs android-device-test",
+    "check": "npm run format:check && npm run check:backend && npm run check:web && npm run check:android",
+    "format": "prettier --write . && node scripts/dev.mjs format-go",
+    "format:check": "prettier --check . && node scripts/dev.mjs check-format-go"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
+  },
+  "overrides": {
+    "vite": "6.4.3"
+  }
+}

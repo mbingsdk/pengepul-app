@@ -1,0 +1,16 @@
+.env
+!.env.example
+.tools/
+.cache/
+**/node_modules/
+**/dist/
+**/build/
+**/.gradle/
+**/.kotlin/
+**/local.properties
+**/*.tsbuildinfo
+**/coverage/
+**/.idea/
+*.iml
+*.log
+.DS_Store
