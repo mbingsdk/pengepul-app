@@ -1,0 +1,160 @@
+# Product & Engineering Roadmap
+
+This roadmap prioritizes proving the core operational loop before broad feature coverage.
+
+## Phase 0 — Foundation
+
+Deliverables:
+- repository structure;
+- PRD/domain/design/architecture docs;
+- Android/backend/admin web scaffolds;
+- CI;
+- local PostgreSQL;
+- migration framework;
+- auth/tenant skeleton;
+- design tokens;
+- basic observability.
+
+Exit criteria:
+- developer can run stack locally;
+- CI is green;
+- tenant/user model exists;
+- documented coding/architecture rules are enforced.
+
+## Phase 1 — Field Weighing Vertical Slice
+
+Build:
+- supplier;
+- commodity;
+- configurable grades;
+- weighing session;
+- repeated weighing entries;
+- tare;
+- package sequence;
+- draft/resume;
+- local Room persistence;
+- offline queue;
+- sync/idempotency;
+- review/finalize;
+- basic audit.
+
+Exit criteria:
+- 20+ packages can be weighed offline without navigation friction;
+- app restart does not lose saved entries;
+- duplicate sync does not duplicate entries;
+- final session can be reconstructed.
+
+## Phase 2 — Purchase, Ledger, Payment
+
+Build:
+- grouped subtotals by commodity/grade/price segment;
+- provisional/final price;
+- purchase finalization;
+- partial payment;
+- kasbon/advance;
+- supplier ledger;
+- corrections/reversals;
+- opening supplier balances.
+
+Exit criteria:
+- purchase total matches entries;
+- partial payment produces correct remaining payable;
+- finalized purchase cannot be silently edited.
+
+## Phase 3 — Inventory & Sorting
+
+Build:
+- purchase inventory-in;
+- stock by commodity/grade;
+- movement history;
+- sorting/regrading;
+- shrinkage;
+- opening stock.
+
+Exit criteria:
+- inventory can be explained entirely from movements;
+- regrading preserves mass balance or explicitly records shrinkage.
+
+## Phase 4 — Sales & Receivables
+
+Build:
+- customers;
+- sales;
+- outgoing stock;
+- partial customer payment;
+- receivable ledger;
+- return/rejection/correction;
+- receivable aging.
+
+Exit criteria:
+- one sale updates inventory, payment, and receivable exactly once.
+
+## Phase 5 — Owner/Admin Operations
+
+Build:
+- home summary;
+- needs-attention queue;
+- transaction review;
+- price control/history;
+- balances;
+- daily close;
+- basic reports;
+- employee activity/audit.
+
+Exit criteria:
+- owner can operate without daily manual recopying from field books.
+
+## Phase 6 — Documents & Communication
+
+Build:
+- purchase PDF;
+- payment receipt PDF;
+- sales PDF;
+- share intent;
+- email;
+- notification outbox;
+- WhatsApp provider adapter;
+- QR verification;
+- optional Bluetooth printer proof-of-concept.
+
+Exit criteria:
+- transaction completion is independent from communication provider availability.
+
+## Phase 7 — SaaS Platform
+
+Build:
+- platform admin web;
+- tenant status;
+- trial;
+- subscription;
+- billing/invoice;
+- plan/limits;
+- support tooling;
+- feature flags;
+- platform audit.
+
+Exit criteria:
+- a new business can register, trial, subscribe, and be administered without direct database intervention.
+
+## Phase 8 — Hardware Enhancements
+
+Only after manual-entry workflow is proven:
+- Bluetooth scale integration;
+- serial/RS232 bridge experiments;
+- auto-capture when stable;
+- package QR labels;
+- load/unload scanning.
+
+Hardware integration must be additive. Manual weighing input remains a supported fallback.
+
+## MVP launch gate
+
+Before real money operations:
+- idempotency tests;
+- ledger invariant tests;
+- inventory invariant tests;
+- offline recovery tests;
+- backup/restore rehearsal;
+- security review;
+- field usability test with real workers;
+- compare paper vs app time for realistic package counts.
