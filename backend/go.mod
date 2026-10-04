@@ -2,7 +2,7 @@ module pengepul.local/backend
 
 go 1.26.8
 
-require github.com/jackc/pgx/v5 v5.9.2
+require github.com/jackc/pgx/v5 v5.11.0
 
 require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
