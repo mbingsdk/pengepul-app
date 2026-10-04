@@ -1,0 +1,240 @@
+# Domain Model
+
+## Core aggregate map
+
+```text
+Business
+├─ Members / Roles
+├─ Suppliers
+├─ Customers
+├─ Commodities
+│   └─ Grade schemes / Grades
+├─ Price history
+├─ Weighing sessions
+│   └─ Weighing entries
+├─ Purchases
+│   └─ Purchase lines / price segments
+├─ Ledger accounts + entries
+├─ Payments
+├─ Inventory movements
+├─ Sales
+├─ Documents
+└─ Audit events
+```
+
+## Business and membership
+
+### Business
+Tenant/workspace representing one collector business.
+
+Key fields:
+- id
+- name
+- phone
+- address/location text
+- timezone
+- status
+- trial/subscription references
+
+### Membership
+Connects user to business.
+
+Roles initially:
+- OWNER
+- ADMIN
+- FIELD_WORKER
+
+Permissions should be explicit enough to evolve beyond role names.
+
+## Party model
+
+Suppliers and customers are business contacts. A person/business may eventually act as both, but MVP may expose separate supplier/customer views.
+
+Do not model balances as mutable fields on party rows.
+
+## Commodity and grade
+
+### Commodity
+Examples: wortel, tomat, kubis, kentang.
+
+### Grade
+Configurable within commodity or grade scheme.
+
+Examples for wortel may include Besar, Sedang, Kecil, Kotor, Campur, but these are data, not hard-coded enum values.
+
+A grade can contain:
+- display name;
+- code;
+- sort order;
+- active flag;
+- optional default buy/sell price.
+
+## Weighing session
+
+Represents one operational weighing context/visit.
+
+Possible states:
+- DRAFT
+- IN_PROGRESS
+- REVIEW
+- FINALIZED
+- CANCELED
+
+Contains:
+- supplier;
+- field worker;
+- started/finished timestamps;
+- optional expected package count;
+- notes;
+- device/source metadata.
+
+A session may include multiple commodities and grades.
+
+## Weighing entry
+
+One captured package/container/batch weight.
+
+Fields conceptually include:
+- session_id;
+- sequence_number;
+- commodity_id;
+- grade_id;
+- gross_weight_grams;
+- tare_weight_grams;
+- net_weight_grams;
+- package/container type;
+- status;
+- captured_at;
+- captured_by;
+- device_id.
+
+Canceled/reweighed entries retain history.
+
+## Purchase
+
+A finalized commercial result derived from a session.
+
+Purchase lines group economically equivalent entries, normally by:
+- commodity;
+- grade;
+- price segment.
+
+A price change during one session creates another price segment rather than rewriting earlier entries.
+
+Purchase contains immutable snapshots needed to reproduce totals.
+
+## Price
+
+Price history and transaction price are different concepts.
+
+- market/default price may change freely with history;
+- agreed/final transaction price is snapshotted;
+- finalized transaction price never changes retroactively;
+- corrections create explicit adjustment records.
+
+Useful price states:
+- DRAFT
+- OFFERED
+- AGREED
+- PROVISIONAL
+- FINAL
+- ADJUSTED
+
+## Ledger
+
+Ledger is the source of truth for balances.
+
+Examples:
+- purchase payable to supplier;
+- supplier advance/kasbon;
+- supplier payment;
+- sale receivable from customer;
+- customer payment;
+- correction/reversal;
+- opening balance.
+
+Every entry records:
+- business;
+- party/account;
+- type;
+- amount rupiah integer;
+- reference entity;
+- effective time;
+- created by;
+- immutable audit metadata.
+
+A displayed balance is the sum of relevant ledger entries.
+
+## Payment
+
+Represents transfer of money and references ledger effects.
+
+Methods initially:
+- CASH
+- BANK_TRANSFER
+- OTHER
+
+Partial payments are first-class.
+
+## Inventory movement
+
+Inventory is derived from append-only movements.
+
+Movement types:
+- PURCHASE_IN
+- SALE_OUT
+- SORT_IN / SORT_OUT
+- SHRINKAGE
+- RETURN_IN / RETURN_OUT
+- CORRECTION
+- OPENING_BALANCE
+
+Dimension at minimum:
+- commodity;
+- grade;
+- business;
+- weight grams.
+
+Do not store only one mutable stock number without movement history.
+
+## Sorting/regrading
+
+A mixed input stock can be transformed into multiple graded outputs plus shrinkage.
+
+Example:
+```text
+1000 kg Campur OUT
+350 kg Besar IN
+400 kg Sedang IN
+180 kg Kecil IN
+50 kg Kotor IN
+20 kg Shrinkage
+```
+
+Mass balance should be validated.
+
+## Sale
+
+Sale mirrors purchase principles:
+- customer;
+- grouped sale lines;
+- immutable price snapshots;
+- inventory out;
+- payment;
+- receivable for remaining amount;
+- correction/return history.
+
+## Opening balances
+
+Migration uses explicit `OPENING_BALANCE` entries for:
+- supplier/customer balances;
+- inventory;
+- optionally cash/account balances.
+
+Do not fabricate detailed historic transactions from incomplete books.
+
+## Units
+
+- Money persisted in integer Rupiah.
+- Weight persisted in integer grams.
+- UI may display kg with decimal fraction.
