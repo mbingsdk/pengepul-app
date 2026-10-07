@@ -1,0 +1,263 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { parseEnv } from 'node:util';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// Every run owns a new Compose project, volume, container and image tag.
+// Cleanup must never use the developer's default Compose project or volume.
+const project = `pengepul-verify-${randomBytes(6).toString('hex')}`;
+const scratch = join(root, '.cache', project);
+mkdirSync(scratch, { recursive: true });
+const template = readFileSync(join(root, '.env.example'), 'utf8');
+const content = template.replace(
+  'replace-with-a-local-random-password',
+  randomBytes(24).toString('hex'),
+);
+const settings = parseEnv(content);
+assert.ok(
+  settings.POSTGRES_PASSWORD &&
+    !settings.POSTGRES_PASSWORD.includes('replace-'),
+);
+const envFile = join(scratch, '.env');
+writeFileSync(envFile, content, { mode: 0o600, flag: 'wx' });
+const env = { ...process.env };
+// Exercise .env.example without inheriting local connection/Compose overrides.
+for (const key of Object.keys(env)) {
+  if (
+    /^(POSTGRES_|PG|COMPOSE_|DATABASE_URL$|TEST_DATABASE_URL$|HTTP_ADDR$)/.test(
+      key,
+    )
+  )
+    delete env[key];
+}
+// The only template override is an ephemeral loopback port to avoid collisions.
+env.POSTGRES_PORT = '0';
+const composeArgs = [
+  'compose',
+  '--project-name',
+  project,
+  '--env-file',
+  envFile,
+  '-f',
+  join(root, 'compose.yaml'),
+];
+const image = `pengepul-api:${project}`;
+const container = `${project}-api`;
+let databaseStarted = false;
+let imageBuilt = false;
+let apiStarted = false;
+
+function run(
+  executable,
+  args,
+  { capture = false, cwd = root, extraEnv = {} } = {},
+) {
+  const result = spawnSync(executable, args, {
+    cwd,
+    env: { ...env, ...extraEnv },
+    encoding: 'utf8',
+    stdio: capture ? 'pipe' : 'inherit',
+    timeout: 600_000,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    if (capture) console.error(result.stderr);
+    throw new Error(`${executable} failed (${result.status})`);
+  }
+  return result.stdout?.trim() ?? '';
+}
+const compose = (args, options) =>
+  run('docker', [...composeArgs, ...args], options);
+const sql = (query) =>
+  compose(
+    [
+      'exec',
+      '-T',
+      'postgres',
+      'psql',
+      '-U',
+      settings.POSTGRES_USER,
+      '-d',
+      settings.POSTGRES_DB,
+      '-At',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      query,
+    ],
+    { capture: true },
+  );
+const migrate = (...args) => compose(['run', '--rm', 'migrate', ...args]);
+async function health(base, path, status, bodyStatus) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    try {
+      const response = await fetch(`${base}${path}`, {
+        signal: AbortSignal.timeout(4_000),
+      });
+      assert.equal(response.status, status);
+      assert.deepEqual(await response.json(), { status: bodyStatus });
+      assert.match(response.headers.get('x-request-id'), /^[a-f0-9]{32}$/);
+      return;
+    } catch (error) {
+      if (attempt === 29) throw error;
+      await delay(300);
+    }
+  }
+}
+
+try {
+  console.log(`Fresh infrastructure verification: ${project}`);
+  compose(['config', '--quiet']);
+  assert.equal(
+    run(
+      'docker',
+      [
+        'volume',
+        'ls',
+        '--filter',
+        `label=com.docker.compose.project=${project}`,
+        '--format',
+        '{{.Name}}',
+      ],
+      { capture: true },
+    ),
+    '',
+  );
+  databaseStarted = true;
+  compose(['up', '-d', '--wait', '--wait-timeout', '90', 'postgres']);
+  assert.equal(
+    sql("SELECT count(*) FROM pg_tables WHERE schemaname='public'"),
+    '0',
+    'database must start empty',
+  );
+  console.log(
+    `PostgreSQL ${sql('SHOW server_version')}: fresh empty database confirmed.`,
+  );
+  migrate('up');
+  const version = sql('SELECT version FROM schema_migrations WHERE NOT dirty');
+  assert.match(version, /^\d+$/);
+  assert.equal(
+    sql(
+      "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname='public' AND tablename <> 'schema_migrations'",
+    ),
+    'businesses,memberships,users',
+  );
+  const address = compose(['port', 'postgres', '5432'], { capture: true });
+  const credentials = `${encodeURIComponent(settings.POSTGRES_USER)}:${encodeURIComponent(settings.POSTGRES_PASSWORD)}`;
+  const databaseName = encodeURIComponent(settings.POSTGRES_DB);
+  const testURL = `postgres://${credentials}@${address}/${databaseName}?sslmode=disable`;
+  const integration = () =>
+    run(
+      'go',
+      ['test', '-tags=integration', '-count=1', './internal/platform/database'],
+      {
+        cwd: join(root, 'backend'),
+        extraEnv: { TEST_DATABASE_URL: testURL },
+      },
+    );
+  integration();
+  migrate('down', '-all');
+  assert.equal(
+    sql(
+      "SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename <> 'schema_migrations'",
+    ),
+    '0',
+  );
+  migrate('up');
+  migrate('up');
+  assert.equal(
+    sql('SELECT version FROM schema_migrations WHERE NOT dirty'),
+    version,
+  );
+  integration();
+  run('docker', ['build', '-t', image, 'backend']);
+  imageBuilt = true;
+  run(
+    'docker',
+    [
+      'run',
+      '-d',
+      '--name',
+      container,
+      '--network',
+      `${project}_default`,
+      '-p',
+      '127.0.0.1::8080',
+      '-e',
+      'DATABASE_URL',
+      image,
+    ],
+    {
+      capture: true,
+      extraEnv: {
+        DATABASE_URL: `postgres://${credentials}@postgres:5432/${databaseName}?sslmode=disable`,
+      },
+    },
+  );
+  apiStarted = true;
+  const port = run(
+    'docker',
+    [
+      'inspect',
+      '--format',
+      '{{(index (index .NetworkSettings.Ports "8080/tcp") 0).HostPort}}',
+      container,
+    ],
+    { capture: true },
+  );
+  const base = `http://127.0.0.1:${port}`;
+  assert.equal(
+    run('docker', ['inspect', '--format', '{{.Config.User}}', container], {
+      capture: true,
+    }).split(':')[0],
+    '65532',
+  );
+  await health(base, '/healthz', 200, 'ok');
+  await health(base, '/livez', 200, 'ok');
+  assert.equal((await fetch(`${base}/purchases`)).status, 404);
+  compose(['stop', 'postgres']);
+  await health(base, '/healthz', 503, 'unavailable');
+  await health(base, '/livez', 200, 'ok');
+  compose(['up', '-d', '--wait', '--wait-timeout', '90', 'postgres']);
+  await health(base, '/healthz', 200, 'ok');
+  run('docker', ['stop', '--time', '15', container], { capture: true });
+  assert.equal(
+    run('docker', ['inspect', '--format', '{{.State.ExitCode}}', container], {
+      capture: true,
+    }),
+    '0',
+    'graceful API shutdown',
+  );
+  console.log(
+    'PASS: fresh Compose startup, migration round trip/idempotency, integration, container build, health outage/recovery and graceful shutdown.',
+  );
+} finally {
+  // All names above are generated here, never taken from user input or .env.
+  const failures = [];
+  for (const [needed, cleanup] of [
+    [
+      apiStarted,
+      () => run('docker', ['rm', '-f', container], { capture: true }),
+    ],
+    [databaseStarted, () => compose(['down', '--volumes', '--remove-orphans'])],
+    [
+      imageBuilt,
+      () => run('docker', ['image', 'rm', image], { capture: true }),
+    ],
+  ]) {
+    if (needed) {
+      try {
+        cleanup();
+      } catch (error) {
+        failures.push(error.message);
+      }
+    }
+  }
+  if (failures.length)
+    throw new Error(`Cleanup failed for ${project}: ${failures.join('; ')}`);
+}
