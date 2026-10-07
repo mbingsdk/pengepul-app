@@ -31,9 +31,10 @@ AI agents and contributors must read, in order:
 4. [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)
 5. [docs/OFFLINE_SYNC.md](./docs/OFFLINE_SYNC.md)
 6. [docs/DESIGN.md](./docs/DESIGN.md)
-7. [docs/TECH_STACK.md](./docs/TECH_STACK.md)
-8. [docs/SECURITY.md](./docs/SECURITY.md)
-9. [docs/ROADMAP.md](./docs/ROADMAP.md)
+7. [docs/DESIGN_TOKENS.md](./docs/DESIGN_TOKENS.md)
+8. [docs/TECH_STACK.md](./docs/TECH_STACK.md)
+9. [docs/SECURITY.md](./docs/SECURITY.md)
+10. [docs/ROADMAP.md](./docs/ROADMAP.md)
 
 ## First vertical slice
 
