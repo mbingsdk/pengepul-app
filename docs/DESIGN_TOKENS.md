@@ -151,6 +151,50 @@ CSS variables should mirror semantic names, e.g.:
 
 React components should consume these variables through project-owned component styles.
 
+## Accessible implementation aliases
+
+These additions preserve the base palette while making control and status text
+readable at normal sizes. They are part of the shared contract, not per-screen overrides.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `onBrand` | `#101010` | Text on `brand` and `brandPressed`; white does not meet 4.5:1 |
+| `controlBorder` | `#5F6670` | Input/secondary-button boundaries; `border` is for noncritical separators |
+| `successText` | `#246447` | Text/icons on `successSoft` |
+| `warningText` | `#805500` | Text/icons on `warningSoft`, including offline notices |
+
+`textMuted` is decorative only, not normal-size text. Use `textSecondary` for
+captions and supporting copy. `success` and `warning` remain the original palette
+colors; their soft-background text pairs fall slightly below 4.5:1, so use the aliases.
+Use `info` on `infoSoft`, `danger` on `dangerSoft`, and white on a solid danger button.
+Normal text pairs must meet 4.5:1; critical boundaries and focus indicators 3:1.
+These checks follow [WCAG contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum/).
+
+### Concrete typography and sizing
+
+Android uses sp; web uses rem relative to the default 16px and supports browser zoom.
+Roboto is native on Android; web uses Roboto when installed, then Segoe UI/system
+sans-serif without downloading fonts. No new font dependency is required.
+
+| Role | Size / line-height | Weight |
+| --- | --- | --- |
+| titleLarge | 28 / 36 | 700 |
+| titleMedium | 20 / 28 | 500 |
+| body | 16 / 24 | 400 |
+| label | 14 / 20 | 500 |
+| caption | 12 / 18 | 400 |
+| numericHero | 40 / 48 | 700, tabular |
+| numericTable | 16 / 24 | 400, tabular |
+| monoMeta | 12 / 18 | 400, monospace |
+
+Minimum target: 48dp/48px. UI icon: 24dp/24px. Border: 1dp/1px, focus: 2dp/2px,
+active navigation indicator: 3dp/3px. Brand width: 220dp/px; compact header: 104dp/px.
+Content max width: Android 560dp, web 960px, web login form 560px.
+Components may grow vertically; do not constrain text to fixed-height containers.
+`none` is flat, `low` is 1dp, `soft` is 2dp, `overlay` is 6dp on Android.
+Web shadow recipes are centralized in `tokens.css`; low elevation is the default
+for optional cards. Critical controls always retain explicit boundaries.
+
 ## Theme scope
 
 Initial production focus is light mode because:

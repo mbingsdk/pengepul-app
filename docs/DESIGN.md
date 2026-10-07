@@ -2,7 +2,18 @@
 
 ## Design direction
 
-Pengepul APP uses a restrained **Neumorphic Schematic Lite** visual language.
+Lame uses a restrained **Neumorphic Schematic Lite** visual language.
+
+The permanent product identity, canonical logo, and placement rules are defined
+in [BRAND.md](BRAND.md). Phase 0 uses clearly labeled placeholders, never sample
+transactions presented as real data. Login previews collect no credentials.
+
+Use the accessibility text aliases in [DESIGN_TOKENS.md](DESIGN_TOKENS.md):
+`onBrand` on red actions and `successText` / `warningText` on soft status backgrounds.
+This explicitly supplements the base palette so normal-size text meets 4.5:1.
+All interactive targets are at least 48dp on Android / 48px on web; layouts must
+wrap or scroll at large font sizes. Inputs have persistent labels above the field
+and accessible names; required/error instructions must not depend on color.
 
 The product must feel:
 - quiet;

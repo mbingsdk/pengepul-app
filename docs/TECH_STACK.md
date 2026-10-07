@@ -2,7 +2,7 @@
 
 ## Selection policy
 
-Pengepul APP favors stable, widely used, well-supported technology with predictable maintenance.
+Lame favors stable, widely used, well-supported technology with predictable maintenance.
 
 Rules:
 - prefer stable releases, not alpha/beta/RC for core infrastructure;
@@ -77,7 +77,7 @@ Exact versions should be pinned in build files/lockfiles at implementation time.
 - accessible component primitives
 - project-owned design tokens/components
 
-The admin web is for the Pengepul APP platform operator, not the primary field workflow.
+The admin web is for the Lame platform operator, not the primary field workflow.
 
 Avoid duplicating business logic in the frontend.
 

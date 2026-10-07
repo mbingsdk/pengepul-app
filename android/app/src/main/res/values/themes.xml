@@ -1,7 +1,8 @@
 <resources>
-    <style name="Theme.Pengepul" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.Lame" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:colorAccent">#245C44</item>
+        <item name="android:colorAccent">@color/lame_brand</item>
+        <item name="android:windowBackground">@color/lame_canvas</item>
     </style>
 </resources>

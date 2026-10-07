@@ -2,7 +2,7 @@
 
 ## 1. Product summary
 
-Pengepul APP is an Android-first operational system for agricultural collectors. It replaces fragmented paper books used for weighing, purchasing, debts, receivables, payments, inventory, selling, and daily reconciliation.
+Lame is an Android-first operational system for agricultural collectors. It replaces fragmented paper books used for weighing, purchasing, debts, receivables, payments, inventory, selling, and daily reconciliation.
 
 The product must fit real field work rather than forcing users to adopt formal accounting workflows.
 

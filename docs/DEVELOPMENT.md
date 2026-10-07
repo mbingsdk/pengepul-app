@@ -62,7 +62,8 @@ constructs `DATABASE_URL` from local settings; an explicitly supplied
 - `http://127.0.0.1:8080/healthz`: database reachability; 200 when available, 503
   with a generic JSON body otherwise. This is not a migration-version check.
 - `http://127.0.0.1:5173`: admin web shell. Vite proxies `/api` to the backend;
-  no permissive CORS policy is needed. There are no authentication screens yet.
+  no permissive CORS policy is needed. The login screen is a preview only and
+  collects no credentials; authentication is not implemented.
 
 `npm run db:down` stops the local stack and retains its database volume.
 `npm run db:rollback` reverses one migration and **drops the foundation tables**;
@@ -177,12 +178,101 @@ Platform administrator access is not a tenant membership role.
 
 Backend HTTP infrastructure owns health routes and structured request IDs/logging.
 Future use cases and domain behavior belong in their own modules, outside handlers.
-The web shell uses project-owned neutral design tokens and native accessible
+The web shell uses project-owned Lame design tokens and native accessible
 elements; no component framework is needed for these placeholder pages.
 
 The backend Dockerfile produces a non-root binary image. Production hosting,
 TLS, actual web security headers/reverse proxy, credentials, backups, telemetry
 exporters, authentication and any external side effects remain future work.
+
+## Lame brand and reusable UI foundation
+
+Read [BRAND.md](BRAND.md), [DESIGN.md](DESIGN.md), and
+[DESIGN_TOKENS.md](DESIGN_TOKENS.md) before changing visible UI.
+`logo.png` is the immutable canonical raster; never replace it with an approximation.
+All application assets are committed, so normal builds need no Python or image tools.
+
+For asset maintenance only, create an isolated Python environment and install
+the pinned Pillow 11.3.0 dependency from `scripts/brand-requirements.txt`:
+
+```sh
+python -m venv .tools/brand-venv
+```
+
+PowerShell:
+
+```powershell
+.tools/brand-venv/Scripts/python.exe -m pip install -r scripts/brand-requirements.txt
+.tools/brand-venv/Scripts/python.exe scripts/generate-brand-assets.py
+```
+
+POSIX:
+
+```sh
+.tools/brand-venv/bin/python -m pip install -r scripts/brand-requirements.txt
+.tools/brand-venv/bin/python scripts/generate-brand-assets.py
+```
+
+The script is repository-relative and checksum-guards the source. It crops the
+mark/wordmark and resizes without repainting. Review the crop coordinates and
+safe area if a new canonical source is explicitly approved. Review generated
+image diffs, run it twice to confirm no changes on the second run, then run
+`npm run verify:phase0`. Pillow is an optional asset-authoring tool only.
+
+Android assets live under `android/app/src/main/res/`: raster wordmark/mark in
+`drawable-nodpi`, launcher images in density-qualified `mipmap-*`, the adaptive
+definition in `mipmap-anydpi-v26`, and the system splash in `values-v31/themes.xml`.
+Android 12+ displays the adaptive mark; older versions use a light startup window.
+Internal `id.pengepul.app` identifiers remain stable; the display name is Lame.
+
+Compose foundation: `android/app/src/main/java/id/pengepul/app/ui/designsystem/`:
+
+- `Tokens.kt`: LameColors, LameTypography, LameSpacing, LameRadius, LameElevation,
+  and semantic control/content sizes.
+- `LameTheme.kt`: light Material theme and shapes; system bars stay legible even
+  when the device prefers dark mode.
+- `Primitives.kt`: primary/secondary/danger buttons, card, numeric/text inputs,
+  list row, status chip, top bar, bottom navigation, empty/offline states, and logo.
+- `LameIcons.kt`: one small project-owned outline icon family; brand art remains raster.
+- `QuantityText.kt`: MoneyText/WeightText and exact Indonesian display formatting
+  from integer Rupiah/grams, including signed Long limits. No financial calculations.
+
+Future screens must consume these tokens/components; add shared variants here
+instead of embedding raw colors or arbitrary spacing. Keep validation, persistence,
+transactions, and use cases outside composables. Numeric input accepts text and
+requests a decimal keyboard; it does not define weight parsing or business rules.
+Labels stay above inputs. Error messages are explicit. Danger buttons include an
+icon and label; any future destructive workflow must supply appropriate confirmation.
+
+`ConnectivityObserver` only supplies an OS connectivity hint for the offline banner.
+It does not assert backend availability or schedule sync. Room/device identity,
+WorkManager, network health client, and all domain boundaries remain unchanged.
+The shell offers login preview, Beranda, Timbang, Riwayat, and About; all unavailable
+features are stated explicitly, without fake transactions or credentials.
+
+Web assets: `admin-web/public/brand/`. Shared tokens and minimum React primitives:
+`admin-web/src/design-system/tokens.css` and `components.tsx`; shell layout lives
+in `src/styles.css`. Use semantic CSS variables for new UI, normal native HTML
+semantics, and the existing router. No UI framework or downloaded font is added.
+`tokens.test.ts` checks palette parity with Android and WCAG text/control contrast.
+The admin routes `/`, `/login`, `/about` and the not-found route are placeholders.
+No login session, authorization, tenant endpoints, or business actions exist.
+
+### Manual UI verification
+
+After `npm run verify:phase0`, run `npm run test:android:device` with an emulator.
+Install the debug APK; inspect the launcher, cold startup, logo, all three tabs,
+About/back, and force-stop/relaunch with airplane mode enabled and Wi-Fi disabled.
+Check a typical phone and a smaller width with enlarged system text; content may
+scroll vertically but labels/actions must remain reachable. Restore emulator size
+and font settings afterward. Keep scratch screenshots/logs under ignored `.tools/`.
+
+Run `npm run dev:web`; verify desktop and 320px viewport widths, keyboard Tab and
+Enter, the skip link, navigation, 200% text, visible focus, loaded logos, and no
+horizontal clipping. Color never stands alone: nav has an active indicator and
+selected semantics; offline/status messages have text. Interactive targets are
+at least 48dp/48px. Automated contrast checks are necessary but do not replace
+real-device/outdoor usability and assistive-technology testing before production.
 
 ## Pinned dependencies and migration inventory
 
@@ -273,3 +363,53 @@ Warnings and limits:
   release API configuration and Android signing are not implemented.
 - GitHub-hosted CI must still validate the prepared changes after push. Static
   workflow validation and local checks do not claim a hosted CI result.
+
+## Lame brand verification — 2026-10-07
+
+The branding/design-system change remains within Phase 0. `logo.png` retains the
+canonical SHA-256 recorded in BRAND.md; repeat asset generation produced identical
+outputs. No runtime dependency versions, server migrations, or Room schema changed.
+Pillow 11.3.0 is the only added optional asset-maintenance dependency.
+
+Commands and results:
+
+| Check | Result |
+| --- | --- |
+| Asset generator, repeated twice | Passed; byte-identical derivatives and unchanged source logo |
+| `npm run format` / `npm run verify:phase0` | Passed on the final implementation after a clean npm install |
+| Backend format/vet/tests/build | Passed |
+| Web typecheck / ESLint / Vitest / production build | Passed; 6 tests, including shared-palette parity and text/control contrast |
+| Android debug/release builds, JVM tests, lint, instrumentation APK | Passed; 4 JVM tests, including exact integer display at Long limits |
+| `npm run test:android:device` | Passed; 1 Room persistence test on API 35 x86_64 |
+| sqlc regeneration, candidate source/path scan, Gitleaks, npm audit | Passed; no generation drift, no detected leaks, 0 npm vulnerabilities |
+| Fresh PostgreSQL/Compose verification | Passed: empty database, migration up/down/up/repeated up, integration tests, API health 200/503/recovery, liveness and graceful shutdown; isolated resources removed |
+| `git diff --check` | Passed |
+
+Emulator observations: the launcher displays Lame and the original isolated mark.
+A recorded cold startup shows the centered mark on the light system splash, then
+the login preview. Beranda, Timbang, Riwayat, About/back, offline startup and
+force-stop/relaunch worked with airplane mode enabled and Wi-Fi disabled, without
+AndroidRuntime crashes. Checked 1080×1920 at 420dpi (about 411dp wide), and
+960×1704 at 420dpi (about 366dp) with 130% text. Content wraps/scrolls, navigation
+labels remain readable, and longer About content has a reachable return button.
+Emulator size/font settings were restored afterward.
+
+Local Edge checks passed for `/`, `/login`, `/about`, and an unknown route at
+1280px and 320px: loaded logos, no horizontal overflow, all link targets at least
+48px, keyboard skip-to-content and navigation, 200% text, and no JavaScript
+exceptions. Screenshot/recording evidence is retained locally under ignored
+`.tools/lame-*.png` and `.tools/lame-startup.mp4`.
+
+The initial contrast checks caught insufficient pressed-button/status text
+contrast; accessible text aliases now pass without changing the base palette.
+Android lint findings were fixed in the resources, without disabling any checks.
+On Windows, stop Vite before `npm run verify:phase0`: a running server can lock
+esbuild/Rollup files and prevent `npm ci` from replacing them. The final run passed
+after stopping the verification server. No unresolved lint/build warnings remain.
+
+Remaining limits: the supplied identity is raster-only, with no approved vector
+or monochrome/themed launcher variant. Pre-Android-12 startup uses a plain light
+window. Physical outdoor and full TalkBack testing, hosted CI, release signing,
+and production configuration remain future validation. Login, weighing, history,
+and admin operations are explicitly unavailable placeholders. No Phase 1 business
+logic or new infrastructure was introduced.

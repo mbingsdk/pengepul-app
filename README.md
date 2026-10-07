@@ -1,6 +1,6 @@
-# Pengepul APP
+# Lame
 
-Pengepul APP adalah aplikasi operasional Android-first untuk usaha pengepul hasil pertanian. Produk dimulai dari kebutuhan pengepul sayuran di Enrekang, Sulawesi Selatan, dengan fokus mengganti buku administrasi manual tanpa membuat pekerjaan lapangan menjadi lebih rumit.
+Lame adalah aplikasi operasional Android-first untuk usaha pengepul hasil pertanian. Produk dimulai dari kebutuhan pengepul sayuran di Enrekang, Sulawesi Selatan, dengan fokus mengganti buku administrasi manual tanpa membuat pekerjaan lapangan menjadi lebih rumit.
 
 ## Product principles
 
@@ -35,6 +35,8 @@ AI agents and contributors must read, in order:
 8. [docs/TECH_STACK.md](./docs/TECH_STACK.md)
 9. [docs/SECURITY.md](./docs/SECURITY.md)
 10. [docs/ROADMAP.md](./docs/ROADMAP.md)
+
+Brand identity and source-asset rules: [docs/BRAND.md](./docs/BRAND.md).
 
 ## First vertical slice
 

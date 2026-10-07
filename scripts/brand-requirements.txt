@@ -1,0 +1,2 @@
+# Optional asset maintenance only; not required for application builds.
+Pillow==11.3.0
