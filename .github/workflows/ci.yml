@@ -23,20 +23,9 @@ jobs:
       - run: node scripts/dev.mjs check-backend
       - run: go test -race ./...
         working-directory: backend
-      - run: docker build -t pengepul-api:ci backend
-      - run: node scripts/dev.mjs generate
-      - run: git diff --exit-code -- backend/internal/platform/dbgen
-      - run: node scripts/dev.mjs setup
-      - run: node scripts/dev.mjs db-up
-      - run: node scripts/dev.mjs migrate-up
-      - run: node scripts/dev.mjs integration
-      # Verify reversible migrations and a clean reapplication on CI's disposable database.
-      - run: node scripts/dev.mjs migrate-down
-      - run: node scripts/dev.mjs migrate-up
-      - run: node scripts/dev.mjs migrate-up
-      - run: node scripts/dev.mjs integration
-      - if: always()
-        run: docker compose down --volumes
+      - run: node scripts/check-generated.mjs
+      - run: node scripts/check-source.mjs
+      - run: node scripts/verify-infra.mjs
   web:
     runs-on: ubuntu-latest
     steps:

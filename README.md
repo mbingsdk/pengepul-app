@@ -69,3 +69,5 @@ npm run dev:backend
 
 Run `npm run dev:web` in another terminal. Use `npm run check` for all builds and
 unit checks, and `npm run test:integration` against the local migrated database.
+Use `npm run verify:phase0` for a clean npm install, the complete local build/check
+suite, source/code-generation checks, and fresh isolated PostgreSQL verification.
