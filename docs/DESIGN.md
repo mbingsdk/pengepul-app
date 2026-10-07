@@ -2,39 +2,172 @@
 
 ## Design direction
 
-The product should feel like a professionally designed operational tool, not a generic SaaS dashboard and not an AI-generated collection of colorful cards.
+Pengepul APP uses a restrained **Neumorphic Schematic Lite** visual language.
 
-Keywords: **quiet, legible, fast, trustworthy, practical**.
+The product must feel:
+- quiet;
+- legible;
+- fast;
+- trustworthy;
+- tactile without becoming decorative;
+- professionally designed, not template-like.
 
-## Visual principles
+The reference style contributes:
+- matte light surfaces;
+- soft depth;
+- rounded geometry;
+- restrained red accent;
+- schematic/system cues;
+- clean technical typography.
 
-- Neutral light surfaces as default.
-- One primary brand color.
-- Warning/error colors only for meaningful state.
-- Minimal shadow.
-- Moderate corner radius; avoid bubble-everything UI.
-- Strong typography and numeric hierarchy.
-- Use whitespace intentionally but preserve information density for owner/admin.
-- Avoid decorative gradients, illustrations, confetti, glassmorphism, and dashboard clutter.
-- Use one coherent icon family.
+It does **not** mean every control becomes neumorphic. Operational clarity always wins.
+
+## Design priority order
+
+When visual style conflicts with usability, use this order:
+
+1. task completion speed;
+2. readability and contrast;
+3. error prevention;
+4. accessibility;
+5. consistency;
+6. brand expression;
+7. decorative effect.
+
+## Visual identity
+
+### Core palette
+
+Canonical base palette:
+
+- Canvas: `#F4F6F8`
+- Text primary: `#2C2C2C`
+- Brand accent: `#EB5757`
+- Surface/highlight: `#FFFFFF`
+- Soft shadow: `#D1D9E6`
+
+These are raw palette values. Product code should use semantic tokens from `DESIGN_TOKENS.md`, not raw hex values scattered through components.
+
+### Accent usage
+
+`#EB5757` is the brand/action accent, not a generic "everything important" color.
+
+Use it for:
+- primary CTA;
+- active navigation marker;
+- selected state;
+- focused brand emphasis;
+- schematic flow accents;
+- progress indicators where semantically appropriate.
+
+Do not rely on it alone to communicate destructive/error state.
+
+Danger/error must additionally use:
+- explicit icon;
+- clear text label;
+- semantic error token;
+- confirmation when destructive.
+
+### Neumorphism rule
+
+Neumorphism is a **surface language**, not an interaction requirement.
+
+Allowed:
+- top-level summary surfaces;
+- non-critical overview cards;
+- empty states;
+- decorative hub/schematic visuals;
+- selected device/status surfaces;
+- subtle physical depth on large buttons.
+
+Avoid on:
+- dense transaction lists;
+- numeric inputs;
+- critical warnings;
+- tables;
+- destructive actions;
+- text-heavy forms;
+- field screens in bright outdoor conditions.
+
+Critical controls must remain understandable with shadows removed.
+
+## Depth and elevation
+
+Depth should feel soft and matte.
+
+Default surface:
+- subtle border;
+- minimal shadow;
+- clear contrast against canvas.
+
+Neumorphic feature surface:
+- paired light/dark shadow;
+- use sparingly;
+- never stack multiple heavy shadows.
+
+No:
+- outer glow;
+- glassmorphism;
+- glossy 3D chrome;
+- floating-card-on-everything layout.
+
+## Shapes
+
+Operational radius scale:
+
+- small controls: 10px
+- normal controls/cards: 14px
+- prominent surfaces: 20px
+- decorative/marketing shapes may exceed 20px
+
+Do not use 40-60px rounding for routine transaction UI.
+
+Pills are reserved for:
+- status;
+- filters;
+- compact selectors;
+- tags.
+
+## Typography
+
+Primary UI typeface: **Roboto** / platform-compatible Roboto.
+
+Use:
+- strong numeric hierarchy;
+- tabular numerals where available;
+- medium weight for labels;
+- bold only for genuine hierarchy.
+
+Monospace may be used for:
+- transaction IDs;
+- device IDs;
+- technical metadata;
+- debug/admin-only values.
+
+Do not use monospace for normal money/weight reading unless a specific table benefits from it.
 
 ## Information hierarchy
 
-Every screen should answer in this order:
+Every operational screen must answer:
 
 1. What am I working on?
-2. What is the important number/state?
+2. What is the important state/number?
 3. What is the main action?
 4. What supporting detail do I need?
+5. Is anything wrong or incomplete?
+
+Do not make multiple cards compete equally for attention.
 
 ## Field worker mode
 
-Navigation should remain extremely small, e.g.:
-- Home
-- Weigh
-- History
+Field UI is the strictest environment.
 
-Routine session screen should preserve context:
+Primary navigation should remain very small, e.g.:
+- Beranda
+- Timbang
+- Riwayat
+
+Routine session screen preserves context:
 
 ```text
 Pak Amir
@@ -52,11 +185,24 @@ Karung #18
 After save:
 - increment sequence automatically;
 - keep supplier/commodity/grade/price context;
-- clear only the weight input;
+- clear only weight input;
 - provide short undo;
-- return focus to numeric entry.
+- return focus to numeric entry;
+- never navigate back to a menu.
 
-Target after session setup: **one numeric entry + one primary action per package**.
+Target after setup:
+**one numeric entry + one primary action per package.**
+
+### Field visual rules
+
+- high contrast;
+- large numeric value;
+- large tap targets;
+- very limited shadow;
+- no decorative gradients behind data;
+- no schematic background lines behind weight entry;
+- primary action must remain clear in sunlight;
+- offline/sync status is visible but secondary.
 
 ## Owner/admin mode
 
@@ -67,12 +213,157 @@ Primary navigation:
 - Stok
 - Laporan
 
-Home prioritizes action, not charts:
+Owner/admin may use slightly richer surfaces than field worker screens.
+
+Home prioritizes:
 - cash position;
 - purchases/sales today;
 - payable;
 - receivable;
 - needs-attention list.
+
+Charts are secondary, never the first source of truth.
+
+## Platform admin web
+
+The platform web may express more of the schematic language:
+- subtle grid/flow lines;
+- soft hub-and-spoke diagrams;
+- wider content canvas;
+- asymmetrical layouts;
+- more whitespace.
+
+Still avoid generic SaaS card walls.
+
+## Schematic motifs
+
+Allowed motifs:
+- thin connector lines;
+- small node markers;
+- flow direction;
+- restrained technical grid;
+- hub-and-spoke overview;
+- process diagrams.
+
+Rules:
+- decorative opacity must remain low;
+- never cross body text;
+- never obscure controls;
+- do not place schematic decoration on every screen.
+
+Use schematic motifs primarily for:
+- onboarding;
+- empty states;
+- system status;
+- architecture-like summaries;
+- landing/marketing pages.
+
+## Gradient policy
+
+Gradients are allowed only for:
+- schematic flow lines;
+- subtle decorative visualizations;
+- non-critical marketing visuals.
+
+Do not use gradient backgrounds for:
+- transaction cards;
+- forms;
+- numeric entry;
+- primary operational screens.
+
+## Motion
+
+Motion must explain state, not entertain.
+
+Guideline:
+- common interaction: 160-220ms;
+- page/screen transition: ~200ms;
+- list insertion/status acknowledgement: subtle fade/translate;
+- animate transform/opacity where possible.
+
+No:
+- confetti;
+- springy novelty motion;
+- looping decorative animations in operational screens.
+
+Respect reduced-motion preferences where supported.
+
+## Components
+
+### Primary button
+
+- brand accent fill;
+- clear text contrast;
+- medium radius;
+- optional subtle depth;
+- pressed state must feel tactile;
+- no glow.
+
+### Secondary button
+
+- neutral surface;
+- border or tonal fill;
+- clearly lower hierarchy than primary.
+
+### Danger button
+
+- semantic danger styling;
+- icon + text;
+- never visually identical to primary brand CTA.
+
+### Cards
+
+Default:
+- neutral/light surface;
+- 1px subtle border;
+- restrained shadow;
+- 14-20px radius.
+
+Neumorphic shadow is optional, not default.
+
+### Inputs
+
+- label above;
+- explicit boundary;
+- clear focus ring;
+- error below;
+- no floating labels;
+- numeric keyboard for weight/price.
+
+### Lists
+
+Transactions should prefer:
+- structured rows;
+- separators;
+- hierarchy through typography and spacing;
+rather than one card per row.
+
+### Navigation
+
+- clear active state;
+- accent indicator;
+- avoid oversized pill navigation.
+
+### Skeleton/loading
+
+Prefer shape-matched skeletons.
+Avoid full-screen spinners for normal data loading.
+
+### Empty state
+
+- minimalist icon;
+- concise explanation;
+- one clear next action.
+
+No decorative mascot required.
+
+## Iconography
+
+Use one consistent outline icon system.
+
+No emojis as product UI icons.
+
+Icons never replace important text labels where ambiguity is possible.
 
 ## Language
 
@@ -86,7 +377,8 @@ Preferred:
 - Kasbon
 - Koreksi timbang
 - Harga belum final
-- Barang masuk / keluar
+- Barang masuk
+- Barang keluar
 
 Avoid exposing:
 - accounts receivable;
@@ -95,71 +387,99 @@ Avoid exposing:
 - COGS;
 - reconciliation jargon.
 
-Technical/accounting concepts may exist internally.
-
 ## Numeric formatting
 
 - Currency: `Rp 2.170.200`
 - Weight: `51,4 kg`
 - Unit price: `Rp 8.000/kg`
-- Use tabular numerals where possible.
-- Persist grams/rupiah integers; formatting is presentation only.
+
+Persist grams/rupiah as integers. Formatting is presentation only.
+
+Use tabular numerals where practical.
 
 ## Error prevention
 
-- Number sequential weighing entries automatically.
-- Show progress such as `18 / 25 kemasan` when expected count exists.
-- Prevent double-tap duplicates at UI and API/idempotency layers.
-- Warn, do not blindly reject, suspicious weights.
-- If consecutive weight equals previous entry, allow it after a light confirmation because equal weights can be legitimate.
-- Final review shows package count, canceled entries, gross/net weight, category subtotals, and final status.
+- number sequential weighing entries automatically;
+- show `18 / 25 kemasan` when expected count exists;
+- prevent duplicate taps at UI and API layers;
+- suspicious values trigger warnings, not arbitrary rejection;
+- identical consecutive weights remain valid after light confirmation when needed;
+- final review shows count, canceled entries, gross/net weight, category subtotals, and final status.
 
 ## Corrections
 
-Users must not fear mistakes.
+Draft:
+- easy undo/edit;
+- preserve meaningful audit metadata.
 
-Draft sessions:
-- allow easy undo/edit;
-- retain audit metadata when meaningful.
-
-Final sessions:
+Final:
 - no silent overwrite;
-- provide "Buat Koreksi";
-- show old value, new value, reason, actor, time.
+- show `Buat Koreksi`;
+- show old value, new value, reason, actor, and time.
 
 ## Offline UX
 
-Never show infrastructure language such as "API timeout".
+Never show infrastructure language such as:
+- API timeout;
+- HTTP 500;
+- serialization error.
 
 Use:
-- "Data sudah aman di HP."
-- "3 data belum terkirim."
-- "Akan dikirim otomatis saat ada jaringan."
+- `Data sudah aman di HP.`
+- `3 data belum terkirim.`
+- `Akan dikirim otomatis saat ada jaringan.`
+- `Semua data sudah tersinkron.`
 
-Sync should not block weighing.
+Sync never blocks weighing.
 
 ## Accessibility and field ergonomics
 
-- Large tap targets.
-- Numeric keyboard for weight/price.
-- Do not rely on color alone.
-- High contrast text.
-- Avoid tiny secondary text for critical values.
-- Important actions usable one-handed where practical.
-- Design for bright outdoor conditions and mid-range Android devices.
+- minimum comfortable tap targets;
+- numeric keyboard for weight/price;
+- do not rely on color alone;
+- high contrast;
+- important secondary text must remain readable;
+- important actions usable one-handed where practical;
+- design for bright outdoor conditions;
+- design for mid-range Android devices;
+- critical state must remain understandable without shadows.
 
-## Design system
+## Responsive behavior
 
-Create reusable tokens/components for:
-- typography scale;
-- 4/8-based spacing;
-- radii;
-- buttons;
-- numeric inputs;
-- search/select;
-- status chips;
-- list rows;
-- transaction summary;
-- empty/offline/error states.
+### Android/mobile
+Prioritize vertical flow and one-handed interaction.
 
-Consistency is more important than visual novelty.
+### Tablet
+Use additional width for supporting context, not simply enlarged cards.
+
+### Web
+Use max-width containment and asymmetric composition where useful.
+Avoid equal-width three-card grids as a default pattern.
+
+## Anti-AI-slop rules
+
+Do not:
+- create a wall of colorful KPI cards;
+- use random gradients;
+- use excessive 3D illustrations;
+- add meaningless badges;
+- add icons to every text row;
+- use giant hero typography inside operational screens;
+- use generic copy such as "Elevate", "Seamless", "Unleash", or "Next-Gen";
+- add a decorative element unless it improves hierarchy, orientation, or brand expression.
+
+## Design implementation contract
+
+All Android Compose and admin-web code must use shared semantic token names from `docs/DESIGN_TOKENS.md`.
+
+A new component should reuse:
+- color tokens;
+- spacing tokens;
+- radius tokens;
+- typography roles;
+- elevation roles;
+before inventing a local value.
+
+If a visual exception is necessary, document why in code or update the design docs when it becomes a reusable pattern.
+
+Consistency is more important than novelty.

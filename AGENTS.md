@@ -4,7 +4,7 @@ This file is binding guidance for AI coding agents working in this repository.
 
 ## Read before coding
 
-Read `docs/PRD.md`, `docs/DOMAIN_MODEL.md`, `docs/ARCHITECTURE.md`, `docs/OFFLINE_SYNC.md`, `docs/DESIGN.md`, `docs/TECH_STACK.md`, and `docs/SECURITY.md` before making architectural changes.
+Read `docs/PRD.md`, `docs/DOMAIN_MODEL.md`, `docs/ARCHITECTURE.md`, `docs/OFFLINE_SYNC.md`, `docs/DESIGN.md`, `docs/DESIGN_TOKENS.md`, `docs/TECH_STACK.md`, and `docs/SECURITY.md` before making architectural or user-facing changes.
 
 ## Non-negotiable domain rules
 
@@ -27,8 +27,35 @@ Read `docs/PRD.md`, `docs/DOMAIN_MODEL.md`, `docs/ARCHITECTURE.md`, `docs/OFFLIN
 - Prefer selection over typing.
 - Do not expose accounting jargon to field workers.
 - Do not require WhatsApp, email, printer, Bluetooth scale, or network availability to complete a weighing transaction.
-- Avoid excessive dialogs, gradients, decorative cards, dashboards, animation, and chart-heavy UI.
 - Corrections must be easy for users but auditable in data.
+- UI must remain usable in bright outdoor conditions and on mid-range Android devices.
+
+## Visual design rules
+
+The visual direction is **Neumorphic Schematic Lite**, as defined in `docs/DESIGN.md`.
+
+Agents must:
+- use semantic tokens from `docs/DESIGN_TOKENS.md`;
+- prefer light matte surfaces, restrained depth, and clear hierarchy;
+- keep neumorphic effects optional and subtle;
+- keep critical inputs/actions readable without shadows;
+- use one coherent icon system;
+- avoid emojis as UI icons;
+- avoid raw hex colors in feature components when a semantic token exists;
+- avoid arbitrary spacing/radius values when tokens exist;
+- avoid decorative gradients on operational screens;
+- avoid card-wall dashboards;
+- avoid generic AI/SaaS visual clichés;
+- preserve numeric prominence for weight, money, and balances.
+
+Do not translate landing-page-specific patterns (hero, testimonials, pricing tiers, large decorative hubs) directly into operational Android screens.
+
+Schematic/hub-and-spoke motifs are mainly for:
+- onboarding;
+- empty states;
+- system summaries;
+- platform web;
+- marketing surfaces.
 
 ## Architecture rules
 
@@ -49,7 +76,8 @@ Read `docs/PRD.md`, `docs/DOMAIN_MODEL.md`, `docs/ARCHITECTURE.md`, `docs/OFFLIN
 - Every migration must be reviewable and reversible when practical.
 - No secrets in git.
 - New dependencies require a clear reason and should be stable, maintained, and minimal.
+- Reusable UI primitives should live in the design-system/component layer, not be reimplemented per feature.
 
 ## Change discipline
 
-If implementation requires changing a documented domain rule, update the relevant document in the same pull request and explicitly call out the change.
+If implementation requires changing a documented domain or design rule, update the relevant document in the same pull request and explicitly call out the change.
