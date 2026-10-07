@@ -31,7 +31,7 @@
     "format:check": "prettier --check . && node scripts/dev.mjs check-format-go"
   },
   "devDependencies": {
-    "prettier": "3.6.2"
+    "prettier": "3.9.9"
   },
   "overrides": {
     "eslint": "10.12.0",
