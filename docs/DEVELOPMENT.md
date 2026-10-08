@@ -189,6 +189,81 @@ automatically. Never copy real credentials into `.env.example`.
 
 ## Android
 
+### GitHub Android setup failure and fix — 2026-10-08
+
+Inspected Foundation runs
+[37719704495](https://github.com/mbingsdk/pengepul-app/actions/runs/37719704495/job/113124298083)
+and the newer
+[37720523027](https://github.com/mbingsdk/pengepul-app/actions/runs/37720523027/job/113126871572),
+both at Phase 1A commit `5817b525957f229eebc4244a939d572b97aa6433`.
+Backend and web succeeded; Android failed before any Gradle checks ran.
+
+The setup action downloaded command-line tools build 12266719 (revision 16.0)
+and successfully accepted SDK licenses. It then invoked `sdkmanager tools` and
+reported `Warning: Failed to find package 'tools'`, exiting 1. The failure is the
+action's default package list, not a Kotlin/AGP/JDK incompatibility or a failed
+test. The earlier "Wrong version in preinstalled sdkmanager" message was handled
+successfully by downloading the requested command-line tools.
+
+The minimal fix sets `packages: platform-tools` on the existing
+`android-actions/setup-android@v3` step. Its
+[input definition](https://github.com/android-actions/setup-android/blob/v3/action.yml)
+defaults to `tools platform-tools`; Android's
+[tool documentation](https://developer.android.com/tools) distinguishes current
+command-line/platform tools from the replaced SDK Tools package. Setup still
+installs command-line tools and accepts licenses. The following explicit SDK 36 /
+build-tools 35.0.0 installation, JDK 17, Gradle, Android checks, Room schema-drift
+check and report upload are unchanged. No dependency versions are upgraded and
+no failures are ignored.
+
+Local validation commands for this change:
+
+```sh
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck= .github/workflows/ci.yml
+npm run check:android
+git diff --exit-code -- android/app/schemas
+npm run format:check
+npm run check:source
+git diff --check
+```
+
+`actionlint` 1.7.7 validates the workflow/action inputs; optional ShellCheck is not
+installed locally, so only that external analyzer is disabled in this invocation.
+This does not alter the workflow. Local Android checking includes both APK builds,
+six JVM tests, lint and the instrumentation APK. The hosted job does not execute
+emulator instrumentation; the separate device command is unchanged.
+The source audit also passed for all 150 candidate files, with no detected secrets,
+local credential files or machine-specific absolute paths.
+
+An additional local Windows check installed command-line tools 16.0 (build
+12266719, the same revision used by the failed action) into a fresh, ignored SDK
+root, then used that revision to install the workflow's requested packages:
+
+```powershell
+# Set JAVA_HOME to JDK 17; use an existing sdkmanager to bootstrap the isolated SDK.
+# This check reused locally accepted licenses in the isolated root's licenses/.
+$validationSdk = Join-Path (Get-Location) '.cache/ci-sdk-setup'
+sdkmanager "--sdk_root=$validationSdk" 'cmdline-tools;16.0' --verbose
+& "$validationSdk/cmdline-tools/16.0/bin/sdkmanager.bat" "--sdk_root=$validationSdk" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' --verbose
+```
+
+Both installs exited 0: command-line tools 16.0, platform-tools 37.0.1, Android
+platform 36 revision 2 and build-tools 35.0.0. No obsolete `tools` package was
+needed. Platform-tools is unpinned in the existing action; 37.0.1 is the observed
+local resolution, not a new dependency pin. This verifies package availability
+and SDK-manager compatibility on Windows, not the action's Linux execution.
+
+Local checks cannot certify `ubuntu-latest` image contents, action runtime behavior,
+Google download availability or GitHub artifact upload. After this change is
+committed/pushed, the new hosted run must pass SDK setup, explicit package install,
+all Gradle checks, schema drift and artifact upload. A rerun of the old commit still
+uses its broken package defaults; no hosted success for the fix is claimed here.
+
+The design-only proposal [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md) is awaiting review.
+This change does not add purchase migrations, APIs, Android features or effects.
+
+### Local Android commands
+
 ```sh
 npm run check:android
 ```

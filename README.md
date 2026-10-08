@@ -61,6 +61,9 @@ CI. Phase 1A adds offline Android field weighing with auditable corrections and
 device synchronization. Purchases, prices, payments, ledger, and inventory are
 not implemented. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
 
+The [Phase 1B.1 purchase design](./docs/PHASE1_PURCHASE.md) is a proposal awaiting
+review. It does not enable purchase, payment, ledger, or inventory features.
+
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.
 
