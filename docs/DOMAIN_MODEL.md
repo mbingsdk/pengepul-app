@@ -1,5 +1,12 @@
 # Domain Model
 
+Phase 1A persistence and correction details are specified in
+[PHASE1_WEIGHING.md](./PHASE1_WEIGHING.md). Its shared typed catalog represents
+Supplier, Commodity, Grade, and Tare Preset, with business-scoped relational
+constraints. Weighing originals are append-only even before finalization;
+corrections carry replacement snapshots rather than updating original weights.
+This slice creates no purchase, payment, ledger, or inventory records.
+
 ## Core aggregate map
 
 ```text

@@ -18,8 +18,8 @@ WHERE business_id = $1 AND user_id = $2
 `
 
 type GetMembershipParams struct {
-	BusinessID pgtype.UUID
-	UserID     pgtype.UUID
+	BusinessID pgtype.UUID `json:"business_id"`
+	UserID     pgtype.UUID `json:"user_id"`
 }
 
 func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (Membership, error) {

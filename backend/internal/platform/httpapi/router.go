@@ -12,8 +12,11 @@ import (
 
 type Database interface{ Ping(context.Context) error }
 
-func New(db Database, logger *slog.Logger) http.Handler {
+func New(db Database, logger *slog.Logger, register ...func(*http.ServeMux)) http.Handler {
 	mux := http.NewServeMux()
+	for _, routes := range register {
+		routes(mux)
+	}
 	mux.HandleFunc("GET /livez", func(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, http.StatusOK, "ok")
 	})

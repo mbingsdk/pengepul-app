@@ -9,20 +9,110 @@ import (
 )
 
 type Business struct {
-	ID        pgtype.UUID
-	Name      string
-	Timezone  string
-	CreatedAt pgtype.Timestamptz
+	ID        pgtype.UUID        `json:"id"`
+	Name      string             `json:"name"`
+	Timezone  string             `json:"timezone"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type Membership struct {
-	BusinessID pgtype.UUID
-	UserID     pgtype.UUID
-	Role       string
-	CreatedAt  pgtype.Timestamptz
+	BusinessID pgtype.UUID        `json:"business_id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	Role       string             `json:"role"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 
 type User struct {
-	ID        pgtype.UUID
-	CreatedAt pgtype.Timestamptz
+	ID        pgtype.UUID        `json:"id"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type WeighingCatalog struct {
+	BusinessID      pgtype.UUID        `json:"business_id"`
+	ID              pgtype.UUID        `json:"id"`
+	Kind            string             `json:"kind"`
+	ParentID        pgtype.UUID        `json:"parent_id"`
+	ParentKind      pgtype.Text        `json:"parent_kind"`
+	Name            string             `json:"name"`
+	Code            string             `json:"code"`
+	Phone           string             `json:"phone"`
+	Address         string             `json:"address"`
+	Note            string             `json:"note"`
+	Active          bool               `json:"active"`
+	SortOrder       int32              `json:"sort_order"`
+	TareWeightGrams int64              `json:"tare_weight_grams"`
+	Revision        int64              `json:"revision"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}
+
+type WeighingCorrection struct {
+	BusinessID       pgtype.UUID        `json:"business_id"`
+	ID               pgtype.UUID        `json:"id"`
+	SessionID        pgtype.UUID        `json:"session_id"`
+	EntryID          pgtype.UUID        `json:"entry_id"`
+	CommodityID      pgtype.UUID        `json:"commodity_id"`
+	GradeID          pgtype.UUID        `json:"grade_id"`
+	PresetID         pgtype.UUID        `json:"preset_id"`
+	PresetKind       pgtype.Text        `json:"preset_kind"`
+	GrossWeightGrams int64              `json:"gross_weight_grams"`
+	TareWeightGrams  int64              `json:"tare_weight_grams"`
+	NetWeightGrams   int64              `json:"net_weight_grams"`
+	Status           string             `json:"status"`
+	Reason           string             `json:"reason"`
+	UserID           pgtype.UUID        `json:"user_id"`
+	DeviceID         pgtype.UUID        `json:"device_id"`
+	CapturedAt       pgtype.Timestamptz `json:"captured_at"`
+	Revision         int64              `json:"revision"`
+}
+
+type WeighingDevice struct {
+	BusinessID pgtype.UUID        `json:"business_id"`
+	ID         pgtype.UUID        `json:"id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	TokenHash  []byte             `json:"token_hash"`
+	Revoked    bool               `json:"revoked"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
+type WeighingEntry struct {
+	BusinessID       pgtype.UUID        `json:"business_id"`
+	ID               pgtype.UUID        `json:"id"`
+	SessionID        pgtype.UUID        `json:"session_id"`
+	SequenceNumber   int32              `json:"sequence_number"`
+	CommodityID      pgtype.UUID        `json:"commodity_id"`
+	GradeID          pgtype.UUID        `json:"grade_id"`
+	PresetID         pgtype.UUID        `json:"preset_id"`
+	PresetKind       pgtype.Text        `json:"preset_kind"`
+	GrossWeightGrams int64              `json:"gross_weight_grams"`
+	TareWeightGrams  int64              `json:"tare_weight_grams"`
+	NetWeightGrams   int64              `json:"net_weight_grams"`
+	UserID           pgtype.UUID        `json:"user_id"`
+	DeviceID         pgtype.UUID        `json:"device_id"`
+	CapturedAt       pgtype.Timestamptz `json:"captured_at"`
+	Revision         int64              `json:"revision"`
+}
+
+type WeighingOperation struct {
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	DeviceID    pgtype.UUID        `json:"device_id"`
+	RequestHash []byte             `json:"request_hash"`
+	Result      []byte             `json:"result"`
+	AcceptedAt  pgtype.Timestamptz `json:"accepted_at"`
+}
+
+type WeighingSession struct {
+	BusinessID    pgtype.UUID        `json:"business_id"`
+	ID            pgtype.UUID        `json:"id"`
+	SupplierID    pgtype.UUID        `json:"supplier_id"`
+	SupplierKind  pgtype.Text        `json:"supplier_kind"`
+	UserID        pgtype.UUID        `json:"user_id"`
+	DeviceID      pgtype.UUID        `json:"device_id"`
+	ExpectedCount pgtype.Int4        `json:"expected_count"`
+	State         string             `json:"state"`
+	Notes         string             `json:"notes"`
+	Revision      int64              `json:"revision"`
+	StartedAt     pgtype.Timestamptz `json:"started_at"`
+	FinalizedAt   pgtype.Timestamptz `json:"finalized_at"`
 }

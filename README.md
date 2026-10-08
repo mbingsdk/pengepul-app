@@ -54,10 +54,12 @@ weighing session
 
 Do not start with dashboards, analytics, or microservices.
 
-## Phase 0 development
+## Local development
 
-The foundation now includes Go health endpoints, a PostgreSQL identity/tenant
-schema, Android and admin-web shells, and CI. Product workflows are not implemented.
+The foundation includes Go health endpoints, PostgreSQL, Android, admin-web, and
+CI. Phase 1A adds offline Android field weighing with auditable corrections and
+device synchronization. Purchases, prices, payments, ledger, and inventory are
+not implemented. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.
@@ -74,3 +76,5 @@ Run `npm run dev:web` in another terminal. Use `npm run check` for all builds an
 unit checks, and `npm run test:integration` against the local migrated database.
 Use `npm run verify:phase0` for a clean npm install, the complete local build/check
 suite, source/code-generation checks, and fresh isolated PostgreSQL verification.
+Use `npm run verify:phase1-weighing` with a running Android emulator to add Room,
+migration, offline persistence, and sync instrumentation tests to that full suite.

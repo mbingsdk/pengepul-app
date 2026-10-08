@@ -1,5 +1,12 @@
 # Offline Sync
 
+The implemented Phase 1A protocol is documented in
+[PHASE1_WEIGHING.md](./PHASE1_WEIGHING.md) and
+[API_GUIDELINES.md](./API_GUIDELINES.md). It uses an immutable Room outbox,
+server receipts, per-aggregate revisions, and explicit conflicts. Sessions are
+owned by one provisioned device in this slice; shared-device takeover and
+automatic conflict resolution are not implemented.
+
 ## Goal
 
 Field weighing must continue safely without internet. The Android local database is the immediate source of truth for field interaction; the server becomes authoritative after accepted synchronization.

@@ -1,8 +1,122 @@
-# Phase 0 development
+# Local development
 
-This repository currently contains foundation code only. There are no weighing,
-purchase, ledger, billing, document, notification, or sync mutation workflows.
-The only HTTP routes are `GET /livez` and `GET /healthz`.
+The Phase 0 baseline is retained. Phase 1A adds Android offline weighing and the
+authenticated `/v1/weighing/` API. Health routes remain `GET /livez` and
+`GET /healthz`. Purchases, ledger, payments, inventory, billing, documents and
+notifications are not implemented. Earlier verification records below describe
+their historical Phase 0 commits; current setup is documented here.
+
+## Phase 1A device setup and verification
+
+Complete First run below, including migrations, then provision a pilot device:
+
+```sh
+npm run dev:provision-weighing -- --business-name "My weighing pilot"
+```
+
+This creates a business, field-worker membership and revocable device credential.
+The one-time output is `.cache/weighing-device.json` (ignored); the command refuses
+to overwrite an existing file and never prints the token. Read its `token` locally
+and enter it in Android's **Hubungkan perangkat** screen while the API is running.
+Do not commit, screenshot or share the credential. The Android emulator uses
+`10.0.2.2:8080`; initial enrollment needs network, subsequent field entry does not.
+
+To add a device to existing membership, use
+`npm run dev:provision-weighing -- --business-id <uuid> --user-id <uuid> --output ../.cache/another-device.json`.
+Output paths are relative to `backend/`. To revoke it, use
+`npm run dev:provision-weighing -- --business-id <uuid> --revoke-device <uuid>`.
+Provisioning is a local operator command with database access, not an exposed
+registration service. A replacement device cannot take over existing sessions.
+
+If port 8080 is occupied, use PowerShell `$env:HTTP_ADDR='127.0.0.1:18080'` before
+`npm run dev:backend`, and `$env:ANDROID_API_PORT='18080'` before Android builds.
+POSIX equivalents are `HTTP_ADDR=127.0.0.1:18080 npm run dev:backend` and
+`ANDROID_API_PORT=18080 npm run check:android`. Remove the overrides to restore
+8080. This setting only affects debug; release still uses an invalid HTTPS
+placeholder until production configuration and signing are supplied.
+
+In Android, create commodities, their categories and optional tare presets using
+**Atur komoditas dan wadah**. Then choose/create a supplier, choose weighing
+context, optionally enter expected package count, and start. Every Save commits
+entry, session revision and outbox in one Room transaction. Original entries and
+corrections survive app force-stop; clearing app data/uninstalling is destructive.
+
+```sh
+npm run format
+npm run verify:phase1-weighing
+```
+
+The Phase 1A command runs the entire `npm run verify:phase0` first, then
+`npm run test:android:device`. Start an API 35+ emulator beforehand. The Phase 0
+suite retains clean npm install, formatting, Go vet/tests/build, web checks,
+Android builds/JVM tests/lint, sqlc/source checks, fresh Compose verification,
+PostgreSQL integration and audit. Device tests add exact Room migration 1→2,
+offline/reopen, duplicate save, grouped totals/corrections, lost-response retry,
+duplicate sync execution and stale-revision conflict handling. Individual entry
+points remain `npm run test:integration` and `npm run test:android:device`.
+
+Use a disposable test emulator for instrumentation: the Gradle test runner may
+uninstall the debug application afterward, deleting its local pilot data. Install
+the debug APK again and re-enroll before manual UI tests. Do not run this suite on
+a field device containing unsent work. The ordinary build/check commands do not
+install or uninstall an application.
+
+Manual acceptance: weigh Wortel Besar (8), Sedang (6), Kecil (4), Kentang Besar
+(5) in one Pak Amir session, with airplane mode and Wi-Fi off. Force-stop after
+four saves, reopen/resume, correct a deliberate error, review and finalize offline.
+Reconnect and request sync. Use authenticated `GET /v1/weighing/sessions/{id}`
+to compare 23 unique entry IDs/sequences, category counts, immutable original
+weights, correction history and integer totals. Repeat sync and compare again.
+Credentials and local screenshot evidence must remain in ignored directories.
+
+Current server migrations: `000001_identity`, `000002_weighing` (device/catalog,
+sessions, entries, corrections, operation receipts, scoped constraints and audit
+guards), `000003_weighing_insert_guards` (closed-session insert protection).
+Each has a down migration. Rollback of 000002 destroys weighing data and belongs
+only in disposable verification databases. Room schema 2 adds the weighing
+tables and explicit trigger constraints; additive migration preserves schema 1's
+installation identity. Both schemas are exported under `android/app/schemas/`.
+
+### Phase 1A verification record — 2026-10-08
+
+`npm run verify:phase0` passed: Go format/vet/unit tests/build; web clean install,
+typecheck, zero-warning lint, 6 tests and production build; Android debug/release,
+6 JVM tests, lint and instrumentation APK; sqlc drift/source/Gitleaks checks;
+fresh PostgreSQL 17.11 up/down/up/repeated-up and integration; API container health
+200 → 503 → 200, liveness and graceful shutdown. npm audit reported 0 vulnerabilities.
+`npm run test:integration` also passed against the development PostgreSQL instance.
+
+Five emulator instrumentation tests passed (the original installation test plus
+four Phase 1A persistence/migration/sync tests). The UI-driven API 35 x86_64
+acceptance scenario created Pak Amir offline, saved 8/6/4 Wortel packages across
+three configured categories and 5 Kentang packages in one session. After four
+entries, force-stop/reopen preserved data and context. All 23 entries were saved
+in airplane mode with Wi-Fi disabled. A wrong reading was corrected from 51.4 kg
+to 52 kg with a reason, retaining the original entry; review/finalization worked
+offline. After reconnect, the server had exactly 23 unique IDs and sequences,
+one correction, and category counts 8/6/4/5. Bruto: 1,021,800 g; tare: 50,600 g;
+net: 971,200 g. Repeated sync returned an unchanged snapshot. No AndroidRuntime
+crash was observed. Ignored local evidence: `.tools/phase1-*.png` and
+`.tools/phase1-verified-session.json`.
+
+No runtime dependencies were added or upgraded. The dependency pins listed in
+this document remain selected. Pilot enrollment, single-device ownership,
+operator conflict examination, debug-only local API configuration and unsigned
+release limitations are detailed in PHASE1_WEIGHING.md. Hosted CI and physical
+outdoor/TalkBack testing are not claimed by these local results.
+
+The final `npm run verify:phase1-weighing` also passed as one complete command,
+including its clean Phase 0 suite and five device tests. `go test -race ./...`
+passed in the pinned Go 1.26.8 Linux container. No unresolved build/lint failures
+or dependency audit findings remain. The release APK remains unsigned.
+
+A final Android layout check caught duplicated keyboard insets on small screens.
+After fixing inset consumption, `npm run check:android` passed again. Emulator
+inspection confirmed the input clears, numeric focus/keyboard return after save,
+and the package/weight label, numeric input, running total and Save remain visible
+at 960×1704 / 420dpi with 130% text and the keyboard open. Other context/actions
+remain vertically scrollable. Screen size/font settings were restored. Source
+audit and `git diff --check` passed after the documentation updates.
 
 ## Prerequisites
 
@@ -87,11 +201,11 @@ Debug APK: `android/app/build/outputs/apk/debug/app-debug.apk`.
 Release APK is unsigned; no signing secrets are stored in this repository.
 
 The application container provides Room, Retrofit/OkHttp with Kotlin serialization,
-DataStore, and WorkManager without adding a DI framework. Room persists only the
-installation's device identifier, which is device-local metadata, not tenant data.
-The repository and ViewModel expose it as Flow; composables contain no persistence
-or domain rules. The WorkManager entry point has network constraints, unique work,
-and exponential backoff but is deliberately unscheduled and performs no sync.
+DataStore, and WorkManager without adding a DI framework. Room persists the
+installation identifier plus business-scoped weighing data and a transactional
+outbox. Repositories and ViewModels expose flows; domain validation and persistence
+live outside composables. Weighing WorkManager jobs have network constraints,
+unique work and exponential backoff, with periodic/startup recovery.
 The exported Room schema is checked in. Future schema changes require migrations;
 destructive migration fallback is not enabled.
 
@@ -145,14 +259,16 @@ Individual commands are also available:
 | `npm run format:check` | Prettier plus `gofmt -l cmd internal` |
 | `npm run check:web` | Explicit typecheck, zero-warning ESLint, Vitest and Vite build |
 | `npm run check:android` | APK builds, JVM tests and Android lint |
-| `npm run test:android:device` | Room test on a connected emulator/device |
+| `npm run test:android:device` | Installation, weighing, migration and sync tests on an emulator/device |
 | `npm run check:generated` | Regenerate sqlc and compare with existing generated files |
 | `npm run check:source` | Candidate source/secret/path audit |
 | `npm run verify:infra` | Fresh Compose/database/container verification |
 | `npm run test:integration` | Integration tests against your already migrated development database |
 
-Integration tests use rollback-only fixtures and verify business-scoped membership
-lookups, uniqueness, role, and foreign-key constraints. CI uses the same fresh
+Identity integration tests use rollback-only fixtures; weighing tests create a
+unique schema and remove only that schema afterward. They verify membership,
+weights, tenant boundaries, revisions, receipts, corrections and database guards.
+CI uses the same fresh
 infrastructure script and additionally runs Go's race detector and checks Room
 schema drift. Device tests remain an explicit command so ordinary build verification
 works on machines without an emulator; they are required when changing Room behavior.
@@ -172,8 +288,8 @@ Go access code in Git and review both migration directions. No ORM is used.
 `backend/internal/identity` contains only principal/scope types; it is not an
 authentication implementation. The global `users` table, tenant-root `businesses`
 table and business-scoped `memberships` table are the initial model. The only
-membership query requires both business and user IDs. No protected endpoint is
-exposed until trusted authentication and server-side authorization are implemented.
+membership query requires both business and user IDs. Phase 1A weighing endpoints
+use the approved scoped pilot-device authentication described above.
 Platform administrator access is not a tenant membership role.
 
 Backend HTTP infrastructure owns health routes and structured request IDs/logging.
@@ -183,7 +299,7 @@ elements; no component framework is needed for these placeholder pages.
 
 The backend Dockerfile produces a non-root binary image. Production hosting,
 TLS, actual web security headers/reverse proxy, credentials, backups, telemetry
-exporters, authentication and any external side effects remain future work.
+exporters, production identity and any external side effects remain future work.
 
 ## Lame brand and reusable UI foundation
 
@@ -245,10 +361,10 @@ Labels stay above inputs. Error messages are explicit. Danger buttons include an
 icon and label; any future destructive workflow must supply appropriate confirmation.
 
 `ConnectivityObserver` only supplies an OS connectivity hint for the offline banner.
-It does not assert backend availability or schedule sync. Room/device identity,
-WorkManager, network health client, and all domain boundaries remain unchanged.
-The shell offers login preview, Beranda, Timbang, Riwayat, and About; all unavailable
-features are stated explicitly, without fake transactions or credentials.
+It does not assert backend availability or schedule sync. Phase 1A adds dedicated
+weighing workers and safe pending/conflict status alongside the unchanged health
+client. Android now offers device enrollment, Beranda, Timbang, Riwayat and About,
+with real local weighing flows and no financial or inventory actions.
 
 Web assets: `admin-web/public/brand/`. Shared tokens and minimum React primitives:
 `admin-web/src/design-system/tokens.css` and `components.tsx`; shell layout lives
@@ -294,11 +410,11 @@ to make web linting explicit. ESLint 10 was selected because the tested ESLint 9
 package reports that it is no longer supported. The exact transitive npm graph
 and Go checksums are committed in `package-lock.json` and `backend/go.sum`.
 
-There is one server migration, `000001_identity.up.sql` / `000001_identity.down.sql`.
-It creates global users, tenant-root businesses, business-scoped memberships,
-membership role/foreign-key/uniqueness constraints and the user lookup index.
-Its down migration removes all three tables. Room has its exported version 1
-installation-metadata schema. No operational or financial tables are present.
+The foundation migration, `000001_identity`, creates users, businesses and
+business-scoped memberships with role, foreign-key and uniqueness constraints.
+Phase 1A adds `000002_weighing` and `000003_weighing_insert_guards`; see the current
+migration inventory near the top of this document. Room exports versions 1 and 2
+and migrates additively. No financial or inventory tables are present.
 
 ## Phase 0 verification record — 2026-10-04
 

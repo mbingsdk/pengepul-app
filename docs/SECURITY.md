@@ -1,5 +1,21 @@
 # Security Baseline
 
+## Phase 1A pilot boundary
+
+The current weighing slice uses operator-provisioned random device bearer tokens,
+scoped to one business/user membership, stored as SHA-256 hashes on PostgreSQL and
+encrypted with an Android Keystore AES-GCM key on device. Revocation is checked
+on every API call. Credentials are not stored in Room, logs or saved-instance
+state. Initial enrollment needs network; local weighing does not. The command
+and its ignored private output file are described in DEVELOPMENT.md.
+
+This explicitly approved pilot mechanism precedes the production identity model
+below. It does not implement OTP, self-service registration/recovery, PIN or
+biometric app unlock, credential expiration/rotation UI, or production TLS.
+Run the API on loopback for local work; use HTTPS and production identity controls
+before real deployments. Debug cleartext remains limited to emulator/loopback
+hosts. Device lock and preservation of local app data are still necessary.
+
 ## Security goals
 
 Protect business data, financial history, identities, and platform administration without making field workflows unusable.

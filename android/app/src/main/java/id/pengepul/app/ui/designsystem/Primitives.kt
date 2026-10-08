@@ -76,14 +76,17 @@ fun LameTextField(
     value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier = Modifier,
     error: String? = null, enabled: Boolean = true, keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     textStyle: TextStyle = LameTypography.body,
+    inputModifier: Modifier = Modifier,
+    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
+    placeholder: String = label,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
         Text(label, style = LameTypography.label)
-        OutlinedTextField(value, onValueChange, Modifier.fillMaxWidth().heightIn(min = LameSize.touch).semantics { contentDescription = label },
-            enabled = enabled, singleLine = true, isError = error != null, keyboardOptions = keyboardOptions, textStyle = textStyle,
+        OutlinedTextField(value, onValueChange, inputModifier.fillMaxWidth().heightIn(min = LameSize.touch).semantics { contentDescription = label },
+            enabled = enabled, singleLine = true, isError = error != null, keyboardOptions = keyboardOptions, textStyle = textStyle, visualTransformation = visualTransformation,
             shape = RoundedCornerShape(LameRadius.small),
             // The visible label stays above the boundary; semantics name the editable node.
-            placeholder = { Text(label) },
+            placeholder = { Text(placeholder) },
             supportingText = error?.let { message -> { Text(message, color = LameColors.danger) } },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = LameColors.brand, unfocusedBorderColor = LameColors.controlBorder,
@@ -98,10 +101,11 @@ fun LameTextField(
 fun LameNumericInput(
     value: String, onValueChange: (String) -> Unit, label: String,
     modifier: Modifier = Modifier, error: String? = null,
+    inputModifier: Modifier = Modifier, enabled: Boolean = true,
 ) {
     // Text only: parsing, validation, units and persistence belong to future use cases.
-    LameTextField(value, onValueChange, label, modifier, error,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = LameTypography.numericHero)
+    LameTextField(value, onValueChange, label, modifier, error, enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), textStyle = LameTypography.numericHero, inputModifier = inputModifier, placeholder = "0,000")
 }
 
 @Composable

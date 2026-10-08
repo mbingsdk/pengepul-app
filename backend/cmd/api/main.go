@@ -13,6 +13,7 @@ import (
 	"pengepul.local/backend/internal/platform/config"
 	"pengepul.local/backend/internal/platform/database"
 	"pengepul.local/backend/internal/platform/httpapi"
+	"pengepul.local/backend/internal/weighing"
 )
 
 func main() {
@@ -36,7 +37,7 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 	server := &http.Server{
-		Addr: cfg.HTTPAddr, Handler: httpapi.New(pool, logger),
+		Addr: cfg.HTTPAddr, Handler: httpapi.New(pool, logger, weighing.Service{Pool: pool}.Register),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second,
 		MaxHeaderBytes: 16 << 10,

@@ -145,21 +145,17 @@ try {
     sql(
       "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname='public' AND tablename <> 'schema_migrations'",
     ),
-    'businesses,memberships,users',
+    'businesses,memberships,users,weighing_catalog,weighing_corrections,weighing_devices,weighing_entries,weighing_operations,weighing_sessions',
   );
   const address = compose(['port', 'postgres', '5432'], { capture: true });
   const credentials = `${encodeURIComponent(settings.POSTGRES_USER)}:${encodeURIComponent(settings.POSTGRES_PASSWORD)}`;
   const databaseName = encodeURIComponent(settings.POSTGRES_DB);
   const testURL = `postgres://${credentials}@${address}/${databaseName}?sslmode=disable`;
   const integration = () =>
-    run(
-      'go',
-      ['test', '-tags=integration', '-count=1', './internal/platform/database'],
-      {
-        cwd: join(root, 'backend'),
-        extraEnv: { TEST_DATABASE_URL: testURL },
-      },
-    );
+    run('go', ['test', '-tags=integration', '-count=1', './...'], {
+      cwd: join(root, 'backend'),
+      extraEnv: { TEST_DATABASE_URL: testURL },
+    });
   integration();
   migrate('down', '-all');
   assert.equal(

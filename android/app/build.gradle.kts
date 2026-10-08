@@ -20,7 +20,9 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8080/\"")
+            val port = providers.environmentVariable("ANDROID_API_PORT").orElse("8080").get().toInt()
+            require(port in 1..65535) { "ANDROID_API_PORT must be a valid TCP port" }
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:$port/\"")
         }
         release {
             // Intentionally unusable until a deployment is configured. No production API exists in Phase 0.

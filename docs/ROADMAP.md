@@ -23,6 +23,11 @@ Exit criteria:
 
 ## Phase 1 — Field Weighing Vertical Slice
 
+The current implementation scope is **Phase 1A: Offline-First Field Weighing**,
+specified in [PHASE1_WEIGHING.md](./PHASE1_WEIGHING.md). The user's next slice
+(Phase 1B) requires explicit approval; none of the purchase/financial/inventory
+work described in subsequent roadmap phases is included here.
+
 Build:
 - supplier;
 - commodity;

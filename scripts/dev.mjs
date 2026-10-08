@@ -95,6 +95,14 @@ try {
       env.DATABASE_URL = databaseURL();
       run('go', ['run', './cmd/api'], backend);
       break;
+    case 'provision-weighing':
+      env.DATABASE_URL = databaseURL();
+      run(
+        'go',
+        ['run', './cmd/provision-weighing', ...process.argv.slice(3)],
+        backend,
+      );
+      break;
     case 'generate':
       run(
         'go',
@@ -113,16 +121,7 @@ try {
       break;
     case 'integration':
       env.TEST_DATABASE_URL = env.TEST_DATABASE_URL || databaseURL();
-      run(
-        'go',
-        [
-          'test',
-          '-tags=integration',
-          '-count=1',
-          './internal/platform/database',
-        ],
-        backend,
-      );
+      run('go', ['test', '-tags=integration', '-count=1', './...'], backend);
       break;
     case 'check-android':
       runAndroid([

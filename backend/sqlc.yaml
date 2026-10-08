@@ -9,3 +9,4 @@ sql:
         out: internal/platform/dbgen
         sql_package: pgx/v5
         emit_empty_slices: true
+        emit_json_tags: true

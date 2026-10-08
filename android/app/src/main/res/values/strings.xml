@@ -1,26 +1,9 @@
 <resources>
     <string name="app_name">Lame</string>
-    <string name="welcome">Selamat datang</string>
     <string name="product_description">Platform operasional untuk usaha pengepul hasil pertanian.</string>
     <string name="about">Tentang Lame</string>
     <string name="about_short">Tentang</string>
-    <string name="back">Kembali</string>
-    <string name="home">Beranda</string>
-    <string name="weigh">Timbang</string>
-    <string name="history">Riwayat</string>
-    <string name="preview">Pratinjau aplikasi</string>
-    <string name="login_placeholder">Fitur masuk belum tersedia. Anda dapat melihat tampilan awal tanpa akun.</string>
-    <string name="explore">Lihat tampilan aplikasi</string>
-    <string name="home_title">Ruang kerja sedang disiapkan</string>
-    <string name="home_placeholder">Fitur operasional belum tersedia. Menu Timbang dan Riwayat saat ini hanya menampilkan halaman awal.</string>
-    <string name="weigh_title">Fitur timbang belum tersedia</string>
-    <string name="weigh_placeholder">Pencatatan berat belum dapat dilakukan pada versi ini.</string>
-    <string name="history_title">Fitur riwayat belum tersedia</string>
-    <string name="history_placeholder">Riwayat transaksi belum dapat ditampilkan pada versi ini.</string>
     <string name="offline">Tanpa internet. Pratinjau tetap dapat dibuka.</string>
-    <string name="shell_ready">Tampilan awal siap digunakan tanpa akun.</string>
-    <string name="shell_loading">Menyiapkan aplikasi…</string>
     <string name="brand_origin">Nama Lame</string>
     <string name="brand_meaning">Lame berarti kentang dalam konteks bahasa lokal.</string>
-    <string name="about_placeholder">Versi awal ini belum menyediakan masuk akun atau pencatatan transaksi.</string>
 </resources>
