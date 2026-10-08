@@ -1,7 +1,8 @@
 # Phase 1B.1 proposal: purchase pricing and lifecycle
 
-**Status: proposed, awaiting design review. No Phase 1B implementation is authorized
-by this document.** Reviewed against Phase 1A commit `5817b52` on 2026-10-08.
+**Status: architectural direction accepted for refinement; policy and implementation
+review still required. No Phase 1B implementation is authorized by this document.**
+Reviewed against Phase 1A commit `5817b52` on 2026-10-08.
 All table names, endpoints, UI flows and migrations below are proposals, not
 currently available features. Open decisions are collected in section 14.
 
@@ -19,9 +20,10 @@ This extends [DOMAIN_MODEL.md](DOMAIN_MODEL.md), [PRD.md](PRD.md),
 [OFFLINE_SYNC.md](OFFLINE_SYNC.md) and [API_GUIDELINES.md](API_GUIDELINES.md).
 The broader roadmap's purchase/ledger/payment phase is split here: **1B.1 means
 purchase only**, not approval to implement the remaining financial workflow.
-No accepted decision in [DECISIONS.md](DECISIONS.md) is replaced. The rounding,
-source cardinality, permissions and adjustment policies below need review before
-they become binding implementation rules.
+No accepted decision in [DECISIONS.md](DECISIONS.md) is replaced. D-012–D-020
+record the proposed pilot policies, not implementation approval. The shared
+[golden vectors](PHASE1_PURCHASE_VECTORS.md) make arithmetic and canonical bytes
+reviewable before Go/Kotlin implementation. Section 14 retains the open risks.
 
 ### Phase 1A implementation reviewed
 
@@ -92,6 +94,31 @@ snapshot online into a separate read-only Room cache. Importing it must not gran
 weighing write ownership or overwrite the field device's pending data. Session
 list/detail APIs already exist; the Android import/cache flow is new proposed work.
 
+### Complete source cache is a prerequisite
+
+A session list row, totals summary or partial page is never a purchase source.
+Cache identity is business + session + source revision; completeness requires the
+entire original-entry and effective-correction manifest, including canceled entries,
+matching counts, references and canonical source hash. The initial import uses
+the existing complete session response from one consistent snapshot. Validate and
+publish it atomically in Room; a download in progress is staging data, not usable
+purchase data. Any future pagination must bind every page to that same revision.
+
+| Device condition | Visible behavior and allowed action |
+| --- | --- |
+| No complete local snapshot, offline | Show **Rincian timbangan belum tersimpan lengkap di HP ini. Sambungkan internet untuk mengunduh.** Keep supplier/session summary only, without a calculated purchase total. Disable **Buat pembelian**, review, finalize and adjustment apply. Weighing remains usable. |
+| No complete snapshot, online | Offer **Unduh rincian timbangan**. Show progress and **Menyiapkan rincian**; enable purchase work only after validation and atomic cache publication. Do not create an empty draft while waiting. |
+| Interrupted download, missing entries, mixed revision or hash mismatch | Show **Rincian belum lengkap. Coba unduh lagi.** Retain staging for safe retry or restart; never combine it with another revision or treat missing entries as zero. No purchase/outbox mutation is created. |
+| Existing purchase but cache lost/incomplete | Keep previously accepted totals labeled **Ringkasan terakhir**, read-only; preserve local proposals/outbox. Block new source-dependent commands until the exact referenced snapshot is restored and validated. Do not reconstruct it from totals. |
+| Complete cached snapshot, offline | Allow local purchase work against that revision with **Belum terkirim**. Completeness does not prove freshness; the server still rejects a stale source. A known newer source shows **Timbangan berubah** and requires complete refresh before finalization. |
+
+Both repository/domain guards and server validation enforce completeness; disabling
+a button alone is insufficient. The server constructs the entire scoped source
+itself and verifies the expected revision/hash; client `complete=true` is no proof.
+Already queued operations retain immutable source references and data, and are never
+rewritten from a partial cache. An owning weighing device may use its complete local
+finalized snapshot while waiting for its declared weighing-operation receipts.
+
 ## 3. Proposed relational model
 
 All rows below include `business_id`. IDs created on clients are UUIDs; revisions
@@ -114,6 +141,7 @@ TIMESTAMPTZ. Store device capture time separately from server acceptance time.
 | `purchase_adjustment_lines` / `purchase_adjustment_assignments` | Draft replacement price selections and complete entry assignments, analogous to purchase draft lines; application freezes a new commercial version. Required even for an unchanged price or zero delta. |
 | `purchase_operations` | `(business_id,operation_id)` PK; device, canonical request hash, immutable receipt, accepted timestamp. Separate namespace from existing weighing receipts; includes command kind and purchase ID in the hash. |
 | `purchase_audit_events` | Append-only `(business_id,id)`; purchase/revision, command, safe before/after references, reason, actor, device, occurred/accepted times. Unique purchase revision. No credentials in audit payloads. |
+| `purchase_device_grants` | Proposed additive pilot authorization row keyed by business/device, bound to the same user as `weighing_devices`; issued role OWNER/ADMIN, expiry, revocation, operator and approval references. No grants are backfilled for existing devices. See section 10. |
 
 `purchases.revision` serializes accepted commands, including adjustment changes;
 it is not a financial balance. Immutable commercial versions are the source of
@@ -148,7 +176,10 @@ affect copied values. 1B.1 needs transaction price history, not a market-price e
 Unpriced is `unit_price_rupiah_per_kg = null`, never zero. A known tentative quote
 is PROVISIONAL; **Tetapkan harga** records a FINAL price version. Zero is an
 explicit entered price requiring a reason/confirmation, not a substitute for
-missing input. A new price version after review returns the draft to DRAFT.
+missing input. The confirmation is affirmative, not preselected, and bound to the
+specific immutable price version/segment and actor in audit. Each new zero-price
+version requires its own reason/confirmation. A new price version after review
+returns the draft to DRAFT.
 A final *price version* before purchase finalization is immutable but can be
 superseded explicitly; a finalized *purchase* can change economically only through
 an applied adjustment. The broader domain's OFFERED/AGREED/ADJUSTED concepts do
@@ -235,9 +266,12 @@ stateDiagram-v2
 | Cancel / reopen draft | No final version; reason required; retain source, price history, receipts and ID. Reopen requires source refresh if changed. |
 | Apply adjustment | Purchase finalized; adjustment REVIEW; expected purchase/base commercial/source revisions match; all replacement prices FINAL. Append new version and signed delta; preserve BASE_FINAL. |
 
-Review digest `purchase-review-v1` covers source hash, sorted segment IDs and their
-sorted assigned entry IDs, immutable price version IDs and integer rates, rounding
-policy, rounded line subtotals and grand total, plus purchase ID/revision reviewed.
+Review digest `purchase-review-v1` covers tenant/purchase/reviewed revision, source
+hash, sorted segments and assigned entry IDs, category IDs, immutable price version
+IDs, price status/rate, integer weights/totals and rounding policy. Adjustment review
+also binds adjustment ID and base commercial version. Exact key/tuple ordering,
+normalization and expected SHA-256 values are in
+[PHASE1_PURCHASE_VECTORS.md](PHASE1_PURCHASE_VECTORS.md); both languages must match.
 Server recalculates it. Finalize sends the digest returned by review, not a client
 editable total. Any intervening purchase edit or source revision invalidates it.
 Offline review computes the same canonical digest in the Kotlin domain layer and
@@ -344,7 +378,7 @@ Envelope example (symbolic UUID values shown):
 | `purchase.create` | Source reference above. Offline-generated purchase UUID; base revision 0. |
 | `purchase.segment.create` | Offline `segment_id`, commodity/grade IDs and label; no entry weight override. |
 | `purchase.entries.assign` | `segment_id`, selected original `entry_ids`, expected source version; max 100 IDs per operation. |
-| `purchase.price.set` | `segment_id`, offline `price_version_id`, PROVISIONAL/FINAL, nullable integer `unit_price_rupiah_per_kg`, predecessor price-version ID, reason (required for revisions/zero price). |
+| `purchase.price.set` | `segment_id`, offline `price_version_id`, PROVISIONAL/FINAL, nullable integer `unit_price_rupiah_per_kg`, predecessor price-version ID, reason (required for revisions/zero price), affirmative `zero_price_confirmed` when price is zero; audit binds confirmation to version and authenticated actor. |
 | `purchase.source.refresh` | New source-version UUID, expected new source revision/hash; explicit acknowledgement of diff. Server copies source, does not accept client-rewritten weights. |
 | `purchase.review` | Expected source version/revision; server validates and returns review digest and calculated totals. |
 | `purchase.finalize` | Expected source revision, reviewed digest, `rounding_policy_version`, offline final `commercial_version_id`. |
@@ -366,7 +400,8 @@ Errors retain the existing `error: {code, message, details?}` shape. Proposed co
 401 UNAUTHORIZED; 403 FORBIDDEN/DEVICE_NOT_OWNER; scoped 404 NOT_FOUND; 409
 STALE_REVISION, SOURCE_CHANGED, PURCHASE_ALREADY_EXISTS, OPERATION_REUSED or
 DEPENDENCY_PENDING; 422 INVALID_STATE, PRICE_INCOMPLETE, ASSIGNMENT_INCOMPLETE,
-AMOUNT_OVERFLOW. Unknown fields/kinds and decimal monetary tokens are rejected.
+AMOUNT_OVERFLOW, INVALID_AMOUNT, INVALID_SOURCE. Unknown fields/kinds and decimal
+monetary tokens are rejected. These purchase-only codes do not alter Phase 1A errors.
 Return safe current revisions/existing purchase ID only after tenant authorization.
 `DEPENDENCY_PENDING` is retryable only for a known declared predecessor not yet
 accepted; failed/conflicting predecessors put the purchase into examination.
@@ -428,16 +463,52 @@ proposal and blocked dependent operations. An explicit recovery flow downloads t
 authoritative scoped snapshot, shows the diff and creates new operations against
 current revisions after user acceptance. Old queued payloads are marked superseded
 with linkage, not edited/reused. If two devices created the same source purchase,
-only its owning device continues writes in 1B.1; takeover remains outside scope.
+only its owning device continues writes in 1B.1. The pilot recovery boundary is
+defined below; no automatic takeover is authorized.
+
+### Single writer and supervised pilot recovery
+
+One purchase has one immutable writer device for this pilot. Other authorized
+devices may read; a second owner/admin is not another writer. Show **Pembelian ini
+dikelola di HP lain** and provide an operator contact path, not a takeover button.
+Weighing ownership is independent and remains governed by the unchanged Phase 1A
+contract. Do not clone a token/device ID or overwrite ownership with direct SQL.
+
+For a lost phone, reinstall, lost Keystore key or suspected credential leak:
+
+1. Owner requests assistance; the operator verifies identity and business authority
+   through the enrollment procedure, records the incident and affected device/IDs.
+   Revoke the lost/compromised bearer and purchase grant promptly. Stop further
+   purchase work on that device; preserve accessible Room/outbox data securely.
+2. Compare accepted server receipts/versions with retained local operation IDs.
+   A timeout is not evidence of failure: establish whether each operation committed
+   before proposing any replacement. Never edit queued payloads or replay them with
+   a replacement device identity. Missing unsynced data cannot be recovered from
+   server totals; document what is unknown and do not invent a replacement purchase.
+3. A newly provisioned device may download complete accepted snapshots read-only
+   and create purchases for other eligible sessions. Existing purchases remain
+   read-only/blocked if their writer is unavailable; permanent session uniqueness
+   prevents a second purchase. Preserve accepted history and unresolved proposals.
+4. Resuming writes to those existing purchases requires a separately reviewed,
+   supervised recovery protocol: owner approval, operator audit, reconciliation of
+   pending work, revocation/fencing of the old writer, atomic ownership/revision
+   transition and tests rejecting old-device writes. That protocol is **not** part
+   of the five implementation milestones below. Until approved, no transfer occurs.
+
+Grant expiry on an intact device is different from device loss: after supervised
+re-verification the operator may renew a grant for the same device/user/role with
+audit, then deliver unchanged queued operations. Suspected compromise always uses
+revocation, not renewal. Explain this limitation before enrolling a pilot; there is
+no promise of backup restoration or recovery of work never synchronized.
 
 ## 10. Tenant isolation and authorization
 
 Proposed capabilities: `purchase.read`, `purchase.create`, `purchase.price`,
 `purchase.finalize`, `purchase.adjust`. OWNER and ADMIN have these; FIELD_WORKER
-has none of these money capabilities by default and retains all existing weighing
-permissions. No implicit access for
-PLATFORM_ADMIN. Delegating prices to field workers is an unresolved product choice,
-not inferred from having a weighing credential.
+has none of these money capabilities and retains all existing weighing permissions.
+No implicit access for PLATFORM_ADMIN. Field-worker financial delegation is outside
+this pilot. Role alone is insufficient: a separately issued purchase device grant
+is required for every purchase read/write, including capability discovery.
 
 Backend must obtain current membership/role for each command, including retries.
 The existing Scope lacks role, so add a purchase-specific authorization lookup
@@ -452,6 +523,66 @@ derived from the source and cannot change after creation. Historical inactive
 catalog items remain valid references for a snapshot; do not demand today's active
 status to reproduce an old agreed purchase. Current role/user/device validity is
 still mandatory. Never trust client-supplied actor IDs or cross-tenant source IDs.
+
+### Secure pilot enrollment proposal (not an available command)
+
+Keep `provision-weighing` unchanged, including its FIELD_WORKER default. Its
+existing-business path can issue a weighing token for an existing member; such a
+token still receives **no** purchase grant. Do not add a role flag to public APIs,
+trust bootstrap/client roles, seed an owner automatically, or elevate old tokens.
+
+Proposed operator-only enrollment is a narrowly scoped Go command using the existing
+database and cryptographic libraries, not a new auth service or framework:
+
+1. An individually accountable deployment operator verifies the business and owner
+   through a pre-established independent contact/in-person check, records a reason,
+   approval reference and intended business/user/device/role. First OWNER enrollment
+   requires verification of business control; ADMIN enrollment requires that verified
+   owner's explicit delegation. A phone number supplied by the requester alone or
+   a FIELD_WORKER bearer is not sufficient evidence. No self-service grant endpoint.
+2. Provision a separate owner/admin user membership for the pilot, or verify an
+   existing OWNER/ADMIN membership. Reject an existing FIELD_WORKER membership;
+   never update it in place. Identity reuse/promotion is outside the pilot flow.
+   Require explicit role selection; no default elevated role or unscoped grant.
+3. In one transaction create a **fresh** device with a cryptographically random
+   32-byte bearer, stored server-side only as SHA-256, and its purchase grant. Bind
+   grant/business/user/device with composite FKs, record issued role, operator,
+   approval, issuance and expiry. Proposed expiry is at most 30 days, with no
+   automatic renewal. No first grant for a pre-existing weighing-only device and no
+   migration backfill; supervised renewal only extends a previously approved grant.
+   Serialize enrollment/grant revocation with purchase authorization using the
+   business lock. Recheck and lock device, membership and grant rows inside each
+   purchase write transaction so existing bearer revocation or membership updates
+   cannot race the authorization check. Preserve the existing weighing revoke API.
+4. Use a new exclusive private output file (POSIX 0600/private directory, verified
+   owner-only Windows ACL), never stdout, shell arguments/history, logs, git or chat.
+   Transfer it directly to the intended device through a supervised trusted channel;
+   validate business/user/device on online enrollment before enabling capabilities.
+   Store the bearer with the existing Keystore AES-GCM storage and exclude it from
+   backup. Remove the temporary enrollment copy after verification. A failed output
+   or enrollment is reconciled/revoked, never silently issued twice on retry.
+5. Every purchase request requires a non-revoked authenticated device, matching
+   business/user membership, current role equal to grant's issued OWNER/ADMIN role,
+   and an unrevoked, unexpired grant. Check with server time, including receipt reads
+   and replays. Expired/revoked grant or changed role returns 403 without changing
+   purchase state; invalid/revoked bearer returns 401. Revocation/renewal records an
+   append-only security audit without token/hash contents. Membership role changes
+   revoke outstanding grants; later restoration requires supervised re-enrollment
+   or renewal, never an automatic privilege restoration.
+
+Only the enrollment operator has controlled DB access; ordinary API/Android users
+cannot invoke this path or hold database credentials. All proposed grant mutations
+and membership changes use audited operator tooling; no ad-hoc role UPDATE runbook.
+No operator command is executed and no role/grant is created by this design task.
+
+Capabilities return grant expiry/policy version for offline UX. Require first online
+enrollment; stop new local purchase commands at known expiry/revocation and show
+**Akses pembelian perlu diperbarui. Hubungi pengelola.** Preserve unsent work and
+Phase 1A weighing. Offline cached authority cannot detect remote revocation or prove
+server freshness: local finalization remains pending, never an external effect.
+Pilot remote connections require HTTPS, a locked controlled device and supervised
+operation. This does not relax SECURITY.md's production identity/TLS requirements
+or claim to provide OTP, biometric re-entry or remote deletion of cached data.
 
 ## 11. Future payment, ledger and inventory boundary
 
@@ -486,6 +617,12 @@ adjustments must not create stock movements. That mapping is deferred.
 
 ## 12. Required constraints and test plan
 
+The identical Go/Kotlin contract suite must consume the fixed cases in
+[PHASE1_PURCHASE_VECTORS.md](PHASE1_PURCHASE_VECTORS.md): exact canonical bytes,
+SHA-256 digests, monetary outputs and overflow/error expectations. Neither language
+may generate its own expected answers from its implementation. Review changes to
+these fixtures as protocol/policy changes; do not regenerate them to make tests pass.
+
 Database constraints are mandatory alongside domain validation. Enforce business
 scoping, permanent session uniqueness, valid state/price enums, nonnegative weights
 and prices, tare <= gross, net = gross - tare, positive revisions, required reasons,
@@ -508,10 +645,11 @@ for cross-row totals. Do not disable immutable Phase 1A triggers for imports.
 | Lifecycle/prices | Non-final source rejected; explicit create only; provisional review cannot finalize; missing assignment/price; final price supersession audit; stale review digest; cancel/reopen same ID; no destructive final edits; applied adjustment cannot be applied twice. |
 | Source history | Snapshot before/after correction, cancel/reinstate, grade change, catalog rename/deactivate and preset changes; originals unchanged; positive initial net rule; all-canceled post-final adjustment to zero; price-only adjustment with unchanged source revision. |
 | Tenant/auth | Valid but foreign UUID for every relationship; FIELD_WORKER denied money actions; OWNER/ADMIN rules; revoked device/removed role on reconnect; foreign receipt lookup; importing a source grants no weighing write permission. |
+| Pilot enrollment/recovery | Legacy token denied after role promotion; existing-device grant rejected; role/grant mismatch; grant expiry and concurrent revocation; scoped OWNER/ADMIN approval; private output failure/retry; same-device supervised renewal; lost device stays blocked, no cloned identity or second purchase. |
 | DB enforcement | Direct SQL bypass attempts for duplicate source/entry/segment, mismatched correction/grade/tenant, invalid weights/prices/totals, immutable snapshot writes and invalid final state; transaction rollback leaves no receipt or partial version. |
 | Idempotency | Double tap; same payload replay; changed payload/same ID; same source/new purchase IDs; duplicate finalize and adjustment under fresh operation IDs; lost response after commit; concurrent workers/devices. |
 | Races | Weighing correction before versus after finalize lock; correction during adjustment review/apply; stale price/assignment revisions; two adjustment proposals; failed predecessor does not block unrelated weighing. |
-| Offline/Room | Migration from schema 2 with unsent weighing work; force-stop before/after Room commit and receipt acknowledgement; source cache incomplete/paged import rejected; reconnect dependency order; preserve conflict and superseded proposal history. |
+| Offline/Room | Migration from schema 2 with unsent weighing work; force-stop before/after Room commit and receipt acknowledgement; source cache missing/incomplete/mixed-revision import rejected; no draft/outbox on interrupted download; atomic validated publication; reconnect dependency order; preserve conflict and superseded proposal history. |
 | Future integration contract | Replay/backfill produces one posting per stable financial source; base + deltas equals latest commercial value; later correction leaves payments intact; price-only change has no stock effect. Executable posting tests belong to the later ledger slice. |
 | UX/regression | All Phase 1A tests/scenario remain; routine weighing still one input + save; purchase controls restricted by capability; offline provisional/final distinction; explicit source/price diff; large font/keyboard/outdoor contrast; no payment or false balance controls. |
 
@@ -554,8 +692,23 @@ pure Kotlin domain code, transactions in repositories, IO in workers/adapters.
 Backend HTTP handlers only authenticate/decode/dispatch; purchase use cases own
 transactions, source resolution and rounding, with explicit sqlc queries.
 
-After review, implementation should be split into migrations/domain tests, server
-commands, additive Room/import/outbox, then owner/admin UI and end-to-end tests.
+### Reviewable implementation milestones (all await authorization)
+
+| Milestone | Deliverable and review boundary | Required exit evidence |
+| --- | --- | --- |
+| M1 — Database/domain invariants | Additive PostgreSQL schema after 000003, purchase/grant constraints, pure Go and Kotlin money/hash/state rules and shared golden fixtures. No routes or screens. Do not alter existing migrations or weighing invariants. | Fresh migration/rollback review, direct-SQL invariant failures, exact Go/Kotlin vector parity including overflow, immutable snapshots and tenant FKs. |
+| M2 — Go API and supervised enrollment | Explicit purchase operations/reads, scoped grant authorization, narrowly scoped enrollment/revocation/renewal tooling, business-lock order and durable receipts. No generic permission framework or background financial posting. | FIELD_WORKER/legacy-token denial even after a role change, grant expiry/revocation races, owner/admin scope, duplicate delivery, stale-source/digest conflicts, transaction rollback and immutable adjustments. |
+| M3 — Android Room/outbox | Additive Room 2→3, complete-source import/cache publication, separate typed purchase outbox/worker and pure repository behavior. Preserve old queues/DTOs; no pricing UI yet. | Migration with pending Phase 1A operations, interrupted/mixed-revision download, process death, dependency ordering, lost receipt and conflict preservation; complete-cache guards independently of UI. |
+| M4 — Android UI | Capability-gated owner/admin flow with Lame primitives, prices/review/history/adjustment states, zero-price confirmation and cache/access/single-writer messages. No field-worker financial controls. | UX tests for incomplete cache, provisional/zero prices, offline/pending versus accepted finalization, second device, accessibility/large fonts and unchanged routine weighing. |
+| M5 — End-to-end and pilot readiness | Integrate approved milestones; run full existing suites plus purchase integration/device tests and an operator enrollment/revocation/lost-device drill. No new business scope. | Two separate field/owner devices, 23-package scenario with split prices, offline finalization/replay/late correction, denied legacy token, unsupported takeover remains blocked; hosted Foundation green and explicit pilot sign-off. |
+
+Review each milestone separately; M2 and M3 depend on M1, M4 on both, M5 on all.
+An accepted design does not authorize any milestone automatically. Implement with
+small purchase-owned packages, existing pgx/sqlc, Room/WorkManager, standard SHA-256
+and Go math/big/Kotlin BigInteger. No generic event-sourcing/sync/authorization engine,
+new DI framework, shared cross-language runtime or dependency is needed for this plan.
+The shared fixture file is data, not a new production library. Any later dependency
+proposal needs a concrete need and separate review.
 No real-money rollout until authorization, correction and recovery tests pass.
 In this design-only change, do not add purchase schemas, generated queries, routes,
 Room entities, pricing UI, workers, feature flags or finance side effects.
@@ -569,8 +722,9 @@ Room entities, pricing UI, workers, feature flags or finance side effects.
 | Provisional prices | Draft/review only; never financially finalize an estimate | Estimated liability needs a separate ledger/accrual policy outside 1B.1. |
 | Zero prices | Explicit value, reason and review confirmation | Disallow free goods/zero-price agreements if operational policy requires it. |
 | Permissions | OWNER/ADMIN price/finalize/adjust; FIELD_WORKER weighs | Delegated field pricing needs explicit capability grants, thresholds and audit. |
+| Pilot enrollment | Verified operator + owner approval, fresh device and explicit grant; proposed maximum 30-day grant | Confirm identity evidence, accountable operators, private delivery/ACL procedure and renewal interval before pilot. No old credential elevation. |
 | Commercial reversal | Outside 1B.1; never simulate by deleting a purchase or zeroing prices | A later OWNER-only reversal needs settlement/return rules and stable compensating ledger references. |
-| Source handoff | Owner downloads read-only finalized snapshot; one purchase writer device | Concurrent editing/takeover needs a separate recovery/ownership protocol. |
+| Source handoff/recovery | Complete snapshot required; one purchase writer; lost-writer purchases stay blocked/read-only | Owner must accept the pilot limitation. Supervised write transfer requires a separately reviewed protocol, not direct SQL or token cloning. |
 | Late corrections | Explicit full replacement adjustment and signed delta, no automatic repricing | Automatic adjustments risk applying an unagreed price to changed grades. |
 | Offline finalization | Local final snapshot pending authoritative acceptance; no external effects | Server-only finalization simplifies authorization but restricts offline purchasing. |
 | Production limits | int64 persisted values and existing 10,000-entry session limit; batch assignments 100 | Practical price/amount limits, performance budgets and approval thresholds need field input. |

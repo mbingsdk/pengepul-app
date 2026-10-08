@@ -28,6 +28,15 @@ Output paths are relative to `backend/`. To revoke it, use
 Provisioning is a local operator command with database access, not an exposed
 registration service. A replacement device cannot take over existing sessions.
 
+Phase 1B.1 purchase enrollment is **proposed only**, not another option on this
+command. See [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md#10-tenant-isolation-and-authorization)
+for verified operator enrollment, fresh OWNER/ADMIN device grants and supervised
+recovery limits. Do not promote a FIELD_WORKER membership or issue purchase access
+using these weighing commands. Existing credentials gain no financial capabilities.
+The proposed policies and shared Go/Kotlin contract vectors are recorded in
+[DECISIONS.md](DECISIONS.md) and [PHASE1_PURCHASE_VECTORS.md](PHASE1_PURCHASE_VECTORS.md).
+Implementation of the five milestones remains subject to separate authorization.
+
 If port 8080 is occupied, use PowerShell `$env:HTTP_ADDR='127.0.0.1:18080'` before
 `npm run dev:backend`, and `$env:ANDROID_API_PORT='18080'` before Android builds.
 POSIX equivalents are `HTTP_ADDR=127.0.0.1:18080 npm run dev:backend` and
@@ -261,6 +270,30 @@ uses its broken package defaults; no hosted success for the fix is claimed here.
 
 The design-only proposal [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md) is awaiting review.
 This change does not add purchase migrations, APIs, Android features or effects.
+
+### Hosted follow-up during purchase design review — 2026-10-08
+
+Checked at 07:55 UTC: the newest Foundation run was
+[37745443171](https://github.com/mbingsdk/pengepul-app/actions/runs/37745443171)
+for commit `516d4ee3dc288152257a2b5fcd41e0de15c0451b` (push). Backend and web
+passed. Android setup and explicit SDK package installation passed, confirming
+that the earlier obsolete `tools` package failure is no longer the failing step.
+
+The [Android job](https://github.com/mbingsdk/pengepul-app/actions/runs/37745443171/job/113205698146)
+failed at `:app:lintDebug` with `OldTargetApi` on
+`android/app/build.gradle.kts:15`, `targetSdk = 36`, at 07:54:40 UTC. The Room
+schema-drift step was skipped after that failure; report upload succeeded.
+The prior PR run 37744346056 at `0cffa737` showed the same lint issue.
+This is a remaining hosted build blocker, not a successful complete Android run.
+Resolving target-SDK compatibility needs a separate build investigation; this
+design refinement does not change SDK/dependency versions, lint policy or CI.
+
+The local documentation checks for this refinement passed formatting, source
+audit and `git diff --check`. Five canonical source/review hashes matched Node
+crypto and independent .NET SHA256 calculations; 15 money/overflow cases and six
+adjustment deltas were checked with exact BigInt arithmetic. These checks validate
+the proposed fixtures, not Go/Kotlin purchase implementations. Full application
+builds/device tests were not rerun for this documentation-only change.
 
 ### Local Android commands
 

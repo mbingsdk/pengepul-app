@@ -1,6 +1,9 @@
 # Decision Log
 
-Use this file for concise accepted product/architecture decisions. Larger decisions may move into dedicated ADR files under `docs/adr/`.
+Use this file for concise product/architecture decisions with explicit status.
+Accepted entries remain binding; proposed entries record reviewable defaults, not
+implementation authorization. Larger decisions may move into dedicated ADR files
+under `docs/adr/`.
 
 ## D-001 — Android-first field product
 **Status:** Accepted
@@ -56,3 +59,110 @@ Do not require users to recreate years of paper history. Capture opening balance
 **Status:** Accepted
 
 Field worker workflows optimize for minimum taps and cognitive load. Owner/admin workflows prioritize exceptions and decisions rather than decorative dashboards.
+
+## Phase 1B.1 pilot proposals — 2026-10-08
+
+The architectural direction is accepted **for further refinement only**. D-012
+through D-020 below are proposed initial policies awaiting final review; neither
+their recording nor acceptance of the direction authorizes implementation. D-001
+through D-011 and all Phase 1A contracts/migrations remain unchanged. Details and
+milestone gates: [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md).
+
+## D-012 — One permanent purchase per finalized weighing session
+
+**Status:** Proposed initial pilot policy; implementation not authorized
+
+Explicit create only, from one complete finalized session in the same business.
+Enforce permanent uniqueness of `(business_id, weighing_session_id)`, including
+canceled drafts; reopen the same ID. No automatic purchase on weighing finalization,
+partial/combined-session purchases, or duplicate purchase as recovery. Initial
+source must have positive net weight; later all-canceled corrections remain auditable.
+
+## D-013 — Integer Rupiah per kilogram
+
+**Status:** Proposed initial pilot policy; implementation not authorized
+
+Enter unit price as nonnegative whole Rupiah/kg and persist money/weight as BIGINT
+Rupiah/grams, extending D-004. Use exact wide integer intermediates; reject an
+unrepresentable persisted sum/result without wrapping, clamping or floating point.
+Null means unpriced, not zero. Go/Kotlin must pass the same
+[money and overflow vectors](PHASE1_PURCHASE_VECTORS.md).
+
+## D-014 — Half-up once per price segment
+
+**Status:** Proposed initial pilot policy; implementation not authorized
+
+Policy `IDR_PER_SEGMENT_HALF_UP_V1`: sum effective grams within each commodity/grade/
+segment, multiply by integer Rupiah/kg, divide by 1000, round remainder >= 500 up.
+Sum rounded line subtotals without another round; no package-level rounding.
+Subtotal equals grand total in 1B.1. Segment splits are explicit audited decisions
+because they can change rounding. An adjustment delta is new rounded total minus
+previous rounded total, never a separately rounded weight difference.
+
+## D-015 — Provisional prices cannot finalize a purchase
+
+**Status:** Proposed initial pilot policy; implementation not authorized
+
+Provisional prices may be reviewed and displayed as estimates. Finalization/apply
+requires complete source/assignments, all selected prices FINAL, and a matching
+current review digest. Null prices block review; provisional prices block financial
+finalization. Freeze immutable price/commercial versions; no later catalog repricing.
+
+## D-016 — Zero price requires explicit confirmation
+
+**Status:** Proposed initial pilot policy; implementation not authorized
+
+Zero is permitted only as an explicitly entered price with nonblank reason and
+affirmative confirmation identifying the affected segment. Never default an empty
+input to zero or preselect the confirmation. Persist the confirmation with its
+price-version/actor audit reference; replay does not confirm a different price
+version. Review shows zero-price lines. A fresh zero-price revision requires its
+own confirmation; reusing the same immutable confirmed version does not.
+
+## D-017 — Append-only commercial adjustments
+
+**Status:** Proposed initial pilot policy; implementation not authorized
+
+Preserve original weighing entries, agreed price versions and BASE_FINAL purchase.
+Late weighing/price corrections require an explicit reviewed replacement commercial
+version and signed delta against the latest applied version. Zero delta still has
+an audit/version; no duplicate application or future duplicate financial effect.
+No automatic correction of balances, payments or prices. Payments/ledger/inventory
+remain outside 1B.1; unrelated commercial reversal needs a later policy review.
+
+## D-018 — Explicit elevated device enrollment for the pilot
+
+**Status:** Proposed security boundary; implementation not authorized
+
+Require verified operator enrollment/owner approval, current OWNER/ADMIN membership
+and a separately issued, expiring, revocable purchase grant for a fresh device.
+No grant backfill and no in-place FIELD_WORKER promotion. Existing weighing tokens
+remain without financial capabilities even if their membership role later changes.
+Role and device grant must both authorize the call; client claims never do. Use
+existing bearer hashing/Keystore and additive grant/audit storage; no public grant
+route or new identity infrastructure. Proposed grant maximum: 30 days, supervised
+renewal. Identity evidence, operators and interval remain pilot sign-off items.
+
+## D-019 — Complete cached source before local purchase operations
+
+**Status:** Proposed offline safety boundary; implementation not authorized
+
+A list summary or partial/mixed-revision cache never authorizes purchase creation,
+review, finalization or adjustment apply. Publish complete validated snapshots
+atomically; otherwise explain **Rincian timbangan belum tersimpan lengkap di HP ini**
+and offer online download/retry. No empty draft, fabricated total or queued write
+from incomplete source. A complete offline snapshot can still be stale: final
+server acceptance revalidates revision/hash and authorization.
+
+## D-020 — Single purchase writer and supervised recovery limit
+
+**Status:** Proposed pilot limitation; implementation not authorized
+
+One writer device per purchase; other authorized devices read only. Keep weighing
+ownership separate. Lost/compromised-device response verifies owner identity,
+revokes access and reconciles receipts/pending data under operator supervision.
+Do not clone credentials, rewrite operation identity, transfer ownership with SQL
+or create another purchase for the same session. Existing purchases stay blocked
+for writes when their writer is unavailable. Write-transfer/backup recovery needs
+a separately reviewed protocol with old-writer fencing and audit, outside the
+initial five milestones; communicate this limitation before enrollment.

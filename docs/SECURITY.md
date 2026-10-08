@@ -16,6 +16,28 @@ Run the API on loopback for local work; use HTTPS and production identity contro
 before real deployments. Debug cleartext remains limited to emulator/loopback
 hosts. Device lock and preservation of local app data are still necessary.
 
+## Proposed Phase 1B.1 pilot boundary
+
+Purchase permissions are not implemented or authorized for implementation yet.
+The review proposal in [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md#10-tenant-isolation-and-authorization)
+and proposed decision D-018 in [DECISIONS.md](DECISIONS.md) requires independently
+verified operator enrollment, owner delegation for ADMIN, a fresh device credential
+and a separate expiring purchase grant in addition to current OWNER/ADMIN membership.
+Existing FIELD_WORKER credentials receive no grant or financial capability, even
+after a membership role change. Existing weighing provisioning remains unchanged.
+
+Provisioning, grant renewal/revocation and identity evidence need an accountable
+operator/audit trail; credentials use private delivery, server hashes and Keystore,
+not chat/logs/git. Purchase authorization is checked on every request and again
+inside write transactions. No public grant endpoint or automatic privilege backfill.
+No grants, roles or credentials are changed by the documentation review.
+
+Incomplete source caches block new purchase operations. Lost-writer purchases remain
+read-only pending separately approved recovery; see the supervised procedure in the
+proposal. Offline revocation cannot erase data already cached on a disconnected
+phone. Locked controlled devices and HTTPS are prerequisites for a remote pilot;
+this proposal does not waive the production identity/security requirements below.
+
 ## Security goals
 
 Protect business data, financial history, identities, and platform administration without making field workflows unusable.
