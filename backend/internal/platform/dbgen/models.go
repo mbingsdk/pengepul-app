@@ -22,6 +22,141 @@ type Membership struct {
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 
+type Purchase struct {
+	BusinessID         pgtype.UUID        `json:"business_id"`
+	ID                 pgtype.UUID        `json:"id"`
+	WeighingSessionID  pgtype.UUID        `json:"weighing_session_id"`
+	SupplierID         pgtype.UUID        `json:"supplier_id"`
+	DeviceID           pgtype.UUID        `json:"device_id"`
+	UserID             pgtype.UUID        `json:"user_id"`
+	State              string             `json:"state"`
+	Revision           int64              `json:"revision"`
+	SourceVersionID    pgtype.UUID        `json:"source_version_id"`
+	ReviewedRevision   pgtype.Int8        `json:"reviewed_revision"`
+	ReviewHash         pgtype.Text        `json:"review_hash"`
+	FinalizedVersionID pgtype.UUID        `json:"finalized_version_id"`
+	LatestVersionID    pgtype.UUID        `json:"latest_version_id"`
+	FinalizedAt        pgtype.Timestamptz `json:"finalized_at"`
+	Reason             string             `json:"reason"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+}
+
+type PurchaseDeviceGrant struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	IssuedRole        string             `json:"issued_role"`
+	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+}
+
+type PurchasePriceSegment struct {
+	BusinessID  pgtype.UUID `json:"business_id"`
+	PurchaseID  pgtype.UUID `json:"purchase_id"`
+	ID          pgtype.UUID `json:"id"`
+	CommodityID pgtype.UUID `json:"commodity_id"`
+	GradeID     pgtype.UUID `json:"grade_id"`
+	Label       string      `json:"label"`
+}
+
+type PurchasePriceVersion struct {
+	BusinessID           pgtype.UUID        `json:"business_id"`
+	PurchaseID           pgtype.UUID        `json:"purchase_id"`
+	ID                   pgtype.UUID        `json:"id"`
+	SegmentID            pgtype.UUID        `json:"segment_id"`
+	PredecessorID        pgtype.UUID        `json:"predecessor_id"`
+	Status               string             `json:"status"`
+	UnitPriceRupiahPerKg pgtype.Int8        `json:"unit_price_rupiah_per_kg"`
+	Reason               string             `json:"reason"`
+	ZeroConfirmed        bool               `json:"zero_confirmed"`
+	UserID               pgtype.UUID        `json:"user_id"`
+	DeviceID             pgtype.UUID        `json:"device_id"`
+	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+}
+
+type PurchaseSourceEntry struct {
+	BusinessID      pgtype.UUID `json:"business_id"`
+	PurchaseID      pgtype.UUID `json:"purchase_id"`
+	SourceVersionID pgtype.UUID `json:"source_version_id"`
+	SessionID       pgtype.UUID `json:"session_id"`
+	EntryID         pgtype.UUID `json:"entry_id"`
+	CorrectionID    pgtype.UUID `json:"correction_id"`
+	SequenceNumber  int32       `json:"sequence_number"`
+	CommodityID     pgtype.UUID `json:"commodity_id"`
+	GradeID         pgtype.UUID `json:"grade_id"`
+	PresetID        pgtype.UUID `json:"preset_id"`
+	CommodityName   string      `json:"commodity_name"`
+	GradeName       string      `json:"grade_name"`
+	PresetName      pgtype.Text `json:"preset_name"`
+	GrossGrams      int64       `json:"gross_grams"`
+	TareGrams       int64       `json:"tare_grams"`
+	NetGrams        int64       `json:"net_grams"`
+	Status          string      `json:"status"`
+}
+
+type PurchaseSourceVersion struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	PurchaseID        pgtype.UUID        `json:"purchase_id"`
+	SessionID         pgtype.UUID        `json:"session_id"`
+	SourceRevision    int64              `json:"source_revision"`
+	SourceHash        string             `json:"source_hash"`
+	HashVersion       string             `json:"hash_version"`
+	SupplierName      string             `json:"supplier_name"`
+	EntryCount        int32              `json:"entry_count"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+}
+
+type PurchaseVersion struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	PurchaseID        pgtype.UUID        `json:"purchase_id"`
+	ID                pgtype.UUID        `json:"id"`
+	Kind              string             `json:"kind"`
+	PriorVersionID    pgtype.UUID        `json:"prior_version_id"`
+	AdjustmentID      pgtype.UUID        `json:"adjustment_id"`
+	AdjustmentKind    pgtype.Text        `json:"adjustment_kind"`
+	SourceVersionID   pgtype.UUID        `json:"source_version_id"`
+	ReviewedRevision  int64              `json:"reviewed_revision"`
+	ReviewHash        string             `json:"review_hash"`
+	RoundingPolicy    string             `json:"rounding_policy"`
+	SubtotalRupiah    int64              `json:"subtotal_rupiah"`
+	GrandTotalRupiah  int64              `json:"grand_total_rupiah"`
+	DeltaRupiah       int64              `json:"delta_rupiah"`
+	Reason            string             `json:"reason"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+}
+
+type PurchaseVersionEntry struct {
+	BusinessID      pgtype.UUID `json:"business_id"`
+	PurchaseID      pgtype.UUID `json:"purchase_id"`
+	VersionID       pgtype.UUID `json:"version_id"`
+	SourceVersionID pgtype.UUID `json:"source_version_id"`
+	EntryID         pgtype.UUID `json:"entry_id"`
+	SegmentID       pgtype.UUID `json:"segment_id"`
+}
+
+type PurchaseVersionLine struct {
+	BusinessID           pgtype.UUID `json:"business_id"`
+	PurchaseID           pgtype.UUID `json:"purchase_id"`
+	VersionID            pgtype.UUID `json:"version_id"`
+	SegmentID            pgtype.UUID `json:"segment_id"`
+	PriceVersionID       pgtype.UUID `json:"price_version_id"`
+	CommodityName        string      `json:"commodity_name"`
+	GradeName            string      `json:"grade_name"`
+	PackageCount         int32       `json:"package_count"`
+	NetGrams             int64       `json:"net_grams"`
+	UnitPriceRupiahPerKg int64       `json:"unit_price_rupiah_per_kg"`
+	Remainder            int32       `json:"remainder"`
+	SubtotalRupiah       int64       `json:"subtotal_rupiah"`
+}
+
 type User struct {
 	ID        pgtype.UUID        `json:"id"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`

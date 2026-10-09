@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
-	"pengepul.local/backend/internal/platform/dbgen"
+	"lame.local/backend/internal/platform/dbgen"
 )
 
 func (s Service) Register(mux *http.ServeMux) {

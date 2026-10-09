@@ -62,15 +62,15 @@ Field worker workflows optimize for minimum taps and cognitive load. Owner/admin
 
 ## Phase 1B.1 pilot proposals — 2026-10-08
 
-The architectural direction is accepted **for further refinement only**. D-012
-through D-020 below are proposed initial policies awaiting final review; neither
-their recording nor acceptance of the direction authorizes implementation. D-001
+The user's subsequent implementation instruction authorizes M1 using this contract.
+D-012 through D-017 are accepted for the database/domain foundation. Pilot enrollment
+duration and M2–M5 remain outside M1; no elevated credentials are issued. D-001
 through D-011 and all Phase 1A contracts/migrations remain unchanged. Details and
 milestone gates: [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md).
 
 ## D-012 — One permanent purchase per finalized weighing session
 
-**Status:** Proposed initial pilot policy; implementation not authorized
+**Status:** Accepted for M1 database/domain implementation; no M2?M5 authorization
 
 Explicit create only, from one complete finalized session in the same business.
 Enforce permanent uniqueness of `(business_id, weighing_session_id)`, including
@@ -80,7 +80,7 @@ source must have positive net weight; later all-canceled corrections remain audi
 
 ## D-013 — Integer Rupiah per kilogram
 
-**Status:** Proposed initial pilot policy; implementation not authorized
+**Status:** Accepted for M1 database/domain implementation; no M2?M5 authorization
 
 Enter unit price as nonnegative whole Rupiah/kg and persist money/weight as BIGINT
 Rupiah/grams, extending D-004. Use exact wide integer intermediates; reject an
@@ -90,7 +90,7 @@ Null means unpriced, not zero. Go/Kotlin must pass the same
 
 ## D-014 — Half-up once per price segment
 
-**Status:** Proposed initial pilot policy; implementation not authorized
+**Status:** Accepted for M1 database/domain implementation; no M2?M5 authorization
 
 Policy `IDR_PER_SEGMENT_HALF_UP_V1`: sum effective grams within each commodity/grade/
 segment, multiply by integer Rupiah/kg, divide by 1000, round remainder >= 500 up.
@@ -101,7 +101,7 @@ previous rounded total, never a separately rounded weight difference.
 
 ## D-015 — Provisional prices cannot finalize a purchase
 
-**Status:** Proposed initial pilot policy; implementation not authorized
+**Status:** Accepted for M1 database/domain implementation; no M2?M5 authorization
 
 Provisional prices may be reviewed and displayed as estimates. Finalization/apply
 requires complete source/assignments, all selected prices FINAL, and a matching
@@ -110,7 +110,7 @@ finalization. Freeze immutable price/commercial versions; no later catalog repri
 
 ## D-016 — Zero price requires explicit confirmation
 
-**Status:** Proposed initial pilot policy; implementation not authorized
+**Status:** Accepted for M1 database/domain implementation; no M2?M5 authorization
 
 Zero is permitted only as an explicitly entered price with nonblank reason and
 affirmative confirmation identifying the affected segment. Never default an empty
@@ -121,7 +121,7 @@ own confirmation; reusing the same immutable confirmed version does not.
 
 ## D-017 — Append-only commercial adjustments
 
-**Status:** Proposed initial pilot policy; implementation not authorized
+**Status:** Accepted for M1 database/domain implementation; no M2?M5 authorization
 
 Preserve original weighing entries, agreed price versions and BASE_FINAL purchase.
 Late weighing/price corrections require an explicit reviewed replacement commercial
@@ -132,7 +132,7 @@ remain outside 1B.1; unrelated commercial reversal needs a later policy review.
 
 ## D-018 — Explicit elevated device enrollment for the pilot
 
-**Status:** Proposed security boundary; implementation not authorized
+**Status:** M1 storage foundation implemented; M2 enrollment and grant duration remain unresolved
 
 Require verified operator enrollment/owner approval, current OWNER/ADMIN membership
 and a separately issued, expiring, revocable purchase grant for a fresh device.
@@ -145,7 +145,7 @@ renewal. Identity evidence, operators and interval remain pilot sign-off items.
 
 ## D-019 — Complete cached source before local purchase operations
 
-**Status:** Proposed offline safety boundary; implementation not authorized
+**Status:** Accepted M1 completeness invariant; Android cache workflow remains M3
 
 A list summary or partial/mixed-revision cache never authorizes purchase creation,
 review, finalization or adjustment apply. Publish complete validated snapshots
@@ -156,7 +156,7 @@ server acceptance revalidates revision/hash and authorization.
 
 ## D-020 — Single purchase writer and supervised recovery limit
 
-**Status:** Proposed pilot limitation; implementation not authorized
+**Status:** Accepted M1 ownership invariant; supervised recovery implementation remains deferred
 
 One writer device per purchase; other authorized devices read only. Keep weighing
 ownership separate. Lost/compromised-device response verifies owner identity,

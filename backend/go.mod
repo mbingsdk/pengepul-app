@@ -1,4 +1,4 @@
-module pengepul.local/backend
+module lame.local/backend
 
 go 1.26.8
 

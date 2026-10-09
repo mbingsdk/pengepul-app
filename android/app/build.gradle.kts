@@ -6,12 +6,21 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// In-place bridge for existing pilot installs; the signing certificate must match.
+val legacyInstall = providers.gradleProperty("legacyInstall").orElse("false").get().also {
+    require(it == "true" || it == "false") { "legacyInstall must be true or false" }
+}.toBoolean()
+
 android {
-    namespace = "id.pengepul.app"
+    namespace = "id.lame.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "id.pengepul.app"
+        applicationId = if (legacyInstall) "id.pengepul.app" else "id.lame.app"
+        buildConfigField("String", "LOCAL_DATABASE_NAME", if (legacyInstall) "\"pengepul.db\"" else "\"lame.db\"")
         minSdk = 23
+        // Keep the tested API 36 contract until a separately verified target-SDK migration.
+        // Hosted run 37745443171: suppress only this release-policy advisory, not lint errors.
+        //noinspection OldTargetApi
         targetSdk = 36
         versionCode = 1
         versionName = "0.0.1"
@@ -35,6 +44,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("test").resources.srcDir("../../testdata/purchase")
     lint {
         abortOnError = true
         warningsAsErrors = true

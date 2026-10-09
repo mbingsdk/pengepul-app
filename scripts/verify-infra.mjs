@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Every run owns a new Compose project, volume, container and image tag.
 // Cleanup must never use the developer's default Compose project or volume.
-const project = `pengepul-verify-${randomBytes(6).toString('hex')}`;
+const project = `lame-verify-${randomBytes(6).toString('hex')}`;
 const scratch = join(root, '.cache', project);
 mkdirSync(scratch, { recursive: true });
 const template = readFileSync(join(root, '.env.example'), 'utf8');
@@ -46,11 +46,13 @@ const composeArgs = [
   '-f',
   join(root, 'compose.yaml'),
 ];
-const image = `pengepul-api:${project}`;
+const image = `lame-api:${project}`;
 const container = `${project}-api`;
 let databaseStarted = false;
 let imageBuilt = false;
 let apiStarted = false;
+const transitionTarget = `${project}-transition`;
+let transitionStarted = false;
 
 function run(
   executable,
@@ -145,7 +147,7 @@ try {
     sql(
       "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname='public' AND tablename <> 'schema_migrations'",
     ),
-    'businesses,memberships,users,weighing_catalog,weighing_corrections,weighing_devices,weighing_entries,weighing_operations,weighing_sessions',
+    'businesses,memberships,purchase_device_grants,purchase_price_segments,purchase_price_versions,purchase_source_entries,purchase_source_versions,purchase_version_entries,purchase_version_lines,purchase_versions,purchases,users,weighing_catalog,weighing_corrections,weighing_devices,weighing_entries,weighing_operations,weighing_sessions',
   );
   const address = compose(['port', 'postgres', '5432'], { capture: true });
   const credentials = `${encodeURIComponent(settings.POSTGRES_USER)}:${encodeURIComponent(settings.POSTGRES_PASSWORD)}`;
@@ -171,6 +173,96 @@ try {
     version,
   );
   integration();
+  // Rehearse the operator's database copy on isolated containers, including exact
+  // integer values and retry refusal. Never use a developer's existing volume.
+  sql(
+    'CREATE TABLE brand_transition_probe (id uuid PRIMARY KEY, grams bigint, rupiah bigint, payload jsonb); INSERT INTO brand_transition_probe VALUES (\'00000000-0000-0000-0000-000000000001\', 9223372036854775807, 9007199254740993, \'{"operation_id":"retained"}\')',
+  );
+  // Read the resolved service image without printing Compose credentials.
+  const serviceImage = compose(['config', '--images'], { capture: true })
+    .split(/\r?\n/)
+    .find((name) => name.startsWith('postgres:'));
+  assert.ok(serviceImage);
+  run(
+    'docker',
+    [
+      'run',
+      '-d',
+      '--name',
+      transitionTarget,
+      '--network',
+      `${project}_default`,
+      '-e',
+      'POSTGRES_USER=lame',
+      '-e',
+      'POSTGRES_DB=lame',
+      '-e',
+      'POSTGRES_PASSWORD',
+      serviceImage,
+    ],
+    {
+      capture: true,
+      extraEnv: { POSTGRES_PASSWORD: settings.POSTGRES_PASSWORD },
+    },
+  );
+  transitionStarted = true;
+  for (let attempt = 0; ; attempt++) {
+    const ready = spawnSync(
+      'docker',
+      [
+        'exec',
+        transitionTarget,
+        'pg_isready',
+        '-h',
+        '127.0.0.1',
+        '-U',
+        'lame',
+        '-d',
+        'lame',
+      ],
+      { stdio: 'ignore' },
+    );
+    if (ready.status === 0) break;
+    assert.ok(attempt < 60, 'transition target must become ready');
+    await delay(500);
+  }
+  const sourceContainer = compose(['ps', '-q', 'postgres'], { capture: true });
+  const transitionArgs = [
+    'scripts/transition-postgres.mjs',
+    '--source-container',
+    sourceContainer,
+    '--source-user',
+    settings.POSTGRES_USER,
+    '--source-db',
+    settings.POSTGRES_DB,
+    '--target-container',
+    transitionTarget,
+    '--target-user',
+    'lame',
+    '--target-db',
+    'lame',
+    '--output',
+    join(scratch, 'transition.dump'),
+  ];
+  run(process.execPath, transitionArgs);
+  const retry = spawnSync(process.execPath, transitionArgs, {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.notEqual(
+    retry.status,
+    0,
+    'must refuse a nonempty destination on repeat',
+  );
+  assert.match(retry.stderr, /Target must have no user tables/);
+  assert.equal(
+    sql('SELECT rupiah FROM brand_transition_probe'),
+    '9007199254740993',
+  );
+  sql('DROP TABLE brand_transition_probe');
+  console.log(
+    'PASS: brand database copy preserves exact values and refuses a nonempty destination.',
+  );
   run('docker', ['build', '-t', image, 'backend']);
   imageBuilt = true;
   run(
@@ -236,6 +328,11 @@ try {
   // All names above are generated here, never taken from user input or .env.
   const failures = [];
   for (const [needed, cleanup] of [
+    [
+      transitionStarted,
+      () =>
+        run('docker', ['rm', '-f', '-v', transitionTarget], { capture: true }),
+    ],
     [
       apiStarted,
       () => run('docker', ['rm', '-f', container], { capture: true }),

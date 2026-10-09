@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Lame</string>
-    <string name="product_description">Platform operasional untuk usaha pengepul hasil pertanian.</string>
+    <string name="product_description">Platform operasional untuk usaha pengumpulan hasil pertanian.</string>
     <string name="about">Tentang Lame</string>
     <string name="about_short">Tentang</string>
     <string name="offline">Tanpa internet. Pratinjau tetap dapat dibuka.</string>

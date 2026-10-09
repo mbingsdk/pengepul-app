@@ -1,6 +1,6 @@
 # Lame
 
-Lame adalah aplikasi operasional Android-first untuk usaha pengepul hasil pertanian. Produk dimulai dari kebutuhan pengepul sayuran di Enrekang, Sulawesi Selatan, dengan fokus mengganti buku administrasi manual tanpa membuat pekerjaan lapangan menjadi lebih rumit.
+Lame adalah aplikasi operasional Android-first untuk usaha pengumpulan hasil pertanian. Produk dimulai dari kebutuhan pengelolaan sayuran di Enrekang, Sulawesi Selatan, dengan fokus mengganti buku administrasi manual tanpa membuat pekerjaan lapangan menjadi lebih rumit.
 
 ## Product principles
 
@@ -58,11 +58,12 @@ Do not start with dashboards, analytics, or microservices.
 
 The foundation includes Go health endpoints, PostgreSQL, Android, admin-web, and
 CI. Phase 1A adds offline Android field weighing with auditable corrections and
-device synchronization. Purchases, prices, payments, ledger, and inventory are
+device synchronization. Purchase APIs/UI, payments, ledger, and inventory are
 not implemented. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
 
-The [Phase 1B.1 purchase design](./docs/PHASE1_PURCHASE.md) is a proposal awaiting
-review. It does not enable purchase, payment, ledger, or inventory features.
+The [Phase 1B.1 M1 foundation](./docs/PHASE1_PURCHASE.md) adds database/domain rules
+and shared Go/Kotlin golden tests. Purchase APIs/UI, payments, ledger and inventory
+are not exposed; subsequent milestones remain outside this implementation.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

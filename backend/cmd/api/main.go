@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
-	"pengepul.local/backend/internal/platform/config"
-	"pengepul.local/backend/internal/platform/database"
-	"pengepul.local/backend/internal/platform/httpapi"
-	"pengepul.local/backend/internal/weighing"
+	"lame.local/backend/internal/platform/config"
+	"lame.local/backend/internal/platform/database"
+	"lame.local/backend/internal/platform/httpapi"
+	"lame.local/backend/internal/weighing"
 )
 
 func main() {

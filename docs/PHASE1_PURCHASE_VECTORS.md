@@ -1,14 +1,15 @@
-# Phase 1B.1 shared golden vectors (proposal)
+# Phase 1B.1 shared golden vectors
 
-**Design data only; no purchase implementation or executable test suite is added.**
-These are the fixed expected inputs/outputs for both Go and Kotlin, supplementing
-[PHASE1_PURCHASE.md](PHASE1_PURCHASE.md) and proposed D-013–D-017 in
-[DECISIONS.md](DECISIONS.md). Approval of these vectors does not authorize coding.
+M1 executes these fixed expected inputs/outputs in Go and Kotlin tests, supplementing
+[PHASE1_PURCHASE.md](PHASE1_PURCHASE.md) and accepted D-013–D-017 in
+[DECISIONS.md](DECISIONS.md). The shared fixture is
+[testdata/purchase/golden.json](../testdata/purchase/golden.json).
 
 ## Test-fixture contract
 
-In milestone M1, copy these reviewed cases into one repository-owned UTF-8 fixture
-file consumed by both Go and Kotlin tests, not two independently maintained lists.
+Both Go and Kotlin tests consume the same repository-owned UTF-8 fixture file,
+not two independently maintained lists. PostgreSQL integration tests independently
+compare canonical source/base/adjustment output with the same fixed vectors.
 Store large numeric fixture values as decimal strings, parse directly into
 math/big.Int / BigInteger, and separately test the API's exact integer JSON tokens.
 Fixture strings are an authoring safeguard, not a change to the Phase 1A wire format.
@@ -201,5 +202,6 @@ a matching known digest. A digest mismatch must preserve local proposals for rev
 For fixture verification during this documentation change, SHA-256 results were
 calculated with Node's standard crypto library and independently rechecked against
 the literal blocks using .NET SHA256. Monetary examples use exact integer
-arithmetic. Go/Kotlin execution/parity will be verified in M1; it is not claimed here.
+arithmetic. M1 now verifies actual Go/Kotlin execution and parity. API receipt/replay
+assertions await M2; M1 tests immutable-version uniqueness and domain state guards.
 

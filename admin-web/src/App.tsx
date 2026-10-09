@@ -75,7 +75,7 @@ export function App() {
                 <LameBrand />
                 <h1>Tentang Lame</h1>
                 <p>
-                  Platform operasional untuk usaha pengepul hasil pertanian.
+                  Platform operasional untuk usaha pengumpulan hasil pertanian.
                 </p>
                 <p>Lame berarti kentang dalam konteks bahasa lokal.</p>
                 <LameStatusChip>Pratinjau aplikasi</LameStatusChip>

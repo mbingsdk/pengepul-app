@@ -1,10 +1,13 @@
 # Phase 1B.1 proposal: purchase pricing and lifecycle
 
-**Status: architectural direction accepted for refinement; policy and implementation
-review still required. No Phase 1B implementation is authorized by this document.**
-Reviewed against Phase 1A commit `5817b52` on 2026-10-08.
-All table names, endpoints, UI flows and migrations below are proposals, not
-currently available features. Open decisions are collected in section 14.
+**Status: M1 database/domain foundation authorized and implemented; M2–M5 remain
+outside the current implementation.** Phase 1A contracts remain unchanged.
+The following sections are the full slice contract; API, enrollment, Room/outbox
+and UI flows are still future work. Open pilot decisions are in section 14.
+
+M1 adds migrations 000004/000005, pure Go purchase lifecycle/source/price/review
+rules, Kotlin money/source/review rules and a shared executable golden fixture.
+There are no purchase routes, new device capabilities, Room changes or money effects.
 
 ## 1. Scope and existing boundaries
 
@@ -20,8 +23,9 @@ This extends [DOMAIN_MODEL.md](DOMAIN_MODEL.md), [PRD.md](PRD.md),
 [OFFLINE_SYNC.md](OFFLINE_SYNC.md) and [API_GUIDELINES.md](API_GUIDELINES.md).
 The broader roadmap's purchase/ledger/payment phase is split here: **1B.1 means
 purchase only**, not approval to implement the remaining financial workflow.
-No accepted decision in [DECISIONS.md](DECISIONS.md) is replaced. D-012–D-020
-record the proposed pilot policies, not implementation approval. The shared
+No Phase 1A decision in [DECISIONS.md](DECISIONS.md) is replaced. D-012–D-017
+now record the accepted M1 policies; pilot enrollment duration remains unresolved.
+The shared
 [golden vectors](PHASE1_PURCHASE_VECTORS.md) make arithmetic and canonical bytes
 reviewable before Go/Kotlin implementation. Section 14 retains the open risks.
 
@@ -150,10 +154,27 @@ arbitrary updates; original finalized values are never rewritten. Initial scope
 allows at most one open adjustment per purchase. Finalized header fields and
 BASE_FINAL snapshot remain immutable while later audit/version rows accumulate.
 
+### M1 physical implementation boundary
+
+Migrations 000004/000005 create nine tables: `purchases`, source versions/entries,
+price segments/versions, commercial versions/lines/entries, and device grant storage.
+Applied adjustments are immutable `purchase_versions` rows with a unique adjustment
+ID, predecessor, reason/type and signed delta. M1 implements their draft/review/apply
+rules in the Go domain; persisted adjustment drafts/assignments and operation/audit
+delivery storage remain M2 work. No transport receipt/idempotency API is claimed yet.
+
+Deferred PostgreSQL triggers validate complete source manifests against effective
+weighing corrections, exact sums, final prices, canonical hashes, version chains
+and header pointers at commit. Snapshot parents and children must be inserted in
+one transaction: server-assigned `sealed_transaction` prevents appending children
+after commit, in addition to rejecting UPDATE/DELETE. Version uniqueness prevents
+duplicate base finalization, adjustment IDs and predecessor forks. One commercial
+version is accepted per transaction. Money uses BIGINT; NUMERIC is an exact
+intermediate only. Rollback of 000005 then 000004 preserves all Phase 1A tables/data.
+
 Use typed normalized columns, not a JSON financial entity store. Receipt/audit
 JSON may carry versioned metadata; it must not be the only copy of price, weight,
-membership or amount. Backend migrations are additive after migration 000003;
-do not assign their filenames or generate SQL until the design is approved.
+membership or amount. Further backend migrations must remain additive after M1.
 Room would migrate 2→3 additively with corresponding tables, a read-only imported
 source cache, purchase capabilities cache and a dedicated purchase outbox.
 
@@ -573,7 +594,8 @@ database and cryptographic libraries, not a new auth service or framework:
 Only the enrollment operator has controlled DB access; ordinary API/Android users
 cannot invoke this path or hold database credentials. All proposed grant mutations
 and membership changes use audited operator tooling; no ad-hoc role UPDATE runbook.
-No operator command is executed and no role/grant is created by this design task.
+M1 creates grant storage with an explicit expiry and no duration default. It does
+not issue grants, change memberships, implement enrollment or expose financial APIs.
 
 Capabilities return grant expiry/policy version for offline UX. Require first online
 enrollment; stop new local purchase commands at known expiry/revocation and show
@@ -692,7 +714,7 @@ pure Kotlin domain code, transactions in repositories, IO in workers/adapters.
 Backend HTTP handlers only authenticate/decode/dispatch; purchase use cases own
 transactions, source resolution and rounding, with explicit sqlc queries.
 
-### Reviewable implementation milestones (all await authorization)
+### Reviewable implementation milestones (M1 authorized; M2–M5 remain future work)
 
 | Milestone | Deliverable and review boundary | Required exit evidence |
 | --- | --- | --- |
@@ -710,8 +732,8 @@ new DI framework, shared cross-language runtime or dependency is needed for this
 The shared fixture file is data, not a new production library. Any later dependency
 proposal needs a concrete need and separate review.
 No real-money rollout until authorization, correction and recovery tests pass.
-In this design-only change, do not add purchase schemas, generated queries, routes,
-Room entities, pricing UI, workers, feature flags or finance side effects.
+M1 stops at database/domain foundations and tests. Do not add purchase routes,
+Room entities, pricing UI, workers, feature flags or finance side effects in M1.
 
 ## 14. Decisions requiring review
 
@@ -730,7 +752,6 @@ Room entities, pricing UI, workers, feature flags or finance side effects.
 | Production limits | int64 persisted values and existing 10,000-entry session limit; batch assignments 100 | Practical price/amount limits, performance budgets and approval thresholds need field input. |
 | Legacy financial activation | Explicit reviewed backfill OR opening-position cutover, never both | Must be settled before payment/ledger rollout; no automatic posting in 1B.1. |
 
-Approval of this document should identify these choices explicitly and authorize
-the next implementation task. Until then Phase 1A remains the only implemented
-product slice, and its weighing behavior, credentials and sync contracts remain
-unchanged.
+The user's implementation instruction authorizes M1 only. Subsequent milestones
+need their own task authorization. Phase 1A remains the only exposed product flow;
+its weighing behavior, credentials and sync contracts remain unchanged.

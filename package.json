@@ -1,5 +1,5 @@
 {
-  "name": "pengepul",
+  "name": "lame",
   "private": true,
   "version": "0.0.0",
   "workspaces": [
@@ -28,7 +28,8 @@
     "verify:phase0": "npm ci && npm run check && npm run check:generated && npm run check:source && npm run verify:infra && npm audit",
     "test:integration": "node scripts/dev.mjs integration",
     "test:android:device": "node scripts/dev.mjs android-device-test",
-    "check": "npm run format:check && npm run check:backend && npm run check:web && npm run check:android",
+    "check": "npm run format:check && npm run test:tooling && npm run check:backend && npm run check:web && npm run check:android",
+    "test:tooling": "node --test scripts/*.test.mjs",
     "format": "prettier --write . && node scripts/dev.mjs format-go",
     "format:check": "prettier --check . && node scripts/dev.mjs check-format-go"
   },

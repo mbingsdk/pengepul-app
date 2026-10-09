@@ -60,6 +60,7 @@ func TestLivenessAndRoutes(t *testing.T) {
 		status       int
 	}{
 		{"GET", "/livez", 200}, {"POST", "/healthz", 405}, {"GET", "/purchases", 404},
+		{"GET", "/v1/purchases", 404}, {"POST", "/v1/purchases/operations", 404},
 	} {
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, httptest.NewRequest(tc.method, tc.path, nil))

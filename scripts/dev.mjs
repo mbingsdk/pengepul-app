@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseEnv } from 'node:util';
+import { guardDatabaseStart } from './database-transition-guard.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const command = process.argv[2];
@@ -34,9 +35,9 @@ function databaseURL() {
   if (env.DATABASE_URL) return env.DATABASE_URL;
   if (!env.POSTGRES_PASSWORD)
     throw new Error('Run npm run setup first or set DATABASE_URL.');
-  const user = encodeURIComponent(env.POSTGRES_USER || 'pengepul');
+  const user = encodeURIComponent(env.POSTGRES_USER || 'lame');
   const password = encodeURIComponent(env.POSTGRES_PASSWORD);
-  const database = encodeURIComponent(env.POSTGRES_DB || 'pengepul');
+  const database = encodeURIComponent(env.POSTGRES_DB || 'lame');
   return `postgres://${user}:${password}@127.0.0.1:${env.POSTGRES_PORT || '5433'}/${database}?sslmode=disable`;
 }
 
@@ -80,15 +81,18 @@ try {
       );
       break;
     case 'db-up':
+      guardDatabaseStart(env);
       run('docker', ['compose', 'up', '-d', '--wait', 'postgres']);
       break;
     case 'db-down':
       run('docker', ['compose', 'down']);
       break;
     case 'migrate-up':
+      guardDatabaseStart(env);
       run('docker', ['compose', 'run', '--rm', 'migrate', 'up']);
       break;
     case 'migrate-down':
+      guardDatabaseStart(env);
       run('docker', ['compose', 'run', '--rm', 'migrate', 'down', '1']);
       break;
     case 'backend':
@@ -125,6 +129,7 @@ try {
       break;
     case 'check-android':
       runAndroid([
+        ...process.argv.slice(3),
         'assembleDebug',
         'assembleRelease',
         'testDebugUnitTest',
@@ -133,7 +138,7 @@ try {
       ]);
       break;
     case 'android-device-test':
-      runAndroid(['connectedDebugAndroidTest']);
+      runAndroid(['connectedDebugAndroidTest', ...process.argv.slice(3)]);
       break;
     case 'format-go':
       run('gofmt', ['-w', 'cmd', 'internal'], backend);

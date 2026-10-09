@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"pengepul.local/backend/internal/platform/dbgen"
+	"lame.local/backend/internal/platform/dbgen"
 )
 
 type Service struct{ Pool *pgxpool.Pool }

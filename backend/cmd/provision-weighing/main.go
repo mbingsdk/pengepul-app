@@ -10,10 +10,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"lame.local/backend/internal/platform/database"
+	"lame.local/backend/internal/weighing"
 	"os"
 	"path/filepath"
-	"pengepul.local/backend/internal/platform/database"
-	"pengepul.local/backend/internal/weighing"
 	"time"
 )
 

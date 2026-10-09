@@ -1,10 +1,13 @@
 # Lame brand
 
 **Lame** is the permanent product name. In the local context, Lame means potato.
-It is an operational platform for agricultural collectors / pengepul, beginning
+It is an operational platform for agricultural collectors, beginning
 with vegetable collectors in Enrekang. Use a practical, calm, trustworthy, modern
 tone: ordinary Indonesian, clear actions, and honest descriptions of availability.
-Internal package/module names may remain `pengepul`; visible product names use Lame.
+Package/module identifiers use `lame`; visible product names use Lame.
+Legacy identifiers remain only for installation/data compatibility and historical
+repository links. See [BRAND_TRANSITION.md](BRAND_TRANSITION.md) before upgrading
+an existing pilot installation or database.
 
 ## Canonical artwork
 

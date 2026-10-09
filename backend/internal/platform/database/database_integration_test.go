@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
-	"pengepul.local/backend/internal/platform/database"
-	"pengepul.local/backend/internal/platform/dbgen"
-	"pengepul.local/backend/internal/platform/httpapi"
+	"lame.local/backend/internal/platform/database"
+	"lame.local/backend/internal/platform/dbgen"
+	"lame.local/backend/internal/platform/httpapi"
 )
 
 func TestPostgresFoundation(t *testing.T) {

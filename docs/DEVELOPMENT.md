@@ -1,8 +1,41 @@
 # Local development
 
+For an existing pre-rename installation, follow [BRAND_TRANSITION.md](BRAND_TRANSITION.md)
+before starting the new Compose project or installing a new Android package.
+Fresh installations use Lame identifiers. The compatibility build preserves an
+existing pilot's local data and credentials; it is not a cross-UID data transfer.
+
+## Lame rename verification — 2026-10-09
+
+The rename fixes align Go imports, Android source/schema paths, web token-test
+paths and formatting. No dependency upgrades or changes to migrations 000001–000003
+were needed. The following checks passed locally:
+
+- `npm run verify:phase0`: clean install, format, tooling guard test, Go vet/tests/build,
+  six web tests/typecheck/lint/build, Android debug/release/lint/11 JVM tests,
+  sqlc drift, source audit, PostgreSQL migration up/down/up and integration,
+  container health outage/recovery, and npm audit (zero vulnerabilities).
+- `npm run check:android -- -PlegacyInstall=true` and
+  `npm run test:android:device -- -PlegacyInstall=true`: compatibility build,
+  11 JVM tests and seven device tests passed on a disposable API 35 emulator.
+- `npm run check:android` and `npm run test:android:device`: restored the default
+  new-ID build; its seven device tests also passed. Compatibility tests cover
+  legacy worker lookup, database selection and Keystore credential persistence;
+  they do not claim cross-UID transfer or an upgrade on a real pilot phone.
+- `go test -race ./...` in the pinned Go Linux container and
+  `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck= .github/workflows/ci.yml`
+  passed. ShellCheck is not installed locally. Hosted CI remains to be run after push.
+
+The infrastructure suite also copied and verified all 20 public tables in its
+isolated fixture (including one temporary BIGINT/JSON probe), and rejected a second
+restore into the nonempty destination. Real pilot databases/installs were not
+migrated. Follow BRAND_TRANSITION.md for supervised cutover. Ignored evidence logs
+are `.cache/lame-fix-*.log`. CI now includes tooling tests and compatibility builds,
+and detects untracked Room schema output as well as modified tracked schemas.
+
 The Phase 0 baseline is retained. Phase 1A adds Android offline weighing and the
 authenticated `/v1/weighing/` API. Health routes remain `GET /livez` and
-`GET /healthz`. Purchases, ledger, payments, inventory, billing, documents and
+`GET /healthz`. Purchase APIs/UI, ledger, payments, inventory, billing, documents and
 notifications are not implemented. Earlier verification records below describe
 their historical Phase 0 commits; current setup is documented here.
 
@@ -28,14 +61,74 @@ Output paths are relative to `backend/`. To revoke it, use
 Provisioning is a local operator command with database access, not an exposed
 registration service. A replacement device cannot take over existing sessions.
 
-Phase 1B.1 purchase enrollment is **proposed only**, not another option on this
+Phase 1B.1 purchase enrollment remains **M2 work**, not another option on this
 command. See [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md#10-tenant-isolation-and-authorization)
 for verified operator enrollment, fresh OWNER/ADMIN device grants and supervised
 recovery limits. Do not promote a FIELD_WORKER membership or issue purchase access
 using these weighing commands. Existing credentials gain no financial capabilities.
-The proposed policies and shared Go/Kotlin contract vectors are recorded in
+The policies and shared Go/Kotlin contract vectors are recorded in
 [DECISIONS.md](DECISIONS.md) and [PHASE1_PURCHASE_VECTORS.md](PHASE1_PURCHASE_VECTORS.md).
-Implementation of the five milestones remains subject to separate authorization.
+M1 database/domain implementation is authorized; later milestones remain separate.
+
+## Phase 1B.1 M1 database/domain foundation
+
+M1 adds pure Go purchase lifecycle, source/price snapshots, review digests and exact
+money rules in `backend/internal/purchase`, with matching Kotlin money/source/review
+rules in `android/app/src/main/java/id/lame/app/purchase`. Both test suites load
+`testdata/purchase/golden.json`; do not regenerate expected hashes from production
+code. There are no purchase routes, Room changes, UI, grants issued or financial
+side effects. `/v1/purchases` and `/v1/purchases/operations` remain 404.
+
+New migrations, after the unchanged 000001–000003:
+
+- `000004_purchase_foundation`: nine scoped tables for purchase headers, immutable
+  source/price/commercial snapshots, applied adjustment chains and grant storage;
+  identity/state/immutability/sealing guards. Grant expiry has no policy default.
+- `000005_purchase_integrity`: canonical SQL serialization and deferred source,
+  membership, price, totals, digest and version-chain validation at commit.
+
+Applied adjustment facts are stored with their commercial version. Mutable draft
+assignment/adjustment persistence and command receipts are M2 work. No API write
+path exists until authorization, transactional command/audit/receipt handling and
+the rest of M2 are implemented. Direct SQL is not an operator purchase interface.
+Rollback 000005 before 000004; reverting M1 drops its tables/data while preserving
+Phase 1A. The isolated integration suite verifies rollback with real weighing data
+and reapplies both migrations. Do not use rollback on live data to revise history.
+
+Verification for M1:
+
+```sh
+npm run verify:phase0
+npm run test:android:device
+```
+
+The full Phase 0 suite passes clean install, formatting, Go vet/unit/build, web
+typecheck/lint/tests/build, Android debug/release/JVM/lint/instrumentation APK, sqlc
+drift, source audit, fresh PostgreSQL migrations/integration/rollback/container and
+health checks, and npm audit (zero vulnerabilities). Device tests also pass on the
+disposable API 35 emulator (five existing Phase 1A tests). Eleven Android JVM tests
+pass, including five purchase test methods that consume the shared cases.
+
+`go test -race ./...` cannot run in this Windows environment with CGO disabled;
+the same command passes in the pinned Go 1.26.8 Bookworm container, with the repository
+mounted read-only at `/workspace` and working directory `/workspace/backend`.
+Local scratch logs are ignored under `.cache/purchase-m1-*.log`. No production
+credentials, membership changes, Android schema changes or dependency upgrades are
+part of M1. Hosted verification requires a new run of the changed commit.
+
+### Target SDK 36 lint exception
+
+Run [37745443171](https://github.com/mbingsdk/pengepul-app/actions/runs/37745443171/job/113205698146)
+passed SDK setup, then failed `OldTargetApi` at `targetSdk = 36`. M1 keeps the tested
+API 36 target and places `//noinspection OldTargetApi` only on that assignment in
+`android/app/build.gradle.kts`. This release-policy advisory is deferred to a
+separately tested target-SDK migration; remove that suppression with the migration.
+`abortOnError`, `warningsAsErrors`, all other lint checks, APK/JVM/instrumentation
+builds and Room schema-drift checks remain enabled. There is no blanket baseline
+or SDK/dependency upgrade. Android checks pass locally with the exception applied;
+this does not claim that a hosted run of these unpushed changes has succeeded.
+
+## Phase 1A local runtime notes
 
 If port 8080 is occupied, use PowerShell `$env:HTTP_ADDR='127.0.0.1:18080'` before
 `npm run dev:backend`, and `$env:ANDROID_API_PORT='18080'` before Android builds.
@@ -350,9 +443,9 @@ all migrations, integration tests, complete rollback/reapply and repeated apply,
 then builds and starts the non-root API container. Health checks cover database
 availability, an outage (503 while liveness stays 200), recovery, and graceful
 shutdown. Cleanup removes only that run's containers, volume, network and image;
-the developer's existing `pengepul` database remains intact. Ignored verification
+the developer's existing `lame` database remains intact. Ignored verification
 scratch files remain under `.cache/`. If the process is forcibly killed, inspect
-the unique `pengepul-verify-*` project printed at startup before cleaning it up.
+the unique `lame-verify-*` project printed at startup before cleaning it up.
 
 The source audit scans tracked and unignored candidate files with pinned Gitleaks,
 and rejects local credential files and machine-specific absolute paths. It is a
@@ -447,9 +540,10 @@ Android assets live under `android/app/src/main/res/`: raster wordmark/mark in
 `drawable-nodpi`, launcher images in density-qualified `mipmap-*`, the adaptive
 definition in `mipmap-anydpi-v26`, and the system splash in `values-v31/themes.xml`.
 Android 12+ displays the adaptive mark; older versions use a light startup window.
-Internal `id.pengepul.app` identifiers remain stable; the display name is Lame.
+Fresh installs now use `id.lame.app`; the display name is Lame. Existing pilot
+installs require the compatibility build in [BRAND_TRANSITION.md](BRAND_TRANSITION.md).
 
-Compose foundation: `android/app/src/main/java/id/pengepul/app/ui/designsystem/`:
+Compose foundation: `android/app/src/main/java/id/lame/app/ui/designsystem/`:
 
 - `Tokens.kt`: LameColors, LameTypography, LameSpacing, LameRadius, LameElevation,
   and semantic control/content sizes.

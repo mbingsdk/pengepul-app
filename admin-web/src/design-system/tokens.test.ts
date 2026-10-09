@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
 const android = readFileSync(
   new URL(
-    '../../../android/app/src/main/java/id/pengepul/app/ui/designsystem/Tokens.kt',
+    '../../../android/app/src/main/java/id/lame/app/ui/designsystem/Tokens.kt',
     import.meta.url,
   ),
   'utf8',
