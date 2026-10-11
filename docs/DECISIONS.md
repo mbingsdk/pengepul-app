@@ -132,7 +132,7 @@ remain outside 1B.1; unrelated commercial reversal needs a later policy review.
 
 ## D-018 — Explicit elevated device enrollment for the pilot
 
-**Status:** M1 storage foundation implemented; M2 enrollment and grant duration remain unresolved
+**Status:** M1 storage and M2 operator enrollment implemented; pilot duration still requires explicit operator policy
 
 Require verified operator enrollment/owner approval, current OWNER/ADMIN membership
 and a separately issued, expiring, revocable purchase grant for a fresh device.
@@ -142,6 +142,14 @@ Role and device grant must both authorize the call; client claims never do. Use
 existing bearer hashing/Keystore and additive grant/audit storage; no public grant
 route or new identity infrastructure. Proposed grant maximum: 30 days, supervised
 renewal. Identity evidence, operators and interval remain pilot sign-off items.
+
+M2 therefore has no issuance default: `PURCHASE_PILOT_MAX_GRANT_HOURS` must be
+explicitly configured (1–720), and every issue/renew command supplies `--expires-at`.
+720 hours is a hard safety ceiling, not an automatically selected 30-day grant.
+First grants require fresh devices; existing FIELD_WORKER memberships are rejected,
+not promoted. All reads/replays/writes verify current membership, bearer revocation,
+grant role/revocation and server-time expiry. Role changes revoke grants persistently.
+No public role/grant endpoint or permanent admin token is introduced.
 
 ## D-019 — Complete cached source before local purchase operations
 

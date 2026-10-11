@@ -18,8 +18,9 @@ hosts. Device lock and preservation of local app data are still necessary.
 
 ## Proposed Phase 1B.1 pilot boundary
 
-M1 implements grant storage/constraints only. Purchase permissions and enrollment
-remain M2 work; no financial endpoint or capability is exposed by M1.
+M1 implements grant storage/constraints. M2 implements purchase authorization and
+operator-only issuance/renewal/revocation, documented in [PURCHASE_API.md](PURCHASE_API.md).
+No grant is automatically issued. FIELD_WORKER credentials remain ineligible.
 The review proposal in [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md#10-tenant-isolation-and-authorization)
 and proposed decision D-018 in [DECISIONS.md](DECISIONS.md) requires independently
 verified operator enrollment, owner delegation for ADMIN, a fresh device credential
@@ -31,7 +32,14 @@ Provisioning, grant renewal/revocation and identity evidence need an accountable
 operator/audit trail; credentials use private delivery, server hashes and Keystore,
 not chat/logs/git. Purchase authorization is checked on every request and again
 inside write transactions. No public grant endpoint or automatic privilege backfill.
-M1 sets no grant-duration default and creates no grants, roles or credentials.
+There is no grant-duration default: issuance/renewal requires explicit expiry and
+an operator-configured maximum of 1–720 hours. The ceiling is a safety bound, not
+an activated pilot policy. Owner-only credential file ACLs are set and verified on
+Windows before writing; POSIX files use 0600. Membership role changes revoke grants
+and append a security event, even when the old role is later restored. First grants
+require devices inserted in the same transaction; old weighing tokens cannot gain
+purchase access. Application mutations lock business, membership, device and grant
+before purchase writes; receipt replay also rechecks current authorization.
 
 Incomplete source caches block new purchase operations. Lost-writer purchases remain
 read-only pending separately approved recovery; see the supervised procedure in the

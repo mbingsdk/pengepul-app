@@ -1,13 +1,15 @@
 # Phase 1B.1 proposal: purchase pricing and lifecycle
 
-**Status: M1 database/domain foundation authorized and implemented; M2–M5 remain
-outside the current implementation.** Phase 1A contracts remain unchanged.
-The following sections are the full slice contract; API, enrollment, Room/outbox
-and UI flows are still future work. Open pilot decisions are in section 14.
+**Status: M1 foundation and M2 Go API/operator enrollment implemented. M3–M5
+remain outside this implementation.** Phase 1A contracts remain unchanged.
+The following sections are the full slice contract; purchase Room/outbox and UI
+remain future work. See [PURCHASE_API.md](PURCHASE_API.md) for the implemented wire
+contract, operator commands and verification. Open pilot decisions are in section 14.
 
 M1 adds migrations 000004/000005, pure Go purchase lifecycle/source/price/review
 rules, Kotlin money/source/review rules and a shared executable golden fixture.
-There are no purchase routes, new device capabilities, Room changes or money effects.
+M2 adds migration 000006, authorized purchase routes, operation/audit storage and
+operator-only expiring grants. No purchase Room/UI or external financial effects.
 
 ## 1. Scope and existing boundaries
 
@@ -161,7 +163,8 @@ price segments/versions, commercial versions/lines/entries, and device grant sto
 Applied adjustments are immutable `purchase_versions` rows with a unique adjustment
 ID, predecessor, reason/type and signed delta. M1 implements their draft/review/apply
 rules in the Go domain; persisted adjustment drafts/assignments and operation/audit
-delivery storage remain M2 work. No transport receipt/idempotency API is claimed yet.
+delivery storage were deferred to M2. They are now implemented by migration 000006
+and the service documented in PURCHASE_API.md; M1 migrations remain unchanged.
 
 Deferred PostgreSQL triggers validate complete source manifests against effective
 weighing corrections, exact sums, final prices, canonical hashes, version chains
@@ -358,7 +361,7 @@ a correction captured earlier but received later uses this rule; client clocks
 never decide which commercial value wins. Multiple corrections are reconciled
 against the latest source as one reviewed replacement, with no duplicate deltas.
 
-## 8. Proposed API contracts (not implemented)
+## 8. API contracts (implemented in M2)
 
 Keep all existing `/v1/weighing/` routes, response shapes and client behavior.
 Add purchase routes with separate typed command DTOs:
@@ -594,8 +597,9 @@ database and cryptographic libraries, not a new auth service or framework:
 Only the enrollment operator has controlled DB access; ordinary API/Android users
 cannot invoke this path or hold database credentials. All proposed grant mutations
 and membership changes use audited operator tooling; no ad-hoc role UPDATE runbook.
-M1 creates grant storage with an explicit expiry and no duration default. It does
-not issue grants, change memberships, implement enrollment or expose financial APIs.
+M1 creates grant storage with an explicit expiry and no duration default. M2 adds
+operator issuance/renewal/revocation with mandatory explicit expiry and configured
+maximum duration. No grant is issued by a migration or API. See PURCHASE_API.md.
 
 Capabilities return grant expiry/policy version for offline UX. Require first online
 enrollment; stop new local purchase commands at known expiry/revocation and show
@@ -714,7 +718,7 @@ pure Kotlin domain code, transactions in repositories, IO in workers/adapters.
 Backend HTTP handlers only authenticate/decode/dispatch; purchase use cases own
 transactions, source resolution and rounding, with explicit sqlc queries.
 
-### Reviewable implementation milestones (M1 authorized; M2–M5 remain future work)
+### Reviewable implementation milestones (M1–M2 implemented; M3–M5 remain future work)
 
 | Milestone | Deliverable and review boundary | Required exit evidence |
 | --- | --- | --- |
@@ -752,6 +756,6 @@ Room entities, pricing UI, workers, feature flags or finance side effects in M1.
 | Production limits | int64 persisted values and existing 10,000-entry session limit; batch assignments 100 | Practical price/amount limits, performance budgets and approval thresholds need field input. |
 | Legacy financial activation | Explicit reviewed backfill OR opening-position cutover, never both | Must be settled before payment/ledger rollout; no automatic posting in 1B.1. |
 
-The user's implementation instruction authorizes M1 only. Subsequent milestones
-need their own task authorization. Phase 1A remains the only exposed product flow;
-its weighing behavior, credentials and sync contracts remain unchanged.
+The current instruction authorizes M2 Go API and operator enrollment. M3–M5 need
+their own task authorization. Phase 1A weighing behavior, credentials and sync
+contracts remain unchanged; existing field credentials cannot use purchase APIs.

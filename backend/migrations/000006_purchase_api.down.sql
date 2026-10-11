@@ -1,0 +1,14 @@
+DROP TRIGGER purchase_role_revocation ON memberships;
+DROP FUNCTION purchase_role_revocation();
+DROP TRIGGER purchase_fresh_grant ON purchase_device_grants;
+DROP FUNCTION purchase_fresh_grant();
+DROP TRIGGER purchase_device_enrollment_guard ON weighing_devices;
+DROP FUNCTION purchase_device_enrollment_guard();
+DROP TRIGGER purchase_grant_actor ON purchase_device_grants;
+DROP FUNCTION purchase_grant_validate();
+CREATE TRIGGER purchase_grant_actor BEFORE INSERT OR UPDATE ON purchase_device_grants FOR EACH ROW EXECUTE FUNCTION purchase_check_actor();
+DROP TABLE purchase_security_events, purchase_audit_events, purchase_operations;
+DROP TABLE purchase_adjustment_assignments, purchase_adjustment_lines, purchase_entry_assignments, purchase_draft_lines, purchase_adjustments;
+DROP FUNCTION purchase_adjustment_guard();
+DROP FUNCTION purchase_adjustment_complete();
+DROP FUNCTION purchase_draft_guard();

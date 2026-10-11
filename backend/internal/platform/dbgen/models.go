@@ -41,6 +41,51 @@ type Purchase struct {
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 }
 
+type PurchaseAdjustment struct {
+	BusinessID         pgtype.UUID `json:"business_id"`
+	PurchaseID         pgtype.UUID `json:"purchase_id"`
+	ID                 pgtype.UUID `json:"id"`
+	BaseVersionID      pgtype.UUID `json:"base_version_id"`
+	SourceVersionID    pgtype.UUID `json:"source_version_id"`
+	Kind               string      `json:"kind"`
+	Reason             string      `json:"reason"`
+	State              string      `json:"state"`
+	ReviewedRevision   pgtype.Int8 `json:"reviewed_revision"`
+	ReviewHash         pgtype.Text `json:"review_hash"`
+	ResultingVersionID pgtype.UUID `json:"resulting_version_id"`
+}
+
+type PurchaseAdjustmentAssignment struct {
+	BusinessID      pgtype.UUID `json:"business_id"`
+	PurchaseID      pgtype.UUID `json:"purchase_id"`
+	AdjustmentID    pgtype.UUID `json:"adjustment_id"`
+	EntryID         pgtype.UUID `json:"entry_id"`
+	SourceVersionID pgtype.UUID `json:"source_version_id"`
+	SegmentID       pgtype.UUID `json:"segment_id"`
+}
+
+type PurchaseAdjustmentLine struct {
+	BusinessID     pgtype.UUID `json:"business_id"`
+	PurchaseID     pgtype.UUID `json:"purchase_id"`
+	AdjustmentID   pgtype.UUID `json:"adjustment_id"`
+	SegmentID      pgtype.UUID `json:"segment_id"`
+	PriceVersionID pgtype.UUID `json:"price_version_id"`
+}
+
+type PurchaseAuditEvent struct {
+	BusinessID     pgtype.UUID        `json:"business_id"`
+	ID             pgtype.UUID        `json:"id"`
+	PurchaseID     pgtype.UUID        `json:"purchase_id"`
+	Revision       int64              `json:"revision"`
+	Command        string             `json:"command"`
+	Reason         string             `json:"reason"`
+	UserID         pgtype.UUID        `json:"user_id"`
+	DeviceID       pgtype.UUID        `json:"device_id"`
+	OccurredAt     pgtype.Timestamptz `json:"occurred_at"`
+	AcceptedAt     pgtype.Timestamptz `json:"accepted_at"`
+	ReferencesJson []byte             `json:"references_json"`
+}
+
 type PurchaseDeviceGrant struct {
 	BusinessID        pgtype.UUID        `json:"business_id"`
 	DeviceID          pgtype.UUID        `json:"device_id"`
@@ -51,6 +96,31 @@ type PurchaseDeviceGrant struct {
 	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
 	OperatorReference string             `json:"operator_reference"`
 	ApprovalReference string             `json:"approval_reference"`
+}
+
+type PurchaseDraftLine struct {
+	BusinessID     pgtype.UUID `json:"business_id"`
+	PurchaseID     pgtype.UUID `json:"purchase_id"`
+	SegmentID      pgtype.UUID `json:"segment_id"`
+	PriceVersionID pgtype.UUID `json:"price_version_id"`
+}
+
+type PurchaseEntryAssignment struct {
+	BusinessID      pgtype.UUID `json:"business_id"`
+	PurchaseID      pgtype.UUID `json:"purchase_id"`
+	EntryID         pgtype.UUID `json:"entry_id"`
+	SourceVersionID pgtype.UUID `json:"source_version_id"`
+	SegmentID       pgtype.UUID `json:"segment_id"`
+}
+
+type PurchaseOperation struct {
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	PurchaseID  pgtype.UUID        `json:"purchase_id"`
+	DeviceID    pgtype.UUID        `json:"device_id"`
+	RequestHash []byte             `json:"request_hash"`
+	Result      []byte             `json:"result"`
+	AcceptedAt  pgtype.Timestamptz `json:"accepted_at"`
 }
 
 type PurchasePriceSegment struct {
@@ -75,6 +145,18 @@ type PurchasePriceVersion struct {
 	UserID               pgtype.UUID        `json:"user_id"`
 	DeviceID             pgtype.UUID        `json:"device_id"`
 	CreatedAt            pgtype.Timestamptz `json:"created_at"`
+}
+
+type PurchaseSecurityEvent struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	Action            string             `json:"action"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+	OccurredAt        pgtype.Timestamptz `json:"occurred_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
 }
 
 type PurchaseSourceEntry struct {

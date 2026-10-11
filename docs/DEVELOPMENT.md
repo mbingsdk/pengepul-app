@@ -5,6 +5,52 @@ before starting the new Compose project or installing a new Android package.
 Fresh installations use Lame identifiers. The compatibility build preserves an
 existing pilot's local data and credentials; it is not a cross-UID data transfer.
 
+## Phase 1B.1 M2 verification — 2026-10-11
+
+M2 implements the [Go purchase API and supervised enrollment](PURCHASE_API.md).
+Migration `000006_purchase_api` adds eight scoped persistence/audit tables and
+draft, adjustment and enrollment guards. Migrations 000001–000005, Phase 1A Go
+code, Android code/Room schemas and shared golden fixtures remain unchanged.
+No runtime dependency was added or upgraded.
+
+| Command/check | Result |
+| --- | --- |
+| `npm run verify:phase1-weighing` | Passed as one complete command: clean npm install, formatting, tooling, Go vet/tests/build, web, Android, sqlc, source audit, fresh infrastructure, npm audit and device tests. |
+| Web typecheck / ESLint / Vitest / production build | Passed; six tests, zero lint warnings. |
+| Default Android debug/release, JVM tests, lint and instrumentation | Passed; 11 JVM tests including Kotlin golden vectors, seven device tests on a disposable API 35 emulator. |
+| `npm run check:android -- -PlegacyInstall=true` and `npm run test:android:device -- -PlegacyInstall=true` | Passed; seven compatibility/Phase 1A device tests. The full suite afterward restored and verified the default Lame build. |
+| `go test -race -tags=integration -count=1 ./...` | Passed twice in the pinned Go 1.26.8 Linux container against isolated PostgreSQL, before and after migration rollback/reapply. Includes existing domain/Phase 1A tests and 15 new M2 integration tests. |
+| `npm run verify:infra` (included in the full suite) | Passed: fresh Compose/PostgreSQL, all migrations up/down/up/repeated up, integration twice, container build, health outage/recovery and graceful shutdown. |
+| Branding database-copy rehearsal | Passed; verified all 28 fixture tables, including migration history and a temporary exact BIGINT/JSON probe; rejected restore into a nonempty destination. |
+| sqlc, Room schema comparison, source/Gitleaks audit, `npm audit` | Passed; no generated/schema drift, detected secrets or machine-specific source paths; zero npm vulnerabilities. |
+| `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck= .github/workflows/ci.yml` | Passed; ShellCheck is not installed locally. |
+
+M2 tests cover tenant and writer isolation, access for OWNER/ADMIN, denial for
+FIELD_WORKER, grant expiry, renewal, revocation, role changes, operation-ID reuse,
+concurrent finalization, an HTTP connection dropped after commit, immutable price
+history, null/provisional/confirmed-zero prices, exact large JSON integers,
+overflow/invalid-command rollback, source dependency scope, late Phase 1A
+corrections, canceled-source reuse and positive/negative/zero adjustment deltas.
+Enrollment tests also reject treating an updated old device as newly enrolled.
+
+Branding checks found only intentional legacy identifiers in compatibility workers,
+installation/database selection and transition guards. Both package paths export
+identical Room identity hashes for versions 1 and 2. Existing business/device/
+operation IDs are preserved. Real pilot installations and databases were not
+migrated by verification; follow BRAND_TRANSITION.md for supervised cutover.
+
+Ignored evidence: `.cache/purchase-m2-final-suite.log`,
+`.cache/purchase-m2-final-race.log` and `.cache/purchase-m2-legacy.log`.
+Disposable verification containers/volumes are cleaned up by the verifier.
+No unresolved local test/build/lint failures remain. Hosted CI must still run
+after commit/push; these results do not claim a GitHub-hosted pass.
+
+Remaining boundaries: explicit operator-approved grant duration with no default,
+one writer device per purchase and no takeover protocol, no Android purchase
+Room/outbox/UI yet, no payments/ledger/balances/inventory or external effects.
+Production identity/TLS, signed release deployment, real-phone upgrade validation
+and large-session performance measurements remain outside this milestone.
+
 ## Lame rename verification — 2026-10-09
 
 The rename fixes align Go imports, Android source/schema paths, web token-test
@@ -35,7 +81,8 @@ and detects untracked Room schema output as well as modified tracked schemas.
 
 The Phase 0 baseline is retained. Phase 1A adds Android offline weighing and the
 authenticated `/v1/weighing/` API. Health routes remain `GET /livez` and
-`GET /healthz`. Purchase APIs/UI, ledger, payments, inventory, billing, documents and
+`GET /healthz`. M2 adds the [authorized Go Purchase API](PURCHASE_API.md).
+Purchase Android UI, ledger, payments, inventory, billing, documents and
 notifications are not implemented. Earlier verification records below describe
 their historical Phase 0 commits; current setup is documented here.
 
@@ -61,14 +108,15 @@ Output paths are relative to `backend/`. To revoke it, use
 Provisioning is a local operator command with database access, not an exposed
 registration service. A replacement device cannot take over existing sessions.
 
-Phase 1B.1 purchase enrollment remains **M2 work**, not another option on this
-command. See [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md#10-tenant-isolation-and-authorization)
+Phase 1B.1 purchase enrollment uses the separate **M2 operator command**
+`npm run dev:provision-purchase`, not another option on the weighing command.
+See [PURCHASE_API.md](PURCHASE_API.md) and [PHASE1_PURCHASE.md](PHASE1_PURCHASE.md#10-tenant-isolation-and-authorization)
 for verified operator enrollment, fresh OWNER/ADMIN device grants and supervised
 recovery limits. Do not promote a FIELD_WORKER membership or issue purchase access
 using these weighing commands. Existing credentials gain no financial capabilities.
 The policies and shared Go/Kotlin contract vectors are recorded in
 [DECISIONS.md](DECISIONS.md) and [PHASE1_PURCHASE_VECTORS.md](PHASE1_PURCHASE_VECTORS.md).
-M1 database/domain implementation is authorized; later milestones remain separate.
+M1 database/domain and M2 API/enrollment are implemented; M3–M5 remain separate.
 
 ## Phase 1B.1 M1 database/domain foundation
 
@@ -76,8 +124,9 @@ M1 adds pure Go purchase lifecycle, source/price snapshots, review digests and e
 money rules in `backend/internal/purchase`, with matching Kotlin money/source/review
 rules in `android/app/src/main/java/id/lame/app/purchase`. Both test suites load
 `testdata/purchase/golden.json`; do not regenerate expected hashes from production
-code. There are no purchase routes, Room changes, UI, grants issued or financial
-side effects. `/v1/purchases` and `/v1/purchases/operations` remain 404.
+code. M1 itself added no routes or capabilities. M2 now registers purchase routes,
+which reject unauthenticated requests with 401 and require separate expiring grants.
+No purchase Room/UI or external financial side effects are implemented.
 
 New migrations, after the unchanged 000001–000003:
 
@@ -87,10 +136,11 @@ New migrations, after the unchanged 000001–000003:
 - `000005_purchase_integrity`: canonical SQL serialization and deferred source,
   membership, price, totals, digest and version-chain validation at commit.
 
-Applied adjustment facts are stored with their commercial version. Mutable draft
-assignment/adjustment persistence and command receipts are M2 work. No API write
-path exists until authorization, transactional command/audit/receipt handling and
-the rest of M2 are implemented. Direct SQL is not an operator purchase interface.
+Applied adjustment facts are stored with their commercial version. M2 migration
+`000006_purchase_api` adds draft selections/assignments, adjustment proposals,
+immutable operation/audit/security events and authorization guards. The service
+commits authorization-checked commands, audit and receipt atomically. Direct SQL
+is not an operator purchase interface. Roll back 000006 before the M1 migrations.
 Rollback 000005 before 000004; reverting M1 drops its tables/data while preserving
 Phase 1A. The isolated integration suite verifies rollback with real weighing data
 and reapplies both migrations. Do not use rollback on live data to revise history.
@@ -616,7 +666,8 @@ The foundation migration, `000001_identity`, creates users, businesses and
 business-scoped memberships with role, foreign-key and uniqueness constraints.
 Phase 1A adds `000002_weighing` and `000003_weighing_insert_guards`; see the current
 migration inventory near the top of this document. Room exports versions 1 and 2
-and migrates additively. No financial or inventory tables are present.
+and migrates additively. Migrations 000004–000006 add the purchase foundations and
+API persistence described above. No payment, ledger or inventory tables are present.
 
 ## Phase 0 verification record — 2026-10-04
 

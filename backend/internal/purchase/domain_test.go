@@ -365,6 +365,24 @@ func TestLifecycleAndAppendOnlyAdjustment(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	reviewed := p
+	if _, e = p.EditAdjustment(p.Revision() - 1); !errors.Is(e, ErrStale) {
+		t.Fatal("stale adjustment edit accepted")
+	}
+	p, e = p.EditAdjustment(p.Revision())
+	if e != nil {
+		t.Fatal(e)
+	}
+	if p.AdjustmentReview().CanFinalize() || !reviewed.AdjustmentReview().CanFinalize() || p.Versions()[0].Total() != base.Versions()[0].Total() {
+		t.Fatal("adjustment edit must invalidate only the new proposal review")
+	}
+	if _, e = p.ApplyAdjustment(p.Revision(), corrected.Revision(), reviewed.AdjustmentReview().Digest(), "00000000-0000-4000-8000-000000000018"); !errors.Is(e, ErrState) {
+		t.Fatal("edited adjustment applied without a new review")
+	}
+	p, e = p.ReviewAdjustment(p.Revision(), corrected.Revision(), adjusted.input.Segments)
+	if e != nil {
+		t.Fatal(e)
+	}
 	p, e = p.ApplyAdjustment(p.Revision(), corrected.Revision(), p.AdjustmentReview().Digest(), "00000000-0000-4000-8000-000000000018")
 	if e != nil {
 		t.Fatal(e)

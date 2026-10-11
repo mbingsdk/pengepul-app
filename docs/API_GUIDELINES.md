@@ -1,5 +1,9 @@
 # API Guidelines
 
+The additive M2 purchase routes and exact request payloads are documented in
+[PURCHASE_API.md](PURCHASE_API.md). They use separate grant authorization,
+operation receipts and error codes; the Phase 1A contracts below are unchanged.
+
 ## Implemented Phase 1A endpoints
 
 All `/v1/weighing/` routes require `Authorization: Bearer <device credential>`.

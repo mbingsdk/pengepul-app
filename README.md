@@ -58,12 +58,13 @@ Do not start with dashboards, analytics, or microservices.
 
 The foundation includes Go health endpoints, PostgreSQL, Android, admin-web, and
 CI. Phase 1A adds offline Android field weighing with auditable corrections and
-device synchronization. Purchase APIs/UI, payments, ledger, and inventory are
-not implemented. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
+device synchronization. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
 
 The [Phase 1B.1 M1 foundation](./docs/PHASE1_PURCHASE.md) adds database/domain rules
 and shared Go/Kotlin golden tests. Purchase APIs/UI, payments, ledger and inventory
-are not exposed; subsequent milestones remain outside this implementation.
+are not part of M1. [M2 now exposes the authorized Go Purchase API](./docs/PURCHASE_API.md)
+with supervised pilot enrollment. Purchase Android persistence/UI, payments,
+ledger and inventory remain outside this implementation.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

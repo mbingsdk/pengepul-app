@@ -231,6 +231,25 @@ func (p Purchase) AdjustmentReview() Review {
 	}
 	return p.pending.review
 }
+
+// Editing a pending replacement invalidates its review, never the accepted base.
+func (p Purchase) EditAdjustment(expected int64) (Purchase, error) {
+	if err := p.check(expected); err != nil {
+		return p, err
+	}
+	if p.state != Finalized || p.pending == nil || (p.pending.state != Draft && p.pending.state != InReview) {
+		return p, ErrState
+	}
+	next, err := p.next()
+	if err != nil {
+		return p, err
+	}
+	a := *p.pending
+	a.state = Draft
+	a.review = Review{}
+	next.pending = &a
+	return next, nil
+}
 func (p Purchase) CancelAdjustment(expected int64, reason string) (Purchase, error) {
 	if err := p.check(expected); err != nil {
 		return p, err

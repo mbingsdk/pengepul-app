@@ -147,7 +147,7 @@ try {
     sql(
       "SELECT string_agg(tablename, ',' ORDER BY tablename) FROM pg_tables WHERE schemaname='public' AND tablename <> 'schema_migrations'",
     ),
-    'businesses,memberships,purchase_device_grants,purchase_price_segments,purchase_price_versions,purchase_source_entries,purchase_source_versions,purchase_version_entries,purchase_version_lines,purchase_versions,purchases,users,weighing_catalog,weighing_corrections,weighing_devices,weighing_entries,weighing_operations,weighing_sessions',
+    'businesses,memberships,purchase_adjustment_assignments,purchase_adjustment_lines,purchase_adjustments,purchase_audit_events,purchase_device_grants,purchase_draft_lines,purchase_entry_assignments,purchase_operations,purchase_price_segments,purchase_price_versions,purchase_security_events,purchase_source_entries,purchase_source_versions,purchase_version_entries,purchase_version_lines,purchase_versions,purchases,users,weighing_catalog,weighing_corrections,weighing_devices,weighing_entries,weighing_operations,weighing_sessions',
   );
   const address = compose(['port', 'postgres', '5432'], { capture: true });
   const credentials = `${encodeURIComponent(settings.POSTGRES_USER)}:${encodeURIComponent(settings.POSTGRES_PASSWORD)}`;
@@ -308,6 +308,7 @@ try {
   await health(base, '/healthz', 200, 'ok');
   await health(base, '/livez', 200, 'ok');
   assert.equal((await fetch(`${base}/purchases`)).status, 404);
+  assert.equal((await fetch(`${base}/v1/purchases`)).status, 401);
   compose(['stop', 'postgres']);
   await health(base, '/healthz', 503, 'unavailable');
   await health(base, '/livez', 200, 'ok');

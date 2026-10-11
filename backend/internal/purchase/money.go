@@ -1,4 +1,4 @@
-// Package purchase contains pure purchase rules. It exposes no HTTP operations.
+// Package purchase contains purchase domain rules and their transactional API.
 package purchase
 
 import (
