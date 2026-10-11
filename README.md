@@ -63,8 +63,9 @@ device synchronization. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
 The [Phase 1B.1 M1 foundation](./docs/PHASE1_PURCHASE.md) adds database/domain rules
 and shared Go/Kotlin golden tests. Purchase APIs/UI, payments, ledger and inventory
 are not part of M1. [M2 now exposes the authorized Go Purchase API](./docs/PURCHASE_API.md)
-with supervised pilot enrollment. Purchase Android persistence/UI, payments,
-ledger and inventory remain outside this implementation.
+with supervised pilot enrollment. [M3 adds offline Android purchase persistence
+and sync](./docs/PURCHASE_ANDROID.md), including a repository acceptance harness.
+Purchase UI, payments, ledger and inventory remain outside this implementation.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

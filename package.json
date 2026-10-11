@@ -26,6 +26,7 @@
     "check:generated": "node scripts/check-generated.mjs",
     "check:source": "node scripts/check-source.mjs",
     "verify:infra": "node scripts/verify-infra.mjs",
+    "verify:purchase-android": "node scripts/verify-purchase-android.mjs",
     "verify:phase0": "npm ci && npm run check && npm run check:generated && npm run check:source && npm run verify:infra && npm audit",
     "test:integration": "node scripts/dev.mjs integration",
     "test:android:device": "node scripts/dev.mjs android-device-test",

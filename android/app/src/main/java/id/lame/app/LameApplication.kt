@@ -8,5 +8,6 @@ class LameApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container.weighingWork.recover()
+        container.purchaseWork.recover()
     }
 }

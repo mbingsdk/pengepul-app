@@ -48,7 +48,7 @@ func TestPurchaseAPICrossTenantAndInvalidSources(t *testing.T) {
 	if e = tx.Commit(ctx); e != nil {
 		t.Fatal(e)
 	}
-	for _, path := range []string{"/v1/purchases/" + f.purchaseID, "/v1/purchases/" + f.purchaseID + "/versions/" + base.VersionID, "/v1/purchases/" + f.purchaseID + "/versions/" + base.VersionID + "/entries"} {
+	for _, path := range []string{"/v1/purchases/sources/" + ident(2), "/v1/purchases/" + f.purchaseID, "/v1/purchases/" + f.purchaseID + "/versions/" + base.VersionID, "/v1/purchases/" + f.purchaseID + "/versions/" + base.VersionID + "/entries"} {
 		status, raw := f.request("GET", path, c.Token, nil)
 		if status != 404 {
 			t.Fatalf("cross-tenant read %d %s", status, raw)

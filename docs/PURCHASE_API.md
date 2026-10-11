@@ -1,7 +1,8 @@
 # M2 Go Purchase API
 
 M2 implements the purchase contract in PHASE1_PURCHASE.md using M1 domain rules,
-immutable SQL snapshots and golden vectors. No purchase Android Room/UI, payment,
+immutable SQL snapshots and golden vectors. M3's Android data layer is documented
+in [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md). No purchase UI, payment,
 payable balance, ledger, stock, sale, billing, notification or document is added.
 
 ## Routes and identity
@@ -16,6 +17,7 @@ business; foreign IDs return 404 and conflicting body scope returns 403.
 | Route | Response |
 | --- | --- |
 | `GET /v1/purchases/capabilities` | Business/user/device, role, allowed commands, `purchase-pilot-v1`, fetched time, grant expiry, single-writer limitation. |
+| `GET /v1/purchases/sources/{session_id}` | Complete finalized weighing manifest before purchase creation, including canceled entries; current purchase grant required. Added in M3. |
 | `GET /v1/purchases?after=<uuid>&limit=100` | UUID-ordered array, maximum 100; source/current revisions and `source_changed`. Empty array ends traversal. |
 | `GET /v1/purchases/{id}` | Header, source hash/revision, supplier snapshot, stable segments, price history, draft assignments/selections and adjustment proposals. No balance. |
 | `GET /v1/purchases/{id}/versions/{version_id}` | Immutable commercial header and lines with snapshotted prices, totals, source hash/revision and predecessor. |
@@ -24,6 +26,24 @@ business; foreign IDs return 404 and conflicting body scope returns 403.
 
 Responses preserve integer JSON tokens, including values above JavaScript's safe
 integer range. Consumers must decode money/grams as exact int64/BigInt, not float.
+
+### Complete source manifest (M3 addition)
+
+The existing purchase-version entries route requires an already-created purchase
+and contains only priced membership. It cannot prove completeness before offline
+creation, especially when a weighing entry was canceled. The new read-only route
+returns `business_id`, `session_id`, `supplier_id`, `revision`, `entry_count`,
+`source_hash`, `hash_version: weighing-source-v1`, `entries`, and `names`.
+Each entry has `entry_id`, nullable `correction_id`, `sequence`, `commodity_id`,
+`grade_id`, nullable `preset_id`, `gross`, `tare`, `net`, and `status`.
+Names are `{id,name}` for referenced catalog items. Every original entry appears
+once with its effective correction; canceled entries remain in the count and hash.
+The existing 10,000-entry domain limit bounds the complete response. This route
+does not paginate or create a purchase. The business lock fences corrections
+during the read; tenant/grant checks are the same as other purchase reads.
+Android validates the full count and M1 canonical hash before atomic publication.
+Tests cover pre-purchase import, canceled membership, FIELD_WORKER denial and
+foreign-tenant 404. Existing M2 commands, responses and migrations are unchanged.
 
 ## Commands
 
@@ -146,8 +166,9 @@ disable Phase 1A weighing. Operator events contain references, never tokens/hash
 
 One purchase writer device remains enforced; other authorized devices may read.
 No recovery/takeover/cloning protocol is added. Lost-writer purchases remain blocked
-for writes pending separately reviewed recovery. Android purchase enrollment/cache/
-outbox/UI remain M3/M4; the current field application does not expose pricing.
+for writes pending separately reviewed recovery. M3 provides separate encrypted
+purchase credentials/cache/outbox; purchase UI remains M4. The field application
+does not expose pricing.
 
 ## Verification
 

@@ -1,15 +1,17 @@
 # Phase 1B.1 proposal: purchase pricing and lifecycle
 
-**Status: M1 foundation and M2 Go API/operator enrollment implemented. M3–M5
-remain outside this implementation.** Phase 1A contracts remain unchanged.
-The following sections are the full slice contract; purchase Room/outbox and UI
-remain future work. See [PURCHASE_API.md](PURCHASE_API.md) for the implemented wire
+**Status: M1 foundation, M2 Go API/operator enrollment and M3 Android Room/outbox
+implemented. M4–M5 remain outside this implementation.** Phase 1A contracts remain unchanged.
+The following sections are the full slice contract; purchase UI remains future
+work. See [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md) for M3 and
+[PURCHASE_API.md](PURCHASE_API.md) for the implemented wire
 contract, operator commands and verification. Open pilot decisions are in section 14.
 
 M1 adds migrations 000004/000005, pure Go purchase lifecycle/source/price/review
 rules, Kotlin money/source/review rules and a shared executable golden fixture.
 M2 adds migration 000006, authorized purchase routes, operation/audit storage and
-operator-only expiring grants. No purchase Room/UI or external financial effects.
+operator-only expiring grants. M3 adds Room 2→3, repository and purchase sync.
+No purchase UI or external financial effects.
 
 ## 1. Scope and existing boundaries
 
@@ -718,7 +720,7 @@ pure Kotlin domain code, transactions in repositories, IO in workers/adapters.
 Backend HTTP handlers only authenticate/decode/dispatch; purchase use cases own
 transactions, source resolution and rounding, with explicit sqlc queries.
 
-### Reviewable implementation milestones (M1–M2 implemented; M3–M5 remain future work)
+### Reviewable implementation milestones (M1–M3 implemented; M4–M5 remain future work)
 
 | Milestone | Deliverable and review boundary | Required exit evidence |
 | --- | --- | --- |
@@ -756,6 +758,6 @@ Room entities, pricing UI, workers, feature flags or finance side effects in M1.
 | Production limits | int64 persisted values and existing 10,000-entry session limit; batch assignments 100 | Practical price/amount limits, performance budgets and approval thresholds need field input. |
 | Legacy financial activation | Explicit reviewed backfill OR opening-position cutover, never both | Must be settled before payment/ledger rollout; no automatic posting in 1B.1. |
 
-The current instruction authorizes M2 Go API and operator enrollment. M3–M5 need
+The current instruction authorizes M3 Android persistence and sync. M4–M5 need
 their own task authorization. Phase 1A weighing behavior, credentials and sync
 contracts remain unchanged; existing field credentials cannot use purchase APIs.

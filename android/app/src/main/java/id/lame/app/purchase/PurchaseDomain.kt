@@ -56,6 +56,7 @@ object PurchaseMoney {
     }
 }
 
+@kotlinx.serialization.Serializable
 data class PurchaseEntry(
     val entryId: String, val correctionId: String?, val sequence: Long,
     val commodityId: String, val gradeId: String, val presetId: String?,

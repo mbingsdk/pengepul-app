@@ -38,7 +38,7 @@ func (s Service) Register(mux *http.ServeMux) {
 		}
 		writeJSON(w, 200, result)
 	})
-	for _, route := range []string{"GET /v1/purchases/capabilities", "GET /v1/purchases", "GET /v1/purchases/{id}", "GET /v1/purchases/{id}/versions/{version_id}", "GET /v1/purchases/{id}/versions/{version_id}/entries"} {
+	for _, route := range []string{"GET /v1/purchases/capabilities", "GET /v1/purchases/sources/{session_id}", "GET /v1/purchases", "GET /v1/purchases/{id}", "GET /v1/purchases/{id}/versions/{version_id}", "GET /v1/purchases/{id}/versions/{version_id}/entries"} {
 		mux.HandleFunc(route, s.read)
 	}
 }
@@ -140,6 +140,38 @@ func (s Service) read(w http.ResponseWriter, r *http.Request) {
 	}
 	var result any
 	switch r.Pattern {
+	case "GET /v1/purchases/sources/{session_id}":
+		var session string
+		session, e = normalizeID(r.PathValue("session_id"))
+		if e != nil {
+			break
+		}
+		var source Source
+		source, e = liveSource(ctx, tx, a.BusinessID, session)
+		if e != nil {
+			break
+		}
+		// The shared business lock fences weighing corrections during this complete
+		// manifest read. Count/hash include canceled entries, unlike priced membership.
+		var names []json.RawMessage
+		var rows pgx.Rows
+		ids := []string{source.input.SupplierID}
+		for _, entry := range source.input.Entries {
+			ids = append(ids, entry.CommodityID, entry.GradeID)
+			if entry.PresetID != "" {
+				ids = append(ids, entry.PresetID)
+			}
+		}
+		rows, e = tx.Query(ctx, `SELECT jsonb_build_object('id',id,'name',name) FROM weighing_catalog WHERE business_id=$1 AND id=ANY($2::uuid[]) ORDER BY id`, a.BusinessID, ids)
+		if e != nil {
+			break
+		}
+		names, e = jsonRows(rows)
+		entries := make([]map[string]any, 0, len(source.input.Entries))
+		for _, entry := range source.input.Entries {
+			entries = append(entries, map[string]any{"entry_id": entry.ID, "correction_id": nullableID(entry.CorrectionID), "sequence": entry.Sequence, "commodity_id": entry.CommodityID, "grade_id": entry.GradeID, "preset_id": nullableID(entry.PresetID), "gross": entry.Gross, "tare": entry.Tare, "net": entry.Net, "status": entry.Status})
+		}
+		result = map[string]any{"business_id": a.BusinessID, "session_id": session, "supplier_id": source.input.SupplierID, "revision": source.Revision(), "entry_count": len(entries), "source_hash": source.Hash(), "hash_version": "weighing-source-v1", "entries": entries, "names": names}
 	case "GET /v1/purchases/capabilities":
 		result = map[string]any{"business_id": a.BusinessID, "user_id": a.UserID, "device_id": a.DeviceID, "role": a.Role, "allowed_actions": commands, "role_policy_version": "purchase-pilot-v1", "grant_expires_at": a.ExpiresAt, "fetched_at": time.Now().UTC(), "single_writer": true}
 	case "GET /v1/purchases":

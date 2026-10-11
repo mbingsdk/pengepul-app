@@ -153,7 +153,7 @@ No public role/grant endpoint or permanent admin token is introduced.
 
 ## D-019 — Complete cached source before local purchase operations
 
-**Status:** Accepted M1 completeness invariant; Android cache workflow remains M3
+**Status:** Accepted M1 completeness invariant; Android cache workflow implemented in M3
 
 A list summary or partial/mixed-revision cache never authorizes purchase creation,
 review, finalization or adjustment apply. Publish complete validated snapshots
@@ -161,6 +161,10 @@ atomically; otherwise explain **Rincian timbangan belum tersimpan lengkap di HP 
 and offer online download/retry. No empty draft, fabricated total or queued write
 from incomplete source. A complete offline snapshot can still be stale: final
 server acceptance revalidates revision/hash and authorization.
+
+M3 uses a read-only complete-source manifest because existing purchase-version
+membership cannot supply canceled entries or a source before purchase creation.
+See [PURCHASE_API.md](PURCHASE_API.md) and [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md).
 
 ## D-020 — Single purchase writer and supervised recovery limit
 

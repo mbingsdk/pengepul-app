@@ -8,6 +8,7 @@ import id.lame.app.core.local.AppDatabase
 import id.lame.app.weighing.data.*
 import id.lame.app.weighing.domain.*
 import id.lame.app.weighing.sync.*
+import id.lame.app.purchase.data.PURCHASE_MIGRATION_2_3
 import kotlinx.coroutines.*
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
@@ -21,7 +22,7 @@ import java.io.IOException
 class WeighingPersistenceTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private fun open(name: String) = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(WEIGHING_MIGRATION_1_2).addCallback(WEIGHING_CALLBACK).build()
+        .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3).addCallback(WEIGHING_CALLBACK).build()
     private suspend fun fixture(db: AppDatabase): Pair<WeighingRepository, String> {
         val repo = WeighingRepository(db)
         repo.enroll(Workspace(newId(), newId(), newId()))

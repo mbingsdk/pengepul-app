@@ -161,6 +161,11 @@ Avoid:
 
 ## Testing requirements
 
+M3 purchase persistence and synchronization are implemented in the separate
+[purchase Android data layer](PURCHASE_ANDROID.md). Its immutable operation
+envelopes, exact weighing dependency receipts, complete-source import and local
+versus accepted finalization states do not change Phase 1A queues or credentials.
+
 Must cover:
 - app killed after local save before sync;
 - duplicate delivery;

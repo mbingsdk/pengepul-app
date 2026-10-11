@@ -10,6 +10,7 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import kotlinx.coroutines.flow.Flow
 import id.lame.app.weighing.data.*
+import id.lame.app.purchase.data.*
 
 // Device-local metadata, independent of the provisioned business scope.
 @Entity(tableName = "installation")
@@ -27,8 +28,12 @@ interface InstallationDao {
     suspend fun initialize(installation: Installation)
 }
 
-@Database(entities = [Installation::class, Workspace::class, CatalogItem::class, WeighingSession::class, WeighingEntry::class, WeighingCorrection::class, OutboxOperation::class], version = 2, exportSchema = true)
+@Database(entities = [Installation::class, Workspace::class, CatalogItem::class, WeighingSession::class, WeighingEntry::class, WeighingCorrection::class, OutboxOperation::class,
+    PurchaseAccess::class, SourceRow::class, SourceEntryRow::class, SourceHead::class, PurchaseRow::class,
+    SegmentRow::class, PriceRow::class, SelectionRow::class, AssignmentRow::class, VersionRow::class,
+    AdjustmentRow::class, PurchaseOutbox::class, ReceiptRow::class, ConflictRow::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun installationDao(): InstallationDao
     abstract fun weighingDao(): WeighingDao
+    abstract fun purchaseDao(): PurchaseDao
 }

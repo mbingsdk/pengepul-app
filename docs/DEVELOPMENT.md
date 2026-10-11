@@ -5,6 +5,59 @@ before starting the new Compose project or installing a new Android package.
 Fresh installations use Lame identifiers. The compatibility build preserves an
 existing pilot's local data and credentials; it is not a cross-UID data transfer.
 
+## Phase 1B.1 M3 verification — 2026-10-11
+
+M3 implements the [Android purchase repository, Room and sync layer](PURCHASE_ANDROID.md).
+Room migration 2→3 adds 14 purchase tables and invariant triggers, preserving the
+original installation, weighing entries/corrections, pending operations and
+credentials. Existing PostgreSQL migrations 000001–000006 and Room schemas 1/2
+remain unchanged. No dependency or persistent installation identifier changed.
+The only API addition is the authorized complete-source manifest described in
+[PURCHASE_API.md](PURCHASE_API.md); existing M2 mutations remain unchanged.
+
+| Command/check | Result |
+| --- | --- |
+| `npm run verify:phase1-weighing` | Passed: clean npm install, formatting/tooling, Go vet/tests/build, web, Android, sqlc, source audit, fresh infrastructure, audit and 17 device tests. |
+| Web TypeScript / ESLint / Vitest / Vite build | Passed; six tests, no lint warnings. |
+| Android builds / JVM / lint | Passed; 13 JVM tests including unchanged M1 golden vectors plus exact request encoding and offset/nanosecond timestamp tests. |
+| `npm run check:android -- -PlegacyInstall=true` and `npm run test:android:device -- -PlegacyInstall=true` | Passed; 17 tests including migration and compatibility worker/credential checks. |
+| `npm run verify:purchase-android` | Passed against real Go HTTP/PostgreSQL: complete 23-package import, disconnected offline creation, two segments, provisional/final prices, Rp 8,659,700, force-stop/reopen, 11 base receipts, identical Go/Kotlin request hashes and repeat sync without duplicates; positive/negative/zero adjustments also accepted, with 23 receipts and four immutable versions. |
+| `go test -race -tags=integration -count=1 ./...` | Passed in the pinned Go Linux image twice, before/after isolated migration rollback and reapply. |
+| Fresh Compose/PostgreSQL and all six migrations | Passed up/down/up/repeated up, source-copy rehearsal, API health outage/recovery and graceful shutdown. |
+| `go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 -shellcheck= .github/workflows/ci.yml` | Passed; local ShellCheck is unavailable. Hosted CI has not run for these uncommitted changes. |
+
+Use a disposable emulator, Docker and the existing toolchain prerequisites. For
+the real repository acceptance harness, set the emulator serial, for example:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5554'
+npm run verify:purchase-android
+```
+
+Use the serial reported by `adb devices`; `ANDROID_HOME` must point to the SDK
+containing platform-tools (or use the existing `.tools/android-sdk` fallback).
+On POSIX, use `ANDROID_SERIAL=emulator-5554 npm run verify:purchase-android`.
+The harness provisions only disposable test grants; no pilot grant-duration
+policy is selected. It never uses the developer's regular Compose database or
+production Android credential stores. Credentials pass through adb stdin/private
+files and cleanup removes the harness's own database, files and infrastructure.
+
+Device tests cover incomplete/interrupted/hash-mismatched source imports,
+staleness, exact weighing correction prerequisites, duplicate Save and workers,
+lost responses, expiry/revocation/role denial, receipt/revision conflicts,
+immutable versions, overflow/confirmed zero and non-integer SQL rejection. A
+201-operation blocked chain cannot starve an unrelated purchase.
+Evidence is in ignored `.cache/purchase-m3-full-suite.log`,
+`.cache/purchase-m3-acceptance.log`, `.cache/purchase-m3-race.log` and
+`.cache/purchase-m3-legacy.log`.
+
+Boundaries remain: no purchase screens/navigation, no financial external effects,
+no automatic conflict reconciliation or lost-writer takeover. Cached offline
+capabilities cannot detect an unseen server revocation/correction; acceptance
+always rechecks authoritative state. Device verification used API 35, while the
+app retains minSdk 23 / compileSdk and targetSdk 36. Real device/two-device pilot
+drills and GitHub-hosted verification remain M5 work.
+
 ## Phase 1B.1 M2 verification — 2026-10-11
 
 M2 implements the [Go purchase API and supervised enrollment](PURCHASE_API.md).
