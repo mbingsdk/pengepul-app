@@ -65,7 +65,9 @@ and shared Go/Kotlin golden tests. Purchase APIs/UI, payments, ledger and invent
 are not part of M1. [M2 now exposes the authorized Go Purchase API](./docs/PURCHASE_API.md)
 with supervised pilot enrollment. [M3 adds offline Android purchase persistence
 and sync](./docs/PURCHASE_ANDROID.md), including a repository acceptance harness.
-Purchase UI, payments, ledger and inventory remain outside this implementation.
+[M4 adds Android purchase screens](./docs/PURCHASE_ANDROID.md#m4-purchase-ui),
+separate owner/admin enrollment, explicit review/finalization and adjustment history.
+Payments, ledger and inventory remain outside this implementation.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

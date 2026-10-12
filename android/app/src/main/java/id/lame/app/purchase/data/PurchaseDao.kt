@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PurchaseDao {
+    @Query("SELECT * FROM purchase_access") fun observeAccess(): Flow<List<PurchaseAccess>>
+    @Query("SELECT s.* FROM purchase_sources s JOIN purchase_source_heads h ON h.businessId=s.businessId AND h.sourceId=s.id WHERE s.businessId=:business AND s.sealed=1 ORDER BY s.sessionId") suspend fun availableSources(business: String): List<SourceRow>
+    @Query("SELECT * FROM purchase_headers WHERE businessId=:business ORDER BY id") suspend fun purchases(business: String): List<PurchaseRow>
     @Query("SELECT * FROM purchase_access") suspend fun contexts(): List<PurchaseAccess>
     @Query("SELECT * FROM purchase_access WHERE businessId=:business") suspend fun access(business: String): PurchaseAccess?
     @Upsert suspend fun saveAccess(value: PurchaseAccess)

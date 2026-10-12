@@ -39,14 +39,16 @@ class AppContainer(context: Context) {
         try { purchaseCredentials.authorization(business) } catch (_: GeneralSecurityException) { throw PurchaseFault("ACCESS_REQUIRED") }
     } }
     val purchaseSync by lazy { PurchaseSync(database, purchaseTransport) }
-    // Developer/operator entry point only. No purchase navigation or credential UI in M3.
-    suspend fun enrollPurchase(token: String) {
+    // Separate pilot credential; never promotes or reuses a field-worker credential.
+    suspend fun enrollPurchase(token: String): String {
         val capabilities = purchaseApi.capabilities("Bearer $token")
         val old = database.purchaseDao().access(capabilities.businessId)
         if (old != null && (old.deviceId != capabilities.deviceId || old.userId != capabilities.userId)) throw PurchaseFault("DEVICE_NOT_OWNER")
         purchaseCredentials.save(capabilities.businessId, token)
         purchaseRepository.access.cache(capabilities)
+        purchaseCredentials.selectBusiness(capabilities.businessId)
         purchaseWork.enqueue()
+        return capabilities.businessId
     }
     val weighingSync by lazy {
         SyncEngine(database, object : WeighingTransport {

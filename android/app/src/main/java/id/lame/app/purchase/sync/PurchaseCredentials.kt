@@ -35,4 +35,8 @@ class PurchaseCredentials(context: Context) {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP))) }
         return "Bearer " + cipher.doFinal(Base64.decode(encrypted, Base64.NO_WRAP)).toString(Charsets.UTF_8)
     }
+    // UI preference only; authorization always rechecks the scoped Room capability.
+    fun selectedBusiness(): String? = preferences.getString("selected_business", null)
+    @android.annotation.SuppressLint("UseKtx")
+    fun selectBusiness(business: String) { check(preferences.edit().putString("selected_business", business).commit()) }
 }

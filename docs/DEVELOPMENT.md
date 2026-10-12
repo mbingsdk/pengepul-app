@@ -5,6 +5,73 @@ before starting the new Compose project or installing a new Android package.
 Fresh installations use Lame identifiers. The compatibility build preserves an
 existing pilot's local data and credentials; it is not a cross-UID data transfer.
 
+## Phase 1B.1 M4 Android purchase UI — 2026-10-12
+
+M4 connects [purchase screens and supervised enrollment](PURCHASE_ANDROID.md#m4-purchase-ui)
+to the M3 repository, complete-source cache and original WorkManager outbox.
+PostgreSQL migrations 000001–000006, Room schemas 1–3 and Phase 1A API contracts
+are unchanged. Runtime dependency versions and targetSdk 36 are retained. Compose
+instrumentation uses `ui-test-junit4` and the debug `ui-test-manifest`, both resolved
+through the existing Compose BOM 2025.12.01.
+
+On Windows, select a disposable emulator and a valid SDK before running:
+
+```powershell
+$env:ANDROID_SERIAL = 'emulator-5570'
+$env:ANDROID_HOME = Join-Path (Get-Location) '.tools/android-sdk'
+npm run check:android -- -PlegacyInstall=true
+npm run test:android:device -- -PlegacyInstall=true
+npm run verify:purchase-android
+npm run verify:purchase-ui
+npm run verify:phase1-weighing
+```
+
+Use your installed SDK path if not using the workspace toolchain. Docker Desktop's
+Linux engine must be running. Each acceptance verifier owns a fresh Compose project
+and volume. The UI verifier **clears the disposable emulator's debug application**
+before/after the scenario; never select an installation containing pilot data.
+It uses an ephemeral API port; the final full suite restores the default debug port.
+No test grant or token is printed, passed in shell arguments or committed.
+
+The first full device run exposed missing pre-branding WorkManager class bridges.
+M4 restores the two delegating `id.pengepul` worker classes required by the existing
+compatibility test and [installation transition](BRAND_TRANSITION.md). They keep
+persisted job class names working; visible branding and current implementation
+packages remain Lame. The test was retained unchanged.
+
+| Final command/check | Result |
+| --- | --- |
+| `npm run verify:phase1-weighing` | Passed as one complete command: clean install, formatting/tooling, Go vet/tests/build, web, Android, sqlc, source audit, fresh infrastructure, npm audit and device tests. |
+| Android debug/release, JVM and lint | Passed; 15 JVM tests including shared money/hash vectors. `warningsAsErrors` and existing lint checks retained. |
+| Default and `-PlegacyInstall=true` device suites | Passed; 25 tests each, zero failures/errors/skips on the API 35 emulator. Includes old worker names, migration/persistence, Compose accessibility and source/history invariants. |
+| `npm run verify:purchase-android` | Passed against real HTTP/PostgreSQL; original 23-package repository acceptance and positive/negative/zero adjustments retained. |
+| `npm run verify:purchase-ui` | Passed through the actual UI: OWNER creation/finalization/positive adjustment, disconnected API, process restart, repeated sync, FIELD_WORKER denial and separate ADMIN read-only history. |
+| Web TypeScript / ESLint / Vitest / production build | Passed; six tests, no lint warnings. |
+| Fresh PostgreSQL / migration round trip / health | Passed with PostgreSQL 17.11; all six migrations up/down/up/repeated up, integration runs, container build, health outage/recovery and graceful shutdown. |
+| sqlc / Room schema comparison / source audit / npm audit | Passed; no generated/schema drift, detected secrets or machine-specific paths; zero npm vulnerabilities. |
+
+The form-state regression test preserves entered prices across a late Room revision
+while invalidating the review checkbox. Finalization additionally compares the
+displayed revision/digest to the current workspace before calling the repository;
+it never silently approves a newer review. No local test/build failures remain.
+These results do not claim a GitHub-hosted run for this change.
+
+Evidence is stored locally in ignored `.cache/m4-legacy.log`,
+`.cache/m4-m3-regression.log`, `.cache/m4-ui-final.log`, `.cache/m4-full-final.log`
+and `.cache/purchase-ui-evidence/`. The real UI harness is distinct from the M3
+repository acceptance. It drives provisioning, source import, grouping/splitting,
+provisional-price blocking, review, offline finalization, force-stop/reopen,
+server acceptance, duplicate retry and a positive price adjustment through
+`MainActivity`. A separately provisioned ADMIN reads the remote history without
+gaining writer controls. See PURCHASE_ANDROID.md for screenshots and exact totals.
+
+Remaining pilot boundaries: one writer per purchase, supervised recovery, no
+automatic conflict repair, and remote-only detail requiring network. Cached access
+cannot detect unseen revocation or source changes while offline; server acceptance
+rechecks both. Payment, ledger, inventory and production identity remain out of
+scope. Physical-device and large-session performance, supervised writer recovery
+and GitHub-hosted verification are not claimed by local emulator tests.
+
 ## Phase 1B.1 M3 verification — 2026-10-11
 
 M3 implements the [Android purchase repository, Room and sync layer](PURCHASE_ANDROID.md).

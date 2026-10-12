@@ -11,6 +11,7 @@ import retrofit2.http.*
 import java.util.concurrent.TimeUnit
 
 interface PurchaseApi {
+    @GET("v1/weighing/sessions") suspend fun sessions(@Header("Authorization") authorization: String, @Query("after") after: String?): JsonElement
     @GET("v1/purchases/capabilities") suspend fun capabilities(@Header("Authorization") authorization: String): PurchaseCapabilities
     @GET("v1/purchases/sources/{session}") suspend fun source(@Header("Authorization") authorization: String, @Path("session") session: String): SourceManifest
     @POST("v1/purchases/operations") suspend fun send(@Header("Authorization") authorization: String, @Body exactBody: RequestBody): PurchaseReceipt

@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { parseEnv } from 'node:util';
+import { createServer } from 'node:net';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 assert.match(
@@ -36,6 +37,17 @@ const settings = parseEnv(content);
 const envFile = join(scratch, '.env');
 writeFileSync(envFile, content, { mode: 0o600, flag: 'wx' });
 const env = { ...process.env };
+const ui = process.argv.includes('--ui');
+if (ui) {
+  const reservation = createServer();
+  await new Promise((resolve, reject) => {
+    reservation.once('error', reject);
+    reservation.listen(0, '127.0.0.1', resolve);
+  });
+  env.ANDROID_API_PORT = String(reservation.address().port);
+  env.PURCHASE_UI_API_PORT = env.ANDROID_API_PORT;
+  await new Promise((resolve) => reservation.close(resolve));
+}
 for (const key of Object.keys(env))
   if (/^(POSTGRES_|PG|COMPOSE_|DATABASE_URL$|TEST_DATABASE_URL$)/.test(key))
     delete env[key];
@@ -47,7 +59,7 @@ function run(executable, args, cwd = root, capture = false) {
     env,
     encoding: 'utf8',
     stdio: capture ? 'pipe' : 'inherit',
-    timeout: 600_000,
+    timeout: ui ? 960_000 : 660_000,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) {
@@ -83,9 +95,11 @@ try {
       'test',
       '-tags=integration,androidacceptance',
       '-run',
-      '^TestAndroidPurchaseAcceptance$',
+      ui
+        ? '^TestAndroidPurchaseUIAcceptance$'
+        : '^TestAndroidPurchaseAcceptance$',
       '-count=1',
-      '-timeout=10m',
+      ui ? '-timeout=15m' : '-timeout=10m',
       '-v',
       './internal/purchase',
     ],
