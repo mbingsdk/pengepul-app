@@ -154,10 +154,42 @@ try {
   const databaseName = encodeURIComponent(settings.POSTGRES_DB);
   const testURL = `postgres://${credentials}@${address}/${databaseName}?sslmode=disable`;
   const integration = () =>
-    run('go', ['test', '-tags=integration', '-count=1', './...'], {
-      cwd: join(root, 'backend'),
-      extraEnv: { TEST_DATABASE_URL: testURL },
-    });
+    process.argv.includes('--race')
+      ? run(
+          'docker',
+          [
+            'run',
+            '--rm',
+            '--network',
+            `${project}_default`,
+            '--mount',
+            `type=bind,src=${root},dst=/workspace,readonly`,
+            '-w',
+            '/workspace/backend',
+            '-e',
+            'TEST_DATABASE_URL',
+            '-e',
+            'GOTOOLCHAIN=local',
+            readFileSync(join(root, 'backend', 'Dockerfile'), 'utf8').match(
+              /^FROM (\S+)/,
+            )[1],
+            'go',
+            'test',
+            '-race',
+            '-tags=integration',
+            '-count=1',
+            './...',
+          ],
+          {
+            extraEnv: {
+              TEST_DATABASE_URL: `postgres://${credentials}@postgres:5432/${databaseName}?sslmode=disable`,
+            },
+          },
+        )
+      : run('go', ['test', '-tags=integration', '-count=1', './...'], {
+          cwd: join(root, 'backend'),
+          extraEnv: { TEST_DATABASE_URL: testURL },
+        });
   integration();
   migrate('down', '-all');
   assert.equal(

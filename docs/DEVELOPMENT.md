@@ -1,5 +1,8 @@
 # Local development
 
+M5 purchase reliability, isolated emulator/database setup, full verification
+commands and measured results: [PURCHASE_ACCEPTANCE.md](PURCHASE_ACCEPTANCE.md).
+
 For an existing pre-rename installation, follow [BRAND_TRANSITION.md](BRAND_TRANSITION.md)
 before starting the new Compose project or installing a new Android package.
 Fresh installations use Lame identifiers. The compatibility build preserves an

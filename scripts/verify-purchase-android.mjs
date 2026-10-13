@@ -37,7 +37,11 @@ const settings = parseEnv(content);
 const envFile = join(scratch, '.env');
 writeFileSync(envFile, content, { mode: 0o600, flag: 'wx' });
 const env = { ...process.env };
-const ui = process.argv.includes('--ui');
+const reliability = process.argv.includes('--reliability');
+const volume = process.argv.includes('--volume');
+const ui = process.argv.includes('--ui') || reliability || volume;
+if (reliability) env.PURCHASE_RELIABILITY = '1';
+if (volume) env.PURCHASE_VOLUME = '1';
 if (ui) {
   const reservation = createServer();
   await new Promise((resolve, reject) => {

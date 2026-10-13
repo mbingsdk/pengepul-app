@@ -1,9 +1,9 @@
 # Phase 1B.1 proposal: purchase pricing and lifecycle
 
-**Status: M1 foundation, M2 Go API/operator enrollment and M3 Android Room/outbox
-implemented. M4–M5 remain outside this implementation.** Phase 1A contracts remain unchanged.
-The following sections are the full slice contract; purchase UI remains future
-work. See [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md) for M3 and
+**Status: M1 foundation, M2 Go API/operator enrollment, M3 Android Room/outbox
+and M4 purchase UI implemented.** Phase 1A contracts remain unchanged.
+The following sections are the full slice contract. M5 verification evidence is in
+[PURCHASE_ACCEPTANCE.md](PURCHASE_ACCEPTANCE.md). See [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md) for M3/M4 and
 [PURCHASE_API.md](PURCHASE_API.md) for the implemented wire
 contract, operator commands and verification. Open pilot decisions are in section 14.
 
@@ -11,7 +11,7 @@ M1 adds migrations 000004/000005, pure Go purchase lifecycle/source/price/review
 rules, Kotlin money/source/review rules and a shared executable golden fixture.
 M2 adds migration 000006, authorized purchase routes, operation/audit storage and
 operator-only expiring grants. M3 adds Room 2→3, repository and purchase sync.
-No purchase UI or external financial effects.
+M4 adds purchase UI; no external financial effects are implemented.
 
 ## 1. Scope and existing boundaries
 

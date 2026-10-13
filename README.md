@@ -67,6 +67,8 @@ with supervised pilot enrollment. [M3 adds offline Android purchase persistence
 and sync](./docs/PURCHASE_ANDROID.md), including a repository acceptance harness.
 [M4 adds Android purchase screens](./docs/PURCHASE_ANDROID.md#m4-purchase-ui),
 separate owner/admin enrollment, explicit review/finalization and adjustment history.
+[M5 acceptance](./docs/PURCHASE_ACCEPTANCE.md) covers the full UI workflow, failure
+recovery, reconciliation and realistic session volumes.
 Payments, ledger and inventory remain outside this implementation.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,

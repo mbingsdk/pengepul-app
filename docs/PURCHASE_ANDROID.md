@@ -4,6 +4,9 @@ M3 implements data persistence and synchronization. M4 adds the UI described bel
 without new production runtime dependencies. M1 math/hash fixtures and M2 commands remain authoritative.
 No payments, ledger, balance, inventory or other external effects are emitted.
 
+End-to-end reliability commands, coverage boundaries and volume observations are
+recorded in [PURCHASE_ACCEPTANCE.md](PURCHASE_ACCEPTANCE.md).
+
 ## Room and transaction boundary
 
 `PURCHASE_MIGRATION_2_3` adds 14 tables: `purchase_access`, `purchase_sources`,
