@@ -239,6 +239,64 @@ type PurchaseVersionLine struct {
 	SubtotalRupiah       int64       `json:"subtotal_rupiah"`
 }
 
+type SupplierFinancialCutover struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	State             string             `json:"state"`
+	Policy            string             `json:"policy"`
+	ApprovedDigest    string             `json:"approved_digest"`
+	ApprovedBy        pgtype.UUID        `json:"approved_by"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+	ActivatedAt       pgtype.Timestamptz `json:"activated_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+}
+
+type SupplierFinancialEffect struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	Kind              string             `json:"kind"`
+	SourceID          pgtype.UUID        `json:"source_id"`
+	OperationID       pgtype.UUID        `json:"operation_id"`
+	SupplierID        pgtype.UUID        `json:"supplier_id"`
+	SupplierKind      string             `json:"supplier_kind"`
+	PurchaseVersionID pgtype.UUID        `json:"purchase_version_id"`
+	AdvanceKind       pgtype.Text        `json:"advance_kind"`
+	AdvanceSourceID   pgtype.UUID        `json:"advance_source_id"`
+	PayableDelta      int64              `json:"payable_delta"`
+	AdvanceDelta      int64              `json:"advance_delta"`
+	ActorID           pgtype.UUID        `json:"actor_id"`
+	Reason            string             `json:"reason"`
+	PostedAt          pgtype.Timestamptz `json:"posted_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+}
+
+type SupplierFinancialHistory struct {
+	BusinessID pgtype.UUID `json:"business_id"`
+	VersionID  pgtype.UUID `json:"version_id"`
+	CutoverID  pgtype.UUID `json:"cutover_id"`
+}
+
+type SupplierLedgerEntry struct {
+	BusinessID   pgtype.UUID        `json:"business_id"`
+	Kind         string             `json:"kind"`
+	SourceID     pgtype.UUID        `json:"source_id"`
+	SupplierID   pgtype.UUID        `json:"supplier_id"`
+	Account      string             `json:"account"`
+	AmountRupiah int64              `json:"amount_rupiah"`
+	PostedAt     pgtype.Timestamptz `json:"posted_at"`
+}
+
+type SupplierOpeningPosition struct {
+	BusinessID    pgtype.UUID `json:"business_id"`
+	SupplierID    pgtype.UUID `json:"supplier_id"`
+	CutoverID     pgtype.UUID `json:"cutover_id"`
+	SupplierKind  string      `json:"supplier_kind"`
+	PayableRupiah int64       `json:"payable_rupiah"`
+	AdvanceRupiah int64       `json:"advance_rupiah"`
+	Reason        string      `json:"reason"`
+}
+
 type User struct {
 	ID        pgtype.UUID        `json:"id"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`

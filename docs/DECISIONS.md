@@ -178,3 +178,23 @@ or create another purchase for the same session. Existing purchases stay blocked
 for writes when their writer is unavailable. Write-transfer/backup recovery needs
 a separately reviewed protocol with old-writer fencing and audit, outside the
 initial five milestones; communicate this limitation before enrollment.
+
+## D-021 — Default-disabled supplier financial foundation
+
+**Status:** Implemented for Phase 1B.2 M1; real activation remains unapproved.
+
+Supplier payable and separately tracked available advance derive from immutable
+BIGINT ledger entries. Stable source effects are unique independently of transport
+retries. Zero commercial deltas retain effect receipts without zero ledger legs;
+negative positions remain signed. Advance application consumes one identified
+advance and reduces payable atomically, bounded by available advance and positive
+payable; there is no automatic offset. No payment command/UI is exposed.
+
+Applying migration 000007 leaves posting disabled. A business must explicitly
+approve either complete historical purchase/version BACKFILL or audited OPENING
+positions excluding that same history. A read-only reconciliation digest binds
+the reviewed history/openings; activation and postings commit together under the
+business lock. No policy mixing, automatic opening, timestamp-only cutover, or
+historical posting on receipt replay. Real operator authorization, reconciliation,
+backup and cutover execution require separate approval. Details and executable
+boundaries: [SUPPLIER_LEDGER.md](SUPPLIER_LEDGER.md).

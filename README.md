@@ -69,7 +69,9 @@ and sync](./docs/PURCHASE_ANDROID.md), including a repository acceptance harness
 separate owner/admin enrollment, explicit review/finalization and adjustment history.
 [M5 acceptance](./docs/PURCHASE_ACCEPTANCE.md) covers the full UI workflow, failure
 recovery, reconciliation and realistic session volumes.
-Payments, ledger and inventory remain outside this implementation.
+[Phase 1B.2 M1](./docs/SUPPLIER_LEDGER.md) adds the supplier ledger foundation with
+default-disabled activation and audited cutover tests. Payment commands, real
+financial activation and inventory remain outside this implementation.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

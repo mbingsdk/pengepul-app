@@ -5,6 +5,12 @@ immutable SQL snapshots and golden vectors. M3's Android data layer is documente
 in [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md). No purchase UI, payment,
 payable balance, ledger, stock, sale, billing, notification or document is added.
 
+Phase 1B.2 M1 adds the [default-disabled supplier ledger](SUPPLIER_LEDGER.md).
+No route or capability below changes. With explicit future activation only, a
+deferred database trigger posts accepted commercial versions in the same transaction;
+financial overflow rejects the entire operation using existing `AMOUNT_OVERFLOW`.
+Receipt replay remains unchanged and never activates or backfills financial history.
+
 ## Routes and identity
 
 Every route requires `Authorization: Bearer <provisioned device credential>` and

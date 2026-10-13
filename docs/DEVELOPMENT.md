@@ -1,5 +1,9 @@
 # Local development
 
+Phase 1B.2 M1 adds migration 000007 and the [supplier ledger foundation](SUPPLIER_LEDGER.md).
+It leaves financial activation disabled. Use `verify:infra` / `verify:infra:race`
+for disposable cutover tests; no activation or payment CLI/API is provided.
+
 M5 purchase reliability, isolated emulator/database setup, full verification
 commands and measured results: [PURCHASE_ACCEPTANCE.md](PURCHASE_ACCEPTANCE.md).
 
@@ -790,7 +794,9 @@ business-scoped memberships with role, foreign-key and uniqueness constraints.
 Phase 1A adds `000002_weighing` and `000003_weighing_insert_guards`; see the current
 migration inventory near the top of this document. Room exports versions 1 and 2
 and migrates additively. Migrations 000004–000006 add the purchase foundations and
-API persistence described above. No payment, ledger or inventory tables are present.
+API persistence described above. Migration 000007 adds five supplier financial
+foundation tables, with no activation rows or automatic history backfill. Payment
+execution and inventory tables remain outside this milestone.
 
 ## Phase 0 verification record — 2026-10-04
 

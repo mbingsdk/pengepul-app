@@ -1,5 +1,11 @@
 # Security Baseline
 
+Phase 1B.2 M1 adds an internal [supplier ledger foundation](SUPPLIER_LEDGER.md).
+No device-accessible cutover/payment route or new grant is introduced. Migration
+alone never enables financial posting. Real activation requires separately approved
+operator identity, owner reconciliation and a cutover procedure; only disposable
+tests invoke the internal activation transaction in this milestone.
+
 ## Phase 1A pilot boundary
 
 The current weighing slice uses operator-provisioned random device bearer tokens,

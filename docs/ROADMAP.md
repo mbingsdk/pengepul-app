@@ -2,6 +2,10 @@
 
 This roadmap prioritizes proving the core operational loop before broad feature coverage.
 
+Current delivery: Phase 1A and Phase 1B.1 M1–M5 passed acceptance. Phase 1B.2 M1
+implements the [supplier ledger foundation](SUPPLIER_LEDGER.md), with real posting
+activation disabled. Payment commands/UI and the visual redesign remain deferred.
+
 ## Phase 0 — Foundation
 
 Deliverables:
@@ -23,10 +27,10 @@ Exit criteria:
 
 ## Phase 1 — Field Weighing Vertical Slice
 
-The current implementation scope is **Phase 1A: Offline-First Field Weighing**,
-specified in [PHASE1_WEIGHING.md](./PHASE1_WEIGHING.md). The user's next slice
-(Phase 1B) requires explicit approval; none of the purchase/financial/inventory
-work described in subsequent roadmap phases is included here.
+The delivered weighing scope is **Phase 1A: Offline-First Field Weighing**,
+specified in [PHASE1_WEIGHING.md](./PHASE1_WEIGHING.md). Purchase and supplier-ledger
+slices have subsequent explicit approvals; broader roadmap items remain separately
+gated and are not implied by this completed weighing slice.
 
 Build:
 - supplier;

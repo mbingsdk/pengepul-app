@@ -13,6 +13,11 @@ M2 adds migration 000006, authorized purchase routes, operation/audit storage an
 operator-only expiring grants. M3 adds Room 2→3, repository and purchase sync.
 M4 adds purchase UI; no external financial effects are implemented.
 
+Phase 1B.2 M1 subsequently adds a [supplier ledger foundation](SUPPLIER_LEDGER.md)
+without changing this wire/domain contract. Posting remains disabled until a
+separately approved cutover; after activation, accepted commercial versions and
+their financial effects commit atomically. Existing history is never auto-posted.
+
 ## 1. Scope and existing boundaries
 
 The proposed slice turns an explicitly selected, finalized weighing session into

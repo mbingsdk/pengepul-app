@@ -34,6 +34,7 @@ func newAPI(t *testing.T) *apiFixture {
 	t.Helper()
 	pool := purchaseDB(t)
 	migration(t, pool, "000006_purchase_api.up.sql")
+	migration(t, pool, "000007_supplier_ledger.up.sql")
 	seedWeighing(t, pool)
 	execSQL(t, pool, sqlIDs(`UPDATE memberships SET role='FIELD_WORKER' WHERE business_id='$B' AND user_id='$U'`))
 	field := strings.Repeat("synthetic-field-", 4)
@@ -409,12 +410,14 @@ func TestPurchaseAPIConcurrentFinalizeAndOverflow(t *testing.T) {
 func TestPurchaseAPIMigrationRollback(t *testing.T) {
 	f := newAPI(t)
 	f.create()
+	migration(t, f.pool, "000007_supplier_ledger.down.sql")
 	migration(t, f.pool, "000006_purchase_api.down.sql")
 	var n int
 	if e := f.pool.QueryRow(context.Background(), `SELECT count(*) FROM weighing_entries`).Scan(&n); e != nil || n != 2 {
 		t.Fatal(e, n)
 	}
 	migration(t, f.pool, "000006_purchase_api.up.sql")
+	migration(t, f.pool, "000007_supplier_ledger.up.sql")
 }
 
 func TestPurchaseAPICommittedRequestWithDroppedHTTPResponse(t *testing.T) {

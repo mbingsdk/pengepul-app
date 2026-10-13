@@ -149,6 +149,10 @@ Useful price states:
 
 ## Ledger
 
+Phase 1B.2 M1 implements the [supplier ledger foundation](SUPPLIER_LEDGER.md),
+including separate payable/advance entries and a default-disabled cutover boundary.
+No financial effects are emitted until a separately approved activation.
+
 Ledger is the source of truth for balances.
 
 Examples:
