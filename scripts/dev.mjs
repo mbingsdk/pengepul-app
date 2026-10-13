@@ -100,6 +100,7 @@ try {
       run('go', ['run', './cmd/api'], backend);
       break;
     case 'provision-weighing':
+    case 'provision-finance':
     case 'provision-purchase':
       env.DATABASE_URL = databaseURL();
       run('go', ['run', `./cmd/${command}`, ...process.argv.slice(3)], backend);

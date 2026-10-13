@@ -190,6 +190,9 @@ negative positions remain signed. Advance application consumes one identified
 advance and reduces payable atomically, bounded by available advance and positive
 payable; there is no automatic offset. No payment command/UI is exposed.
 
+M2 now exposes separately authorized payment/advance records as defined by D-022;
+M1 ledger invariants and disabled-by-default cutover are unchanged.
+
 Applying migration 000007 leaves posting disabled. A business must explicitly
 approve either complete historical purchase/version BACKFILL or audited OPENING
 positions excluding that same history. A read-only reconciliation digest binds
@@ -198,3 +201,22 @@ business lock. No policy mixing, automatic opening, timestamp-only cutover, or
 historical posting on receipt replay. Real operator authorization, reconciliation,
 backup and cutover execution require separate approval. Details and executable
 boundaries: [SUPPLIER_LEDGER.md](SUPPLIER_LEDGER.md).
+
+## D-022 — Explicit supplier finance grants and atomic record receipts
+
+**Status:** Implemented for Phase 1B.2 M2; real cutover and pilot duration remain unapproved.
+
+Purchase grants confer no supplier finance capabilities. Operator-only provisioning
+issues a fresh bearer for an existing OWNER/ADMIN with independently selected
+`finance.read`, `payment.record`, `advance.record`, `advance.apply` scopes. Explicit
+expiry and an approved configured maximum are required; scope/expiry are immutable,
+revocation is permanent, and role changes revoke grants. Reissue uses a new bearer.
+
+Payment/advance/application commands require positive integer amounts and stable
+source plus transport operation IDs. Business locking serializes purchase and
+finance posting. Effects, ledger legs and immutable receipts commit atomically;
+retries return the original receipt after fresh authorization. Signed credits remain
+valid; advance application is bounded by one source's remainder and positive payable.
+No `pay_all`, implicit netting, cutover activation, bank execution or Android finance
+flow is introduced. Independent read grants permit supervised receipt reconciliation
+after credential loss. Details: [SUPPLIER_FINANCE_API.md](SUPPLIER_FINANCE_API.md).

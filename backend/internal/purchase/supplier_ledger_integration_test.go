@@ -461,8 +461,10 @@ func TestSupplierLedgerMigrationPreservesDisabledHistory(t *testing.T) {
 	canonical := canonicalVersion(t, f, base.VersionID)
 	ledgerCount(t, f, "supplier_financial_cutovers", 0)
 	ledgerCount(t, f, "supplier_financial_effects", 0)
+	migration(t, f.pool, "000008_supplier_finance_api.down.sql")
 	migration(t, f.pool, "000007_supplier_ledger.down.sql")
 	migration(t, f.pool, "000007_supplier_ledger.up.sql")
+	migration(t, f.pool, "000008_supplier_finance_api.up.sql")
 	if canonicalVersion(t, f, base.VersionID) != canonical {
 		t.Fatal("migration rewrote purchase")
 	}

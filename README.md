@@ -70,8 +70,10 @@ separate owner/admin enrollment, explicit review/finalization and adjustment his
 [M5 acceptance](./docs/PURCHASE_ACCEPTANCE.md) covers the full UI workflow, failure
 recovery, reconciliation and realistic session volumes.
 [Phase 1B.2 M1](./docs/SUPPLIER_LEDGER.md) adds the supplier ledger foundation with
-default-disabled activation and audited cutover tests. Payment commands, real
-financial activation and inventory remain outside this implementation.
+default-disabled activation and audited cutover tests.
+[Phase 1B.2 M2](./docs/SUPPLIER_FINANCE_API.md) adds supplier finance reads,
+explicit payment/advance records and idempotent receipts with separate scoped
+grants. Real cutover activation, financial Android UI and inventory remain deferred.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

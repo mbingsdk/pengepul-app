@@ -239,6 +239,48 @@ type PurchaseVersionLine struct {
 	SubtotalRupiah       int64       `json:"subtotal_rupiah"`
 }
 
+type SupplierFinanceDeviceGrant struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	IssuedRole        string             `json:"issued_role"`
+	Capabilities      []string           `json:"capabilities"`
+	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+}
+
+type SupplierFinanceOperation struct {
+	BusinessID   pgtype.UUID        `json:"business_id"`
+	OperationID  pgtype.UUID        `json:"operation_id"`
+	DeviceID     pgtype.UUID        `json:"device_id"`
+	ActorID      pgtype.UUID        `json:"actor_id"`
+	Kind         string             `json:"kind"`
+	SourceID     pgtype.UUID        `json:"source_id"`
+	SupplierID   pgtype.UUID        `json:"supplier_id"`
+	AmountRupiah int64              `json:"amount_rupiah"`
+	OccurredAt   pgtype.Timestamptz `json:"occurred_at"`
+	Reason       string             `json:"reason"`
+	RequestHash  []byte             `json:"request_hash"`
+	Result       []byte             `json:"result"`
+	AcceptedAt   pgtype.Timestamptz `json:"accepted_at"`
+}
+
+type SupplierFinanceSecurityEvent struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	Action            string             `json:"action"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+	Capabilities      []string           `json:"capabilities"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	OccurredAt        pgtype.Timestamptz `json:"occurred_at"`
+}
+
 type SupplierFinancialCutover struct {
 	BusinessID        pgtype.UUID        `json:"business_id"`
 	ID                pgtype.UUID        `json:"id"`

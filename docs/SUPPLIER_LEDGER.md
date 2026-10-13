@@ -2,8 +2,10 @@
 
 Implemented by migration `000007_supplier_ledger` and Go package
 `internal/supplierledger`. This is a supplier subledger, not a general ledger or
-cash-execution system. No payment endpoint, Android financial UI, device grant,
-startup activation, background backfill, or external financial execution is added.
+cash-execution system. M1 adds no endpoint or device grant; the subsequent
+[M2 Supplier Finance API](SUPPLIER_FINANCE_API.md) provides explicit records and
+separate permissions over this foundation. Android financial UI, startup activation,
+background backfill and external financial execution remain outside the implementation.
 Existing purchase/weighing API contracts and migrations 000001–000006 are retained.
 
 ## Positions and immutable sources
@@ -25,7 +27,7 @@ creates an immutable `supplier_ledger_entries` leg in the same transaction:
 Positions are sums of entries. Net position = payable − available advance. Neither
 negative payable nor negative net is clamped: these are retained credit/refund
 positions for later explicit resolution. Payment arithmetic permits such a credit;
-no payment execution or payment authorization command is implemented. An advance
+M1 performs no payment execution; M2 separately authorizes payment records. An advance
 application must reference one same-tenant/same-supplier advance (including an
 opening advance), fit its remaining amount and the supplier's positive payable.
 It never silently applies more than requested or automatically consumes a credit.
@@ -116,9 +118,9 @@ Before a real cutover, separately approve the business-specific policy, signed
 paper-book reconciliation, accountable operator/evidence procedure, freeze/offline
 queue handling and backup/recovery rehearsal. No duration or role policy is guessed
 to enable posting. Supervisor identity verification and a deployable activation
-tool remain outside M1. Financial payment/advance API commands require a later
-authorization, idempotency and audit contract; raw repository/database access is
-not a device capability.
+tool remain outside M1/M2. Financial payment/advance API authorization, idempotency
+and audit are now implemented in [SUPPLIER_FINANCE_API.md](SUPPLIER_FINANCE_API.md);
+raw repository/database access is not a device capability.
 
 ## Executable verification
 

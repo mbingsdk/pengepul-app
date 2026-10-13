@@ -1,10 +1,22 @@
 # Security Baseline
 
 Phase 1B.2 M1 adds an internal [supplier ledger foundation](SUPPLIER_LEDGER.md).
-No device-accessible cutover/payment route or new grant is introduced. Migration
-alone never enables financial posting. Real activation requires separately approved
-operator identity, owner reconciliation and a cutover procedure; only disposable
-tests invoke the internal activation transaction in this milestone.
+M2 exposes the [Supplier Finance API](SUPPLIER_FINANCE_API.md) only through separate,
+explicitly scoped finance grants. Purchase and FIELD_WORKER credentials gain no
+financial permission. No cutover endpoint exists. Migration and provisioning never
+enable posting; real activation requires separately approved operator identity,
+owner reconciliation and a cutover procedure. Only disposable tests invoke activation.
+
+Finance issuance requires an existing OWNER/ADMIN, a fresh device bearer, explicit
+capabilities and expiry, and independent operator/approval/reason evidence. The
+approved maximum duration is separately configured with
+`FINANCE_PILOT_MAX_GRANT_HOURS` (1–720); there is no default. Scope/expiry are
+immutable, revocation is permanent, and role changes revoke grants with audit.
+Every read, write and receipt replay checks current membership, device and grant
+under transaction locks, including expiry again before commit. Old credentials
+cannot receive a first finance grant. An independently provisioned `finance.read`
+credential can reconcile receipts after device loss without inheriting write
+permission. No Android storage/credential workflow is added in this milestone.
 
 ## Phase 1A pilot boundary
 

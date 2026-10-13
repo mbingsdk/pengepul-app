@@ -1,5 +1,9 @@
 # M2 Go Purchase API
 
+Supplier finance records have a separate API and explicit grants described in
+[SUPPLIER_FINANCE_API.md](SUPPLIER_FINANCE_API.md). Purchase credentials grant no
+payment/advance permission. Existing purchase commands and receipts are unchanged.
+
 M2 implements the purchase contract in PHASE1_PURCHASE.md using M1 domain rules,
 immutable SQL snapshots and golden vectors. M3's Android data layer is documented
 in [PURCHASE_ANDROID.md](PURCHASE_ANDROID.md). No purchase UI, payment,

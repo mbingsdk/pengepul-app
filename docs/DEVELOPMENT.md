@@ -2,7 +2,9 @@
 
 Phase 1B.2 M1 adds migration 000007 and the [supplier ledger foundation](SUPPLIER_LEDGER.md).
 It leaves financial activation disabled. Use `verify:infra` / `verify:infra:race`
-for disposable cutover tests; no activation or payment CLI/API is provided.
+for disposable cutover tests; no activation CLI/API is provided. M2 adds migration
+000008 and the [Supplier Finance API](SUPPLIER_FINANCE_API.md), with separate
+operator-provisioned grants and atomic payment/advance receipts.
 
 M5 purchase reliability, isolated emulator/database setup, full verification
 commands and measured results: [PURCHASE_ACCEPTANCE.md](PURCHASE_ACCEPTANCE.md).
@@ -911,3 +913,20 @@ window. Physical outdoor and full TalkBack testing, hosted CI, release signing,
 and production configuration remain future validation. Login, weighing, history,
 and admin operations are explicitly unavailable placeholders. No Phase 1 business
 logic or new infrastructure was introduced.
+## Supplier Finance API development (Phase 1B.2 M2)
+
+See [SUPPLIER_FINANCE_API.md](SUPPLIER_FINANCE_API.md) for routes, receipt recovery
+and `npm run dev:provision-finance -- ...` issuance/revocation arguments. Set the
+separately approved `FINANCE_PILOT_MAX_GRANT_HOURS` environment variable before
+issuance; purchase duration/grants are not reused. The private output file must be
+new and excluded from git. No cutover command exists, and no development or pilot
+business is activated by setup, migrations, tests or provisioning.
+
+Run `npm run generate` after SQL changes, `npm run verify:phase0` for the complete
+local build/integration suite, and `npm run verify:infra:race` for PostgreSQL race
+coverage. The verifier owns a fresh Compose project and test schemas, applies all
+eight migrations, tests down/up/repeated-up, and removes its resources. Activated
+financial scenarios are confined to disposable test businesses. Migration 000008
+can roll back only before any finance grants/receipts exist; preserve audit and
+use a reviewed forward migration afterward. Android finance UI/offline persistence
+and actual bank execution are outside M2.
