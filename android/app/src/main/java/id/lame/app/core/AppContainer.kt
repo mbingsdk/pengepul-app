@@ -12,6 +12,10 @@ import id.lame.app.weighing.sync.*
 import id.lame.app.purchase.data.*
 import id.lame.app.purchase.sync.*
 import id.lame.app.purchase.PurchaseFault
+import id.lame.app.finance.*
+import id.lame.app.finance.data.*
+import id.lame.app.finance.sync.*
+import androidx.room.withTransaction
 import java.security.GeneralSecurityException
 
 private val Context.preferences by preferencesDataStore(name = "preferences")
@@ -21,7 +25,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, BuildConfig.LOCAL_DATABASE_NAME)
-            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).build()
+            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).build()
     }
     val preferences by lazy { appContext.preferences }
     val healthApi by lazy { NetworkModule.healthApi(BuildConfig.API_BASE_URL) }
@@ -39,6 +43,25 @@ class AppContainer(context: Context) {
         try { purchaseCredentials.authorization(business) } catch (_: GeneralSecurityException) { throw PurchaseFault("ACCESS_REQUIRED") }
     } }
     val purchaseSync by lazy { PurchaseSync(database, purchaseTransport) }
+    val financeWork by lazy { FinanceWork(appContext) }
+    val financeRepository by lazy { FinanceRepository(database) { financeWork.enqueue() } }
+    val financeCredentials by lazy { FinanceCredentials(appContext) }
+    val financeApi by lazy { financeApi(BuildConfig.API_BASE_URL) }
+    val financeTransport by lazy { HttpFinanceTransport(financeApi) { business ->
+        try { financeCredentials.authorization(business) } catch (_: GeneralSecurityException) { throw FinanceFault("ACCESS_REQUIRED") }
+    } }
+    val financeSync by lazy { FinanceSync(database, financeTransport) }
+    // Operator entry point only. M3 intentionally has no enrollment or finance UI.
+    suspend fun enrollFinance(token: String): String {
+        val verified = HttpFinanceTransport(financeApi) { "Bearer $token" }.capabilities("")
+        val business = verified.capabilities.access.businessId
+        database.withTransaction {
+            financeRepository.access.cache(verified)
+            financeCredentials.save(business, token)
+        }
+        financeWork.enqueue()
+        return business
+    }
     // Separate pilot credential; never promotes or reuses a field-worker credential.
     suspend fun enrollPurchase(token: String): String {
         val capabilities = purchaseApi.capabilities("Bearer $token")

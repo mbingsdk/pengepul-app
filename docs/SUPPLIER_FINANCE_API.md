@@ -154,6 +154,10 @@ separately approved operational decisions.
 
 ## Verification
 
+The subsequent [Android M3 data layer](SUPPLIER_FINANCE_ANDROID.md) consumes these
+unchanged contracts with independent finance enrollment and durable receipt
+recovery. Its real Android/PostgreSQL harness is `npm run verify:finance-android`.
+
 `npm run verify:phase0` runs the full build/regression suite and fresh PostgreSQL
 migrations up/down/up; `npm run verify:infra:race` repeats the PostgreSQL suites
 with Go's race detector. Tests activate only disposable fixture businesses. They

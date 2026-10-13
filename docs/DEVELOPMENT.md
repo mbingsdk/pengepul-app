@@ -930,3 +930,17 @@ financial scenarios are confined to disposable test businesses. Migration 000008
 can roll back only before any finance grants/receipts exist; preserve audit and
 use a reviewed forward migration afterward. Android finance UI/offline persistence
 and actual bank execution are outside M2.
+
+## Android Supplier Finance data and sync (Phase 1B.2 M3)
+
+See [SUPPLIER_FINANCE_ANDROID.md](SUPPLIER_FINANCE_ANDROID.md) for Room migration
+3→4, separate operator-only finance enrollment, cache semantics and recovery
+limitations. No new SDK, runtime dependency or PostgreSQL migration is needed.
+With `ANDROID_SERIAL` set to a disposable running emulator,
+`npm run verify:finance-android` builds/checks Android and exercises its finance
+repository against real Go HTTP operations and a fresh, disposable PostgreSQL
+fixture. Only that test business receives an explicit test cutover. The harness
+removes its resources on completion. Run `npm run test:android:device` for Room
+migrations, offline/concurrency/access tests and existing weighing/purchase UI
+regressions; retain `npm run verify:purchase-android`, `npm run verify:phase0`
+and `npm run verify:infra:race` for the existing server and project checks.

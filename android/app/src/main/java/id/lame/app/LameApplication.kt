@@ -9,5 +9,6 @@ class LameApplication : Application() {
         super.onCreate()
         container.weighingWork.recover()
         container.purchaseWork.recover()
+        container.financeWork.recover()
     }
 }

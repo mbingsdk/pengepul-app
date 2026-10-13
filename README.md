@@ -74,6 +74,9 @@ default-disabled activation and audited cutover tests.
 [Phase 1B.2 M2](./docs/SUPPLIER_FINANCE_API.md) adds supplier finance reads,
 explicit payment/advance records and idempotent receipts with separate scoped
 grants. Real cutover activation, financial Android UI and inventory remain deferred.
+[Phase 1B.2 M3](./docs/SUPPLIER_FINANCE_ANDROID.md) adds separate finance enrollment,
+Room persistence, durable outbox/receipt recovery and a disposable Android/API
+acceptance harness without financial UI.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.
