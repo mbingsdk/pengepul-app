@@ -40,6 +40,7 @@ func newAPI(t *testing.T) *apiFixture {
 	migration(t, pool, "000008_supplier_finance_api.up.sql")
 	migration(t, pool, "000009_inventory_foundation.up.sql")
 	migration(t, pool, "000010_inventory_read_api.up.sql")
+	migration(t, pool, "000011_inventory_operations.up.sql")
 	seedWeighing(t, pool)
 	execSQL(t, pool, sqlIDs(`UPDATE memberships SET role='FIELD_WORKER' WHERE business_id='$B' AND user_id='$U'`))
 	field := strings.Repeat("synthetic-field-", 4)
@@ -417,6 +418,7 @@ func TestPurchaseAPIConcurrentFinalizeAndOverflow(t *testing.T) {
 func TestPurchaseAPIMigrationRollback(t *testing.T) {
 	f := newAPI(t)
 	f.create()
+	migration(t, f.pool, "000011_inventory_operations.down.sql")
 	migration(t, f.pool, "000010_inventory_read_api.down.sql")
 	migration(t, f.pool, "000009_inventory_foundation.down.sql")
 	migration(t, f.pool, "000008_supplier_finance_api.down.sql")
@@ -431,6 +433,7 @@ func TestPurchaseAPIMigrationRollback(t *testing.T) {
 	migration(t, f.pool, "000008_supplier_finance_api.up.sql")
 	migration(t, f.pool, "000009_inventory_foundation.up.sql")
 	migration(t, f.pool, "000010_inventory_read_api.up.sql")
+	migration(t, f.pool, "000011_inventory_operations.up.sql")
 }
 
 func TestPurchaseAPICommittedRequestWithDroppedHTTPResponse(t *testing.T) {

@@ -73,7 +73,7 @@ func TestInventoryAPIExplicitAccessAndInactive(t *testing.T) {
 	}
 	stockGet(t, f, c.Token, "stocks", "INVENTORY_INACTIVE")
 	stockGet(t, f, c.Token, "movements", "INVENTORY_INACTIVE")
-	for _, route := range []string{"cutover", "operations"} {
+	for _, route := range []string{"cutover"} {
 		s, _ := f.request("POST", "/v1/inventory/"+route, c.Token, map[string]any{})
 		if s != 404 {
 			t.Fatal(s)
@@ -335,8 +335,10 @@ func TestInventoryAPIReadMigrationPreservesM1(t *testing.T) {
 	inventoryActivate(t, f, 100)
 	_, base, _ := ledgerExample(t, f)
 	before := canonicalVersion(t, f, base.VersionID)
+	migration(t, f.pool, "000011_inventory_operations.down.sql")
 	migration(t, f.pool, "000010_inventory_read_api.down.sql")
 	migration(t, f.pool, "000010_inventory_read_api.up.sql")
+	migration(t, f.pool, "000011_inventory_operations.up.sql")
 	inventoryStock(t, f, ident(7), 1083500)
 	if canonicalVersion(t, f, base.VersionID) != before {
 		t.Fatal("migration changed source")

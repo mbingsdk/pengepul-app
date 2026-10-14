@@ -34,7 +34,7 @@ func run() error {
 	flag.StringVar(&r.Reason, "reason", "", "Required enrollment or access-change reason")
 	expiry := flag.String("expires-at", "", "Explicit RFC3339 expiry, issue only")
 	output := flag.String("output", "", "New private credential file; issue only")
-	capabilities := flag.String("capabilities", "", "Explicit comma-separated inventory.read scopes")
+	capabilities := flag.String("capabilities", "", "Explicit comma-separated inventory.read, inventory.sort, inventory.shrinkage scopes")
 	flag.Parse()
 	if *capabilities != "" {
 		r.Capabilities = strings.Split(*capabilities, ",")

@@ -4,12 +4,17 @@
 [M1 foundation](INVENTORY_FOUNDATION.md). Migration 000010 adds separate grants,
 immutable access audit and a history index. No activation or backfill is performed.
 
+[M3 operations](INVENTORY_OPERATIONS.md) extend this contract with explicit write
+scopes and immutable operation receipts. Read endpoints still require `inventory.read`;
+capabilities can also describe a write-only grant without granting balance access.
+
 ## Explicit access and provisioning
 
-All routes require a separately provisioned OWNER/ADMIN bearer with exactly
+Stock and movement routes require a separately provisioned OWNER/ADMIN bearer with
 `inventory.read`. FIELD_WORKER, Purchase and Finance credentials confer no inventory
 access, including capabilities. First grants require fresh devices; issuance stores
 only the bearer hash in PostgreSQL and cannot promote an existing FIELD_WORKER.
+M3 capability/receipt access for write-only grants is described in the extension above.
 
 The operator independently verifies membership/approval and supplies scope,
 expiry, reason and an approved `INVENTORY_PILOT_MAX_GRANT_HOURS` (1–720). There is
@@ -98,7 +103,8 @@ stock/history requests need not share an observation. A complete later
 reconciliation must refresh from the start; there is no retained database snapshot,
 upper watermark or inventory offline repository in M2.
 
-No write/cutover endpoint exists. M1 opening/exclusion, PRICE-only zero effect,
+M2 introduced no write/cutover endpoint; M3 adds the operations documented above,
+without a cutover endpoint. M1 opening/exclusion, PRICE-only zero effect,
 exactly-once posting, overflow checks and blocked negative stock/historical weighing
 adjustments remain unchanged. Android, sorting, shrinkage, transfers and sales are
 outside this milestone.

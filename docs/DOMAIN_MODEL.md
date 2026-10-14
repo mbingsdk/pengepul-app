@@ -194,6 +194,10 @@ independent default-disabled opening activation, immutable purchase source recei
 and checked gram movements. Broader movement types below remain roadmap concepts;
 sorting, sales, negative stock and historical backfill are not enabled by M1.
 
+Phase 3 M3 adds [sorting and shrinkage operations](INVENTORY_OPERATIONS.md) with
+explicit write grants, exact mass balance and immutable receipts. Negative stock,
+sales, historical backfill and compensation remain outside that implementation.
+
 Inventory is derived from append-only movements.
 
 Movement types:

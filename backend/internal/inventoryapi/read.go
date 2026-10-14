@@ -102,7 +102,11 @@ func (s Service) Read(ctx context.Context, token, resource, rawQuery string) (an
 		return nil, e
 	}
 	defer tx.Rollback(ctx)
-	a, e := authorize(ctx, tx, token, Read)
+	required := Read
+	if resource == "capabilities" {
+		required = ""
+	}
+	a, e := authorize(ctx, tx, token, required)
 	if e != nil {
 		return nil, e
 	}

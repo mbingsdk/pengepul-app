@@ -8,6 +8,13 @@ private-file/hash pattern with independent approval, reason, explicit expiry and
 grants with immutable audit. Every read checks server authorization and expiry
 under locks; no endpoint or provisioning action activates inventory/backfill.
 
+Phase 3 M3 [inventory operations](INVENTORY_OPERATIONS.md) require independently
+selected `inventory.sort` or `inventory.shrinkage` scopes on a fresh grant. Existing
+read grants gain no write access; write scopes do not imply `inventory.read`.
+Every write/replay rechecks role, tenant, device, capability, expiry and revocation;
+SQL repeats grant checks at posting. Original writers can retrieve their receipts
+with the matching scope, while separate readers can reconcile after device loss.
+
 Phase 1B.2 M1 adds an internal [supplier ledger foundation](SUPPLIER_LEDGER.md).
 M2 exposes the [Supplier Finance API](SUPPLIER_FINANCE_API.md) only through separate,
 explicitly scoped finance grants. Purchase and FIELD_WORKER credentials gain no

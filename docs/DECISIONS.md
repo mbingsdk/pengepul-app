@@ -237,3 +237,22 @@ WEIGHING adjustments to excluded purchases and negative stock are blocked until 
 physical reconciliation policies are approved. Opening and historical backfill cannot
 double count. SORT_IN/SORT_OUT/SHRINKAGE are domain types only; no workflow or device
 authority is granted. See [INVENTORY_FOUNDATION.md](INVENTORY_FOUNDATION.md).
+
+## D-024 — Explicit mass-balanced inventory consumption
+
+**Status:** Implemented for Phase 3 M3; real cutover and compensation remain unapproved.
+
+Extending D-023, SORT consumes one commodity/grade into distinct same-commodity
+outputs plus explicit nonnegative loss; input must equal outputs plus loss.
+SHRINKAGE records positive standalone loss with actor/reason. Gross input must
+exist before counting any same-grade return. Movements store net grade deltas while
+immutable operations/receipts retain gross input, outputs and process loss, avoiding
+double subtraction. Zero-net transformations still retain audit/receipt identity.
+
+Fresh explicit `inventory.sort`/`inventory.shrinkage` grants authorize OWNER/ADMIN
+writes; `inventory.read` and other module tokens gain no write authority. Business
+locking, SQL invariants and unique tenant/source/operation keys make consumption,
+audit and receipt atomic and replay-safe. Insufficient stock/overflow aborts all
+effects. No financial ledger effects, automatic cutover or historical backfill.
+Compensating corrections require a later reviewed policy; history cannot be edited.
+Contract: [INVENTORY_OPERATIONS.md](INVENTORY_OPERATIONS.md).

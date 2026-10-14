@@ -68,11 +68,11 @@ func Provision(ctx context.Context, tx pgx.Tx, r GrantRequest) (Credential, erro
 		}
 		r.Capabilities = slices.Clone(r.Capabilities)
 		slices.Sort(r.Capabilities)
-		if len(r.Capabilities) != 1 {
+		if len(r.Capabilities) < 1 || len(r.Capabilities) > 3 {
 			return out, fault("FORBIDDEN")
 		}
 		for i, c := range r.Capabilities {
-			if !slices.Contains([]string{Read}, c) || (i > 0 && c == r.Capabilities[i-1]) {
+			if !slices.Contains([]string{Read, Sort, Shrinkage}, c) || (i > 0 && c == r.Capabilities[i-1]) {
 				return out, fault("FORBIDDEN")
 			}
 		}

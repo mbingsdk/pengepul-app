@@ -70,11 +70,13 @@ Unresolved policies are deliberately blocked:
   stock needs an explicit reconciliation policy. Historical PRICE-only adjustments
   remain possible and produce no stock. Raw weighing corrections remain available.
 - Negative derived stock is rejected, never clamped or guessed. Deficit resolution,
-  transfers/warehouses, opening correction and consumption/regrading of historical
-  goods require future policy and reviewed workflows.
-- `SORT_IN`, `SORT_OUT`, `SHRINKAGE` have Go types and direction validation only.
-  PostgreSQL exposes no corresponding posting path. Mass-balance workflow, inventory
-  write authorization/grants, real activation tooling and recovery remain future work.
+  transfers/warehouses and opening correction require future policy and reviewed
+  workflows. M3 consumption may use stock explicitly included in an approved opening;
+  it does not infer availability from excluded historical purchases.
+- M1 introduced `SORT_IN`, `SORT_OUT`, `SHRINKAGE` direction types only. The subsequent
+  [M3 operations](INVENTORY_OPERATIONS.md) now implement explicitly granted sorting
+  and shrinkage over activated stock. Real activation tooling and compensation/
+  recovery policies remain future work.
 
 Only disposable fixtures invoke activation. Real cutover requires separately
 approved identity evidence, physical count, offline-queue handling, reconciliation,

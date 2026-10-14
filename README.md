@@ -86,6 +86,8 @@ the existing finance assertions, execution evidence, reconciliation and pilot li
 and an independently disabled opening cutover, without stock UI or transaction API.
 [Phase 3 M2](./docs/INVENTORY_API.md) exposes stock and movement-history reads
 through separate `inventory.read` grants, without changing inventory posting rules.
+[Phase 3 M3](./docs/INVENTORY_OPERATIONS.md) adds explicitly granted sorting and
+shrinkage operations with exact mass balance, immutable receipts and replay protection.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

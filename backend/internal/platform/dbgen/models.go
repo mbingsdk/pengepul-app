@@ -55,6 +55,31 @@ type InventoryMovement struct {
 	QuantityGrams int64       `json:"quantity_grams"`
 }
 
+type InventoryOperation struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	OperationID       pgtype.UUID        `json:"operation_id"`
+	SourceID          pgtype.UUID        `json:"source_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	ActorID           pgtype.UUID        `json:"actor_id"`
+	Kind              string             `json:"kind"`
+	CommodityID       pgtype.UUID        `json:"commodity_id"`
+	SourceGradeID     pgtype.UUID        `json:"source_grade_id"`
+	InputGrams        int64              `json:"input_grams"`
+	ShrinkageGrams    int64              `json:"shrinkage_grams"`
+	Outputs           []byte             `json:"outputs"`
+	Reason            string             `json:"reason"`
+	AcceptedAt        pgtype.Timestamptz `json:"accepted_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+	Result            []byte             `json:"result"`
+}
+
+type InventoryOperationAudit struct {
+	BusinessID  pgtype.UUID `json:"business_id"`
+	OperationID pgtype.UUID `json:"operation_id"`
+	Action      string      `json:"action"`
+	Receipt     []byte      `json:"receipt"`
+}
+
 type InventorySecurityEvent struct {
 	BusinessID        pgtype.UUID        `json:"business_id"`
 	ID                pgtype.UUID        `json:"id"`
