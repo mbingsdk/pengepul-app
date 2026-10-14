@@ -2,9 +2,9 @@
 
 This roadmap prioritizes proving the core operational loop before broad feature coverage.
 
-Current delivery: Phase 1A and Phase 1B.1 M1–M5 passed acceptance. Phase 1B.2 M1
-implements the [supplier ledger foundation](SUPPLIER_LEDGER.md), with real posting
-activation disabled. Payment commands/UI and the visual redesign remain deferred.
+Current delivery: Phase 1A, Phase 1B.1 M1–M5 and Phase 1B.2 M1–M5 passed local
+acceptance. Phase 3 M1 adds the [inventory foundation](INVENTORY_FOUNDATION.md).
+Real finance/inventory activation, sorting, sales and visual redesign remain deferred.
 
 ## Phase 0 — Foundation
 

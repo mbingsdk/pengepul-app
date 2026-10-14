@@ -189,6 +189,11 @@ Partial payments are first-class.
 
 ## Inventory movement
 
+Phase 3 M1 implements the [inventory foundation](INVENTORY_FOUNDATION.md), with
+independent default-disabled opening activation, immutable purchase source receipts
+and checked gram movements. Broader movement types below remain roadmap concepts;
+sorting, sales, negative stock and historical backfill are not enabled by M1.
+
 Inventory is derived from append-only movements.
 
 Movement types:

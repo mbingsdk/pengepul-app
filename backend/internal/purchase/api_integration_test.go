@@ -37,6 +37,7 @@ func newAPI(t *testing.T) *apiFixture {
 	migration(t, pool, "000006_purchase_api.up.sql")
 	migration(t, pool, "000007_supplier_ledger.up.sql")
 	migration(t, pool, "000008_supplier_finance_api.up.sql")
+	migration(t, pool, "000009_inventory_foundation.up.sql")
 	seedWeighing(t, pool)
 	execSQL(t, pool, sqlIDs(`UPDATE memberships SET role='FIELD_WORKER' WHERE business_id='$B' AND user_id='$U'`))
 	field := strings.Repeat("synthetic-field-", 4)

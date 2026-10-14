@@ -82,6 +82,8 @@ adds native supplier finance screens, durable review/confirmation forms, explici
 payment/kasbon actions and receipt/status history with separate finance access.
 [Phase 1B.2 M5 acceptance](./docs/SUPPLIER_FINANCE_ACCEPTANCE.md) consolidates
 the existing finance assertions, execution evidence, reconciliation and pilot limits.
+[Phase 3 M1](./docs/INVENTORY_FOUNDATION.md) adds immutable inventory movements
+and an independently disabled opening cutover, without stock UI or transaction API.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

@@ -15,6 +15,44 @@ type Business struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type InventoryCutover struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	Policy            string             `json:"policy"`
+	ApprovedBy        pgtype.UUID        `json:"approved_by"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+	Plan              []byte             `json:"plan"`
+	ApprovedDigest    string             `json:"approved_digest"`
+	ActivatedAt       pgtype.Timestamptz `json:"activated_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+}
+
+type InventoryExcludedVersion struct {
+	BusinessID pgtype.UUID `json:"business_id"`
+	VersionID  pgtype.UUID `json:"version_id"`
+}
+
+type InventoryMovement struct {
+	BusinessID    pgtype.UUID `json:"business_id"`
+	SourceID      pgtype.UUID `json:"source_id"`
+	CommodityID   pgtype.UUID `json:"commodity_id"`
+	GradeID       pgtype.UUID `json:"grade_id"`
+	QuantityGrams int64       `json:"quantity_grams"`
+}
+
+type InventorySource struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	SourceID          pgtype.UUID        `json:"source_id"`
+	Kind              string             `json:"kind"`
+	PurchaseVersionID pgtype.UUID        `json:"purchase_version_id"`
+	ActorID           pgtype.UUID        `json:"actor_id"`
+	Reason            string             `json:"reason"`
+	PostedAt          pgtype.Timestamptz `json:"posted_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+}
+
 type Membership struct {
 	BusinessID pgtype.UUID        `json:"business_id"`
 	UserID     pgtype.UUID        `json:"user_id"`

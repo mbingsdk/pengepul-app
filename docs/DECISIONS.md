@@ -220,3 +220,20 @@ valid; advance application is bounded by one source's remainder and positive pay
 No `pay_all`, implicit netting, cutover activation, bank execution or Android finance
 flow is introduced. Independent read grants permit supervised receipt reconciliation
 after credential loss. Details: [SUPPLIER_FINANCE_API.md](SUPPLIER_FINANCE_API.md).
+
+## D-023 — Default-disabled movement-derived inventory foundation
+
+**Status:** Implemented for Phase 3 M1; real activation and unresolved stock policies remain disabled.
+
+Inventory derives integer grams per tenant/commodity/grade from immutable movements.
+Accepted purchase version IDs are stable sources: BASE_FINAL posts effective package
+quantity once; WEIGHING posts replacement-minus-prior quantities; PRICE records an
+audit source without stock. Original package snapshot categories, not price segment
+totals, determine stock. Business locking and deferred posting keep purchase,
+inventory and active supplier-ledger effects atomic, including overflow failure.
+
+Explicit reviewed OPENING excludes all historical purchase versions. Backfill,
+WEIGHING adjustments to excluded purchases and negative stock are blocked until their
+physical reconciliation policies are approved. Opening and historical backfill cannot
+double count. SORT_IN/SORT_OUT/SHRINKAGE are domain types only; no workflow or device
+authority is granted. See [INVENTORY_FOUNDATION.md](INVENTORY_FOUNDATION.md).
