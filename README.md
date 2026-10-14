@@ -84,6 +84,8 @@ payment/kasbon actions and receipt/status history with separate finance access.
 the existing finance assertions, execution evidence, reconciliation and pilot limits.
 [Phase 3 M1](./docs/INVENTORY_FOUNDATION.md) adds immutable inventory movements
 and an independently disabled opening cutover, without stock UI or transaction API.
+[Phase 3 M2](./docs/INVENTORY_API.md) exposes stock and movement-history reads
+through separate `inventory.read` grants, without changing inventory posting rules.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

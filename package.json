@@ -17,6 +17,7 @@
     "dev:backend": "node scripts/dev.mjs backend",
     "dev:provision-weighing": "node scripts/dev.mjs provision-weighing",
     "dev:provision-finance": "node scripts/dev.mjs provision-finance",
+    "dev:provision-inventory": "node scripts/dev.mjs provision-inventory",
     "dev:provision-purchase": "node scripts/dev.mjs provision-purchase",
     "verify:phase1-weighing": "npm run verify:phase0 && npm run test:android:device",
     "dev:web": "npm run dev --workspace admin-web",

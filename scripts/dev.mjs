@@ -101,6 +101,7 @@ try {
       break;
     case 'provision-weighing':
     case 'provision-finance':
+    case 'provision-inventory':
     case 'provision-purchase':
       env.DATABASE_URL = databaseURL();
       run('go', ['run', `./cmd/${command}`, ...process.argv.slice(3)], backend);

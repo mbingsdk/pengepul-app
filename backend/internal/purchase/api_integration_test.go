@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"io"
+	"lame.local/backend/internal/inventoryapi"
 	"lame.local/backend/internal/supplierfinance"
 	"lame.local/backend/internal/weighing"
 	"math"
@@ -38,6 +39,7 @@ func newAPI(t *testing.T) *apiFixture {
 	migration(t, pool, "000007_supplier_ledger.up.sql")
 	migration(t, pool, "000008_supplier_finance_api.up.sql")
 	migration(t, pool, "000009_inventory_foundation.up.sql")
+	migration(t, pool, "000010_inventory_read_api.up.sql")
 	seedWeighing(t, pool)
 	execSQL(t, pool, sqlIDs(`UPDATE memberships SET role='FIELD_WORKER' WHERE business_id='$B' AND user_id='$U'`))
 	field := strings.Repeat("synthetic-field-", 4)
@@ -51,6 +53,7 @@ func newAPI(t *testing.T) *apiFixture {
 	mux := http.NewServeMux()
 	Service{pool}.Register(mux)
 	supplierfinance.Service{Pool: pool}.Register(mux)
+	inventoryapi.Service{Pool: pool}.Register(mux)
 	weighing.Service{Pool: pool}.Register(mux)
 	f.server = httptest.NewServer(mux)
 	t.Cleanup(f.server.Close)
@@ -414,6 +417,8 @@ func TestPurchaseAPIConcurrentFinalizeAndOverflow(t *testing.T) {
 func TestPurchaseAPIMigrationRollback(t *testing.T) {
 	f := newAPI(t)
 	f.create()
+	migration(t, f.pool, "000010_inventory_read_api.down.sql")
+	migration(t, f.pool, "000009_inventory_foundation.down.sql")
 	migration(t, f.pool, "000008_supplier_finance_api.down.sql")
 	migration(t, f.pool, "000007_supplier_ledger.down.sql")
 	migration(t, f.pool, "000006_purchase_api.down.sql")
@@ -424,6 +429,8 @@ func TestPurchaseAPIMigrationRollback(t *testing.T) {
 	migration(t, f.pool, "000006_purchase_api.up.sql")
 	migration(t, f.pool, "000007_supplier_ledger.up.sql")
 	migration(t, f.pool, "000008_supplier_finance_api.up.sql")
+	migration(t, f.pool, "000009_inventory_foundation.up.sql")
+	migration(t, f.pool, "000010_inventory_read_api.up.sql")
 }
 
 func TestPurchaseAPICommittedRequestWithDroppedHTTPResponse(t *testing.T) {

@@ -957,3 +957,16 @@ API/database fixture and emulator. Keep `npm run verify:finance-android` for M3,
 -PlegacyInstall=true` to verify the in-place brand compatibility variant. All
 current Java/Kotlin packages now live under `id/lame`; LameWorkerFactory retains
 old persisted WorkManager names without the old package directory.
+
+## Inventory Read API (Phase 3 M2)
+
+See [INVENTORY_API.md](INVENTORY_API.md) for routes, filters, cursor consistency and
+operator provisioning. `npm run dev:provision-inventory -- ...` requires its own
+approved `INVENTORY_PILOT_MAX_GRANT_HOURS` (1–720), explicit `inventory.read` and
+expiry. Credentials go only into a new private output file; issuance never activates
+inventory. Purchase/Finance credentials cannot be reused for inventory access.
+
+Backend tests and PostgreSQL migration checks use the existing `check:backend` and
+`verify:infra` commands (`verify:infra:race` when checking concurrent authorization/
+posting). Fixture activation belongs only in disposable test databases. Inventory
+M2 does not require Android/emulator verification or any real-business cutover.

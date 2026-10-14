@@ -29,6 +29,19 @@ type InventoryCutover struct {
 	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
 }
 
+type InventoryDeviceGrant struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	IssuedRole        string             `json:"issued_role"`
+	Capabilities      []string           `json:"capabilities"`
+	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+}
+
 type InventoryExcludedVersion struct {
 	BusinessID pgtype.UUID `json:"business_id"`
 	VersionID  pgtype.UUID `json:"version_id"`
@@ -40,6 +53,19 @@ type InventoryMovement struct {
 	CommodityID   pgtype.UUID `json:"commodity_id"`
 	GradeID       pgtype.UUID `json:"grade_id"`
 	QuantityGrams int64       `json:"quantity_grams"`
+}
+
+type InventorySecurityEvent struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	Action            string             `json:"action"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+	Capabilities      []string           `json:"capabilities"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	OccurredAt        pgtype.Timestamptz `json:"occurred_at"`
 }
 
 type InventorySource struct {

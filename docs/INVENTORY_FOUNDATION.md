@@ -5,6 +5,9 @@ stock foundations. Inventory is independent of supplier finance activation and i
 **disabled when no inventory cutover exists**. No command, startup task, HTTP route,
 device grant, Android/Room feature or background backfill activates it.
 
+The subsequent [M2 read API](INVENTORY_API.md) provides independently granted
+stock/history reads over this unchanged foundation; it adds no activation path.
+
 ## Source and quantity contract
 
 Stock per `(business_id, commodity_id, grade_id)` is the exact sum of immutable
@@ -71,7 +74,7 @@ Unresolved policies are deliberately blocked:
   goods require future policy and reviewed workflows.
 - `SORT_IN`, `SORT_OUT`, `SHRINKAGE` have Go types and direction validation only.
   PostgreSQL exposes no corresponding posting path. Mass-balance workflow, inventory
-  authorization/grants, real activation tooling and recovery remain future work.
+  write authorization/grants, real activation tooling and recovery remain future work.
 
 Only disposable fixtures invoke activation. Real cutover requires separately
 approved identity evidence, physical count, offline-queue handling, reconciliation,

@@ -285,8 +285,10 @@ func TestInventoryMigrationPreservesExistingHistory(t *testing.T) {
 	f := newAPI(t)
 	_, base, _ := ledgerExample(t, f)
 	canonical := canonicalVersion(t, f, base.VersionID)
+	migration(t, f.pool, "000010_inventory_read_api.down.sql")
 	migration(t, f.pool, "000009_inventory_foundation.down.sql")
 	migration(t, f.pool, "000009_inventory_foundation.up.sql")
+	migration(t, f.pool, "000010_inventory_read_api.up.sql")
 	if canonicalVersion(t, f, base.VersionID) != canonical {
 		t.Fatal("migration rewrote purchase")
 	}

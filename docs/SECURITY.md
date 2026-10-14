@@ -1,5 +1,13 @@
 # Security Baseline
 
+Phase 3 M2 adds the [Inventory Read API](INVENTORY_API.md) with its own explicit
+`inventory.read` grant for a fresh OWNER/ADMIN device. Purchase, Finance and
+FIELD_WORKER bearers gain no inventory permission. Provisioning uses the existing
+private-file/hash pattern with independent approval, reason, explicit expiry and
+`INVENTORY_PILOT_MAX_GRANT_HOURS` (1–720, no default). Role changes permanently revoke
+grants with immutable audit. Every read checks server authorization and expiry
+under locks; no endpoint or provisioning action activates inventory/backfill.
+
 Phase 1B.2 M1 adds an internal [supplier ledger foundation](SUPPLIER_LEDGER.md).
 M2 exposes the [Supplier Finance API](SUPPLIER_FINANCE_API.md) only through separate,
 explicitly scoped finance grants. Purchase and FIELD_WORKER credentials gain no
