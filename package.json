@@ -30,6 +30,7 @@
     "verify:infra:race": "node scripts/verify-infra.mjs --race",
     "verify:purchase-android": "node scripts/verify-purchase-android.mjs",
     "verify:finance-android": "node scripts/verify-purchase-android.mjs --finance",
+    "verify:finance-ui": "node scripts/verify-purchase-android.mjs --finance-ui",
     "verify:purchase-ui": "node scripts/verify-purchase-android.mjs --ui",
     "verify:purchase-reliability": "node scripts/verify-purchase-android.mjs --reliability",
     "verify:purchase-volume": "node scripts/verify-purchase-android.mjs --volume",

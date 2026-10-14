@@ -34,7 +34,8 @@ interface InstallationDao {
     SegmentRow::class, PriceRow::class, SelectionRow::class, AssignmentRow::class, VersionRow::class,
     AdjustmentRow::class, PurchaseOutbox::class, ReceiptRow::class, ConflictRow::class,
     FinanceAccess::class, FinancePositionCache::class, FinanceHistoryRow::class, FinanceAdvanceCache::class,
-    FinanceIntent::class, FinanceOutbox::class, FinanceReceiptRow::class, FinanceIssue::class], version = 4, exportSchema = true)
+    FinanceIntent::class, FinanceOutbox::class, FinanceReceiptRow::class, FinanceIssue::class,
+    FinanceSupplier::class, FinanceDraft::class], version = 5, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun installationDao(): InstallationDao
     abstract fun weighingDao(): WeighingDao

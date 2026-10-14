@@ -25,7 +25,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, BuildConfig.LOCAL_DATABASE_NAME)
-            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).build()
+            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).build()
     }
     val preferences by lazy { appContext.preferences }
     val healthApi by lazy { NetworkModule.healthApi(BuildConfig.API_BASE_URL) }

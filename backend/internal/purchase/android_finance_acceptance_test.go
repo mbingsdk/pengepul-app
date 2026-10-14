@@ -26,6 +26,14 @@ import (
 
 // Explicitly tagged disposable-emulator acceptance. No development/pilot cutover.
 func TestAndroidFinanceAcceptance(t *testing.T) {
+	testAndroidFinanceAcceptance(t, false)
+}
+
+func TestAndroidFinanceUIAcceptance(t *testing.T) {
+	testAndroidFinanceAcceptance(t, true)
+}
+
+func testAndroidFinanceAcceptance(t *testing.T, ui bool) {
 	adb, serial := os.Getenv("PURCHASE_TEST_ADB"), os.Getenv("ANDROID_SERIAL")
 	if adb == "" || !strings.HasPrefix(serial, "emulator-") {
 		t.Fatal("disposable emulator and PURCHASE_TEST_ADB required")
@@ -54,6 +62,7 @@ func TestAndroidFinanceAcceptance(t *testing.T) {
 	drop.Store(true)
 	mux := http.NewServeMux()
 	supplierfinance.Service{Pool: f.pool}.Register(mux)
+	weighing.Service{Pool: f.pool}.Register(mux)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == "POST" && drop.Load() {
 			rec := httptest.NewRecorder()
@@ -91,7 +100,11 @@ func TestAndroidFinanceAcceptance(t *testing.T) {
 	})
 	stage := func(name string) {
 		t.Helper()
-		out := device(nil, "shell", "am", "instrument", "-w", "-r", "-e", "class", "id.lame.app.finance.FinanceAcceptanceTest", "-e", "financeStage", name, "id.lame.app.debug.test/androidx.test.runner.AndroidJUnitRunner")
+		class := "id.lame.app.finance.FinanceAcceptanceTest"
+		if ui {
+			class = "id.lame.app.finance.FinanceUiAcceptanceTest"
+		}
+		out := device(nil, "shell", "am", "instrument", "-w", "-r", "-e", "class", class, "-e", "financeStage", name, "id.lame.app.debug.test/androidx.test.runner.AndroidJUnitRunner")
 		if !bytes.Contains(out, []byte("OK (1 test)")) {
 			t.Fatalf("Android finance %s: %s", name, out)
 		}
@@ -101,6 +114,26 @@ func TestAndroidFinanceAcceptance(t *testing.T) {
 	device(nil, "reverse", "--remove", port)
 	forwarded = false
 	stage("prepare")
+	if ui {
+		var prepared struct {
+			Operations []struct{ Kind, Source string }
+		}
+		if err := json.Unmarshal(device(nil, "exec-out", "run-as", "id.lame.app.debug", "cat", "files/finance-acceptance-result.json"), &prepared); err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, op := range prepared.Operations {
+			if op.Kind == "ADVANCE" {
+				input["advance_source"] = op.Source
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("UI did not create advance intent")
+		}
+		encoded, _ = json.Marshal(input)
+		device(encoded, "shell", "run-as", "id.lame.app.debug", "sh", "-c", "'cat > files/finance-acceptance-input.json'")
+	}
 	ledgerCount(t, f, "supplier_finance_operations", 0)
 	device(nil, "shell", "am", "force-stop", "id.lame.app.debug")
 	device(nil, "reverse", port, port)

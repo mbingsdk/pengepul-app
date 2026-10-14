@@ -39,6 +39,7 @@ writeFileSync(envFile, content, { mode: 0o600, flag: 'wx' });
 const env = { ...process.env };
 const reliability = process.argv.includes('--reliability');
 const finance = process.argv.includes('--finance');
+const financeUi = process.argv.includes('--finance-ui');
 const volume = process.argv.includes('--volume');
 const ui = process.argv.includes('--ui') || reliability || volume;
 if (reliability) env.PURCHASE_RELIABILITY = '1';
@@ -100,11 +101,13 @@ try {
       'test',
       '-tags=integration,androidacceptance',
       '-run',
-      finance
-        ? '^TestAndroidFinanceAcceptance$'
-        : ui
-          ? '^TestAndroidPurchaseUIAcceptance$'
-          : '^TestAndroidPurchaseAcceptance$',
+      financeUi
+        ? '^TestAndroidFinanceUIAcceptance$'
+        : finance
+          ? '^TestAndroidFinanceAcceptance$'
+          : ui
+            ? '^TestAndroidPurchaseUIAcceptance$'
+            : '^TestAndroidPurchaseAcceptance$',
       '-count=1',
       ui ? '-timeout=15m' : '-timeout=10m',
       '-v',

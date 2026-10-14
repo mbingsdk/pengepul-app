@@ -14,6 +14,7 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 interface FinanceApi {
+    @GET("v1/weighing/catalog") suspend fun catalog(@Header("Authorization") authorization: String, @Query("after") after: String?): List<id.lame.app.weighing.data.CatalogItem>
     @GET("v1/supplier-finance/capabilities") suspend fun capabilities(@Header("Authorization") authorization: String): Response<FinanceCapabilities>
     @GET("v1/supplier-finance/suppliers/{supplier}/position") suspend fun position(@Header("Authorization") authorization: String, @Path("supplier") supplier: String): FinancePositionResponse
     @GET("v1/supplier-finance/suppliers/{supplier}/history") suspend fun history(@Header("Authorization") authorization: String, @Path("supplier") supplier: String, @Query("after") after: String?): FinanceHistoryPage
@@ -24,6 +25,7 @@ fun financeApi(url: String): FinanceApi = Retrofit.Builder().baseUrl(url)
     .client(OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).callTimeout(30, TimeUnit.SECONDS).build())
     .addConverterFactory(financeJson.asConverterFactory("application/json".toMediaType())).build().create(FinanceApi::class.java)
 interface FinanceTransport {
+    suspend fun suppliers(business: String): List<id.lame.app.finance.data.FinanceSupplier> = emptyList()
     suspend fun capabilities(business: String): VerifiedFinanceAccess
     suspend fun position(business: String, supplier: String): FinancePositionResponse
     suspend fun history(business: String, supplier: String, after: String?): FinanceHistoryPage
@@ -31,6 +33,20 @@ interface FinanceTransport {
     suspend fun receipt(business: String, id: String): FinanceReceipt
 }
 class HttpFinanceTransport(private val api: FinanceApi, private val authorization: (String) -> String) : FinanceTransport {
+    override suspend fun suppliers(business: String): List<id.lame.app.finance.data.FinanceSupplier> {
+        val result = mutableListOf<id.lame.app.finance.data.FinanceSupplier>()
+        val seen = mutableSetOf<String>(); var after: String? = null
+        do {
+            val page = api.catalog(authorization(business), after)
+            for (row in page) {
+                if (row.businessId != business || !seen.add(row.id)) throw FinanceFault("INVALID_CATALOG")
+                if (row.kind == "SUPPLIER") result.add(id.lame.app.finance.data.FinanceSupplier(business, row.id, row.name, row.active))
+            }
+            after = if (page.size == 100) page.last().id else null
+            if (seen.size > 100000) throw FinanceFault("CATALOG_LIMIT")
+        } while (after != null)
+        return result
+    }
     override suspend fun capabilities(business: String): VerifiedFinanceAccess {
         val started = android.os.SystemClock.elapsedRealtime()
         val r = api.capabilities(authorization(business))

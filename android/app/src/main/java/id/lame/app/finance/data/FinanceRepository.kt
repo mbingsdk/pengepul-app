@@ -10,6 +10,83 @@ import retrofit2.HttpException
 class FinanceRepository(private val database: AppDatabase, private val enqueue: () -> Unit = {}) {
     val dao = database.financeDao()
     val access = FinanceAccessStore(database)
+    suspend fun blockAccess(b: String) = dao.block(b)
+    suspend fun businesses(): List<String> = dao.contexts().map { it.businessId }
+    suspend fun workspace(b: String, supplier: String? = null): FinanceWorkspace = database.withTransaction {
+        val a = access.require(b)
+        val scopes = financeJson.decodeFromString<List<String>>(a.scopes).toSet()
+        val read = "finance.read" in scopes && a.cutover == "ACTIVE"
+        val issues = dao.issues(b)
+        val operations = dao.outbox(b).mapNotNull { q ->
+            val intent = dao.operation(b, q.operationId) ?: return@mapNotNull null
+            if (!read && (intent.actorId != a.userId || intent.deviceId != a.deviceId || financeScope(intent.kind) !in scopes)) return@mapNotNull null
+            FinanceOperationStatus(intent, q, dao.receipt(b, intent.operationId)?.let { financeJson.decodeFromString<FinanceReceipt>(it.payload) }, issues.filter { it.operationId == intent.operationId })
+        }
+        val suppliers = dao.suppliers(b)
+        val detail = suppliers.find { it.id == supplier }?.let { s ->
+            val history = if (read) dao.history(b, s.id).map { financeJson.decodeFromString<FinanceEffect>(it.payload) }.sortedByDescending { financeTime(it.postedAt) } else emptyList()
+            FinanceSupplierDetail(s, if (read) dao.position(b, s.id) else null, history,
+                history.filter { it.kind in setOf("OPENING", "ADVANCE") }.mapNotNull { dao.advance(b, it.kind, it.sourceId) })
+        }
+        FinanceWorkspace(a, scopes, suppliers, if (read) dao.positions(b) else emptyList(), operations, dao.draft(b), detail)
+    }
+    suspend fun refreshSuppliers(b: String, transport: FinanceTransport) {
+        verify(b, transport); access.require(b)
+        val rows = transport.suppliers(b)
+        database.withTransaction {
+            access.require(b)
+            for (row in rows) {
+                if (row.businessId != b || financeId(row.id) != row.id) throw FinanceFault("TENANT_MISMATCH")
+                dao.saveSupplier(row)
+            }
+        }
+    }
+    suspend fun beginDraft(b: String, supplier: String, kind: String): FinanceDraft = database.withTransaction {
+        access.require(b, financeScope(kind), true)
+        if (dao.suppliers(b).none { it.id == supplier }) throw FinanceFault("SOURCE_REQUIRED")
+        dao.draft(b)?.let { return@withTransaction it }
+        FinanceDraft(b, java.util.UUID.randomUUID().toString(), java.util.UUID.randomUUID().toString(), supplier, kind).also { dao.saveDraft(it) }
+    }
+    suspend fun editDraft(value: FinanceDraft) = database.withTransaction {
+        access.require(value.businessId, financeScope(value.kind), true)
+        val old = dao.draft(value.businessId) ?: throw FinanceFault("DRAFT_CHANGED")
+        if (old.operationId != value.operationId || old.sourceId != value.sourceId || old.supplierId != value.supplierId || old.kind != value.kind || old.stage == "SAVED") throw FinanceFault("DRAFT_CHANGED")
+        dao.saveDraft(value.copy(stage = "EDIT", creditConfirmed = false))
+    }
+    private suspend fun validateDraft(d: FinanceDraft) {
+        access.require(d.businessId, financeScope(d.kind), true)
+        val amount = financeAmount(d.amount)
+        if (d.reason.isBlank() || d.reason.toByteArray(Charsets.UTF_8).size > 500 || '\u0000' in d.reason) throw FinanceFault("INVALID_REASON")
+        val position = dao.position(d.businessId, d.supplierId)
+        if (position != null) FinancePosition.apply(FinancePosition(position.payable, position.advance, position.net), d.kind, amount)
+        if (d.kind == "ADVANCE_APPLICATION") {
+            access.require(d.businessId, "finance.read", true)
+            val source = dao.historySource(d.businessId, d.advanceKind, d.advanceSource)
+            val remainder = dao.advance(d.businessId, d.advanceKind, d.advanceSource)
+            if (source?.supplierId != d.supplierId || remainder == null || position == null) throw FinanceFault("SOURCE_REQUIRED")
+            if (amount > remainder.remaining) throw FinanceFault("INSUFFICIENT_ADVANCE_OR_PAYABLE")
+        }
+    }
+    suspend fun reviewDraft(b: String, id: String) = database.withTransaction {
+        val d = dao.draft(b)?.takeIf { it.operationId == id && it.stage != "SAVED" } ?: throw FinanceFault("DRAFT_CHANGED")
+        validateDraft(d); dao.saveDraft(d.copy(stage = "REVIEW", creditConfirmed = false))
+    }
+    suspend fun confirmDraft(reviewed: FinanceDraft, creditConfirmed: Boolean): FinanceIntent = database.withTransaction {
+        val b = reviewed.businessId; val id = reviewed.operationId
+        val d = dao.draft(b)?.takeIf { it.operationId == id } ?: throw FinanceFault("DRAFT_CHANGED")
+        access.require(b, financeScope(d.kind), true)
+        if (reviewed.stage != "REVIEW" || d.copy(stage = "REVIEW", creditConfirmed = false) != reviewed.copy(creditConfirmed = false)) throw FinanceFault("DRAFT_CHANGED")
+        dao.operation(b, id)?.let { return@withTransaction it }
+        if (d.stage != "REVIEW") throw FinanceFault("REVIEW_REQUIRED")
+        validateDraft(d)
+        val read = "finance.read" in financeJson.decodeFromString<List<String>>(access.require(b).scopes)
+        val pending = dao.outbox(b).any { it.state != "ACKNOWLEDGED" && dao.operation(b, it.operationId)?.supplierId == d.supplierId }
+        if (paymentNeedsCreditConfirmation(d, if (read) dao.position(b, d.supplierId) else null, pending) && !creditConfirmed) throw FinanceFault("CREDIT_CONFIRMATION_REQUIRED")
+        val result = queue(b, d.operationId, d.sourceId, d.supplierId, d.kind, financeAmount(d.amount), d.reason, d.advanceKind, d.advanceSource)
+        dao.saveDraft(d.copy(stage = "SAVED", creditConfirmed = creditConfirmed)); result
+    }
+    suspend fun closeDraft(b: String, id: String) = database.withTransaction { access.require(b); dao.removeDraft(b, id) }
+    fun retry() = enqueue()
     suspend fun verify(business: String, transport: FinanceTransport) {
         try {
             val c = transport.capabilities(business)

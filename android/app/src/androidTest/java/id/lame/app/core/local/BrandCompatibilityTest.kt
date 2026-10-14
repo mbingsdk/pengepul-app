@@ -16,14 +16,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BrandCompatibilityTest {
     @Test fun legacyWorkerClassNamesRemainInstantiable() {
+        val app = ApplicationProvider.getApplicationContext<Context>() as androidx.work.Configuration.Provider
+        assertTrue(app.workManagerConfiguration.workerFactory is id.lame.app.core.sync.LameWorkerFactory)
         for ((oldName, current) in listOf(
             "id.pengepul.app.core.sync.FoundationWorker" to FoundationWorker::class.java,
             "id.pengepul.app.weighing.sync.WeighingWorker" to WeighingWorker::class.java,
         )) {
-            val legacy = Class.forName(oldName)
-            assertTrue(current.isAssignableFrom(legacy))
-            assertNotNull(legacy.getConstructor(Context::class.java, WorkerParameters::class.java))
+            val mapped = id.lame.app.core.sync.LameWorkerFactory().workerClass(oldName)
+            assertEquals(current, mapped)
+            assertNotNull(mapped!!.getConstructor(Context::class.java, WorkerParameters::class.java))
         }
+        assertNull(id.lame.app.core.sync.LameWorkerFactory().workerClass("unknown.Worker"))
     }
 
     @Test fun installationUsesMatchingDatabaseAndRetainsKeystoreCredential() {

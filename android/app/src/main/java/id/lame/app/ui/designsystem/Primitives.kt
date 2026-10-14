@@ -182,13 +182,13 @@ fun LameEmptyState(title: String, description: String, icon: ImageVector, modifi
 }
 
 @Composable
-fun LameOfflineIndicator(offline: Boolean, modifier: Modifier = Modifier) {
+fun LameOfflineIndicator(offline: Boolean, modifier: Modifier = Modifier, message: String? = null) {
     if (offline) {
         Surface(modifier, color = LameColors.warningSoft, contentColor = LameColors.warningText) {
             Row(Modifier.fillMaxWidth().padding(LameSpacing.medium), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
                 Icon(LameIcons.offline, null, Modifier.size(LameSize.icon))
-                Text(stringResource(R.string.offline), style = LameTypography.label)
+                Text(message ?: stringResource(R.string.offline), style = LameTypography.label)
             }
         }
     }

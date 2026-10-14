@@ -1,5 +1,8 @@
 # Android supplier finance persistence and sync (Phase 1B.2 M3)
 
+The native M4 presentation is now implemented on this repository; see the M4
+section below. The M3 delivery and server authorization contracts remain unchanged.
+
 M3 implements the data layer for [M2](SUPPLIER_FINANCE_API.md), without financial
 screens, bank execution or changes to purchase/ledger rules. Server balances
 remain projections of the M1 immutable ledger. No new runtime dependency or
@@ -146,3 +149,71 @@ recovery while preserving the production HTTP client's existing retry behavior.
 No assertion, lint rule or financial constraint was weakened. All owned Compose
 projects/volumes and fixture credentials were removed; no real business cutover
 was performed. Hosted CI was deliberately not queried or awaited.
+
+## M4 native supplier finance UI
+
+`finance/ui/FinanceViewModel.kt` owns presentation state and serializes UI actions;
+`FinanceApp.kt` uses existing Lame Compose primitives, official logo and semantic
+tokens. The entry point is **Keuangan pemasok** from purchases, with separate
+finance enrollment. No purchase grant becomes a finance grant. Tokens are transient
+masked input, cleared on submission and persisted only by the existing Keystore
+enrollment path. FIELD_WORKER/expired/revoked access reveals no financial workspace.
+Write-only grants show only permitted own-device operations/receipts, never general
+positions/history. Advance application in the UI additionally requires finance.read
+to select and review a cached source. Inactive cutover disables financial actions;
+there is no activation button.
+
+The existing authenticated weighing catalog supplies supplier names, downloaded
+through FinanceRepository into its own tenant-scoped catalog cache without altering
+the weighing workspace. It is non-financial metadata. Financial reads still use M2
+finance scopes and endpoints. Lists and details explicitly label positions **Saldo
+terakhir diketahui**, show refresh time, retain negative credits and never apply
+pending operations to cached balances. History displays immutable signed effects;
+receipt positions are labeled as historical acceptance snapshots.
+
+Room migration **4→5** adds only `finance_suppliers` and `finance_drafts`. Schemas
+1–4 and all PostgreSQL migrations are preserved. One durable form per business
+holds stable source/operation IDs and EDIT/REVIEW/SAVED state. Its text amount is
+unvalidated form input, not a persisted financial amount; review parses a positive
+Long with overflow checks, and M3 still persists financial money as Long. Foreign
+keys and triggers protect tenant membership and draft identity. Confirmation
+matches the exact reviewed form, checks current cached scope/activation and commits
+the M3 intent/outbox plus SAVED state in one Room transaction. Double taps,
+concurrent confirmation and restart reuse the original IDs. Removing a form never
+removes its financial intent, receipt or outbox.
+
+Payment and kasbon forms explain that they record money already handed over, not
+bank transfers. Payment can use an explicit partial amount or copy the last known
+positive payable; there is no automatic pay-all operation. A potential credit,
+unknown position, or unresolved operation requires explicit excess-payment
+confirmation. Review and confirmation recheck the proposal; a changed review is
+rejected. Kasbon application selects an existing source and uses M3's exact
+availability/reservation checks. Conflicts and access failures remain inspectable
+while authorized; blocked/expired access hides data and directs the user to the
+operator without deleting the queue or suggesting a new operation ID.
+
+`npm run verify:finance-ui` runs Compose actions against the same disposable
+Go/PostgreSQL fixture as M3, including offline creation, lost responses, force-stop,
+receipt recovery, competing application, signed purchase adjustment and revoked
+access. Only test businesses activate cutover. `npm run test:android:device` adds
+UI/ViewModel checks, Room 4→5 preservation, durable drafts, rollback, stale review,
+write-only filtering, 360dp/large-font scrolling and existing weighing/purchase
+regressions. `npm run verify:finance-android` retains the M3 acceptance path.
+
+No Figma/React artifacts, runtime dependencies, server domain rules, PostgreSQL
+schema, payment reversal, transfer execution or other financial features changed.
+UI composition may be restyled independently of FinanceRepository and M2. Room's
+debug/release exporters now run in order when both are requested, preventing a
+first-export race reading an incomplete new schema file; no lint/tests are disabled.
+
+Local M4 verification on 2026-10-14:
+
+- Full `verify:phase0` passed: Go/web/Android, 21 JVM and 6 web tests, lint,
+  generated/source/secret checks, disposable PostgreSQL migration round trip and
+  health checks; npm audit reported 0 vulnerabilities.
+- Device regression passed 45/45, zero skipped, on API 35 at 360dp. Finance form
+  tests opened the keyboard and used 160% font scale; review was visually checked.
+- `verify:finance-ui`, `verify:finance-android`, and `verify:purchase-android`
+  passed against disposable PostgreSQL. Real cutovers remain untouched.
+- Android legacy build/JVM/lint checks and `git diff --check` passed. No dependency
+  versions changed. Hosted CI was not queried or awaited.

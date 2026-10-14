@@ -944,3 +944,16 @@ removes its resources on completion. Run `npm run test:android:device` for Room
 migrations, offline/concurrency/access tests and existing weighing/purchase UI
 regressions; retain `npm run verify:purchase-android`, `npm run verify:phase0`
 and `npm run verify:infra:race` for the existing server and project checks.
+
+## Android Supplier Finance UI (Phase 1B.2 M4)
+
+Open **Keuangan pemasok** from purchases and enroll with a separately issued
+finance credential. UI behavior, Room 4→5 and access boundaries are documented in
+[SUPPLIER_FINANCE_ANDROID.md](SUPPLIER_FINANCE_ANDROID.md#m4-native-supplier-finance-ui).
+`npm run verify:finance-ui` uses real Compose input/confirmation with a disposable
+API/database fixture and emulator. Keep `npm run verify:finance-android` for M3,
+`npm run test:android:device` for UI/Room/Timbang/Pembelian regression, and
+`npm run verify:phase0` for project checks. Use `npm run check:android --
+-PlegacyInstall=true` to verify the in-place brand compatibility variant. All
+current Java/Kotlin packages now live under `id/lame`; LameWorkerFactory retains
+old persisted WorkManager names without the old package directory.

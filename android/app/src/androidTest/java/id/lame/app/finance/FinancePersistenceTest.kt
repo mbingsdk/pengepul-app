@@ -29,8 +29,8 @@ import java.util.*
 
 internal fun financeDate(value: Long) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(value))
 internal fun openFinanceDb(context: Context, name: String) = Room.databaseBuilder(context, AppDatabase::class.java, name)
-    .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4)
-    .addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).build()
+    .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5)
+    .addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).build()
 internal fun financeHttpError(status: Int, code: String): Nothing = throw HttpException(Response.error<Unit>(status, """{"error":{"code":"$code"}}""".toResponseBody()))
 internal class FinanceFixture : FinanceTransport {
     val b = newId(); val supplier = newId(); val actor = newId(); val device = newId()
@@ -38,6 +38,7 @@ internal class FinanceFixture : FinanceTransport {
     var p = FinancePosition(1000, 500, 500)
     val opening = FinanceEffect(b, "OPENING", supplier, supplier, supplier, payableDelta = 1000, advanceDelta = 500, actorId = actor, reason = "test opening", postedAt = financeNow())
     val effects = mutableListOf(opening)
+    override suspend fun suppliers(business: String) = listOf(FinanceSupplier(b, supplier, "Pak Amir", true))
     val receipts = mutableMapOf<String, FinanceReceipt>(); val sends = mutableListOf<String>()
     var lose = false; var revoked = false; var reject = false; var mismatch = false; var foreign = false; var interrupted = false
     override suspend fun capabilities(business: String): VerifiedFinanceAccess { if (revoked) financeHttpError(403, "FORBIDDEN"); return VerifiedFinanceAccess(cap, System.currentTimeMillis()) }

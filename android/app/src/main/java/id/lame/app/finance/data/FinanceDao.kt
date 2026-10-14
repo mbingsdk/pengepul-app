@@ -3,6 +3,12 @@ package id.lame.app.finance.data
 import androidx.room.*
 
 @Dao interface FinanceDao {
+    @Query("SELECT * FROM finance_suppliers WHERE businessId=:b ORDER BY name,id") suspend fun suppliers(b: String): List<FinanceSupplier>
+    @Upsert suspend fun saveSupplier(row: FinanceSupplier)
+    @Query("SELECT * FROM finance_drafts WHERE businessId=:b") suspend fun draft(b: String): FinanceDraft?
+    @Upsert suspend fun saveDraft(row: FinanceDraft)
+    @Query("DELETE FROM finance_drafts WHERE businessId=:b AND operationId=:id") suspend fun removeDraft(b: String, id: String)
+    @Query("SELECT * FROM finance_positions WHERE businessId=:b") suspend fun positions(b: String): List<FinancePositionCache>
     @Query("SELECT * FROM finance_access WHERE businessId=:b") suspend fun access(b: String): FinanceAccess?
     @Query("SELECT * FROM finance_access") suspend fun contexts(): List<FinanceAccess>
     @Upsert suspend fun saveAccess(row: FinanceAccess)

@@ -5,16 +5,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Text
 import id.lame.app.core.AppContainer
 import id.lame.app.purchase.ui.PurchaseApp
+import id.lame.app.finance.ui.FinanceApp
 import id.lame.app.weighing.ui.FieldApp
 
 @Composable
 fun LameApp(container: AppContainer) {
     var mode by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        if (mode == null) mode = if (container.database.purchaseDao().contexts().isEmpty()) "field" else "purchase"
+        if (mode == null) mode = when {
+            container.financeRepository.businesses().isNotEmpty() -> "finance"
+            container.database.purchaseDao().contexts().isNotEmpty() -> "purchase"
+            else -> "field"
+        }
     }
     when (mode) {
-        "purchase" -> PurchaseApp(container) { mode = "field" }
+        "finance" -> FinanceApp(container) { mode = "purchase" }
+        "purchase" -> PurchaseApp(container, onFinance = { mode = "finance" }) { mode = "field" }
         "field" -> FieldApp(container) { mode = "purchase" }
         else -> Text("Menyiapkan data di HP…")
     }

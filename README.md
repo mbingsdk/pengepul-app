@@ -77,6 +77,9 @@ grants. Real cutover activation, financial Android UI and inventory remain defer
 [Phase 1B.2 M3](./docs/SUPPLIER_FINANCE_ANDROID.md) adds separate finance enrollment,
 Room persistence, durable outbox/receipt recovery and a disposable Android/API
 acceptance harness without financial UI.
+[Phase 1B.2 M4](./docs/SUPPLIER_FINANCE_ANDROID.md#m4-native-supplier-finance-ui)
+adds native supplier finance screens, durable review/confirmation forms, explicit
+payment/kasbon actions and receipt/status history with separate finance access.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

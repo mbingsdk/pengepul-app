@@ -56,6 +56,9 @@ android {
 }
 kotlin { jvmToolchain(17) }
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
+// Both variants export the same Room file. Serialize exporters to avoid reading
+// a partially written schema when a new database version is first generated.
+tasks.matching { it.name == "kspReleaseKotlin" }.configureEach { mustRunAfter("kspDebugKotlin") }
 
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.12.01"))

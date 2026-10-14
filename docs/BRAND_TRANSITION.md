@@ -25,9 +25,13 @@ different developer's debug key is not interchangeable. If Android rejects the
 signature or version, stop; never work around it by uninstalling. All UI and
 current source packages use Lame, while this build retains `id.pengepul.app` and
 `pengepul.db` to preserve the UID, Room data, DataStore and Keystore credential.
-Two small legacy worker classes delegate persisted WorkManager jobs to the current
-workers. Exported historical Room schemas are retained alongside the new package's
-identical schemas. Database version and migration 1 to 2 are unchanged.
+`LameWorkerFactory` translates the two historical persisted WorkManager class
+names to current Lame workers. WorkManager uses this factory through the
+application's configuration provider; its default startup initializer is removed.
+There is no `id/pengepul` source directory. The literal old names in that mapping,
+the legacy install ID/database name, credential compatibility and historical
+schemas are intentional migration identifiers, not active branding. Existing
+Room versions migrate additively through the current version; no data is reset.
 
 Verify the same business/device, sessions, entry/correction counts and pending
 queue before/after upgrade; test reopen offline, then synchronize and verify

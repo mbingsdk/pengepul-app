@@ -24,7 +24,7 @@ import kotlinx.serialization.json.*
 import java.util.UUID
 
 @Composable
-fun PurchaseApp(container: AppContainer, onField: () -> Unit) {
+fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onField: () -> Unit) {
     val model: PurchaseViewModel = viewModel(factory = viewModelFactory { initializer { PurchaseViewModel(container) } })
     val state by model.state.collectAsStateWithLifecycle()
     var route by rememberSaveable { mutableStateOf("home") }
@@ -48,6 +48,7 @@ fun PurchaseApp(container: AppContainer, onField: () -> Unit) {
                 state.error?.let { Text(it, color = LameColors.danger, modifier = Modifier.testTag("purchase-error")); LameSecondaryButton("Tutup pesan", model::dismiss) }
                 state.message?.let { Text(it, color = LameColors.info); LameSecondaryButton("Tutup pemberitahuan", model::dismiss) }
                 if (!state.ready) { Text("Menyiapkan data di HP…"); return@PurchasePage }
+                if (route == "home") LameSecondaryButton("Keuangan pemasok", onFinance, Modifier.fillMaxWidth(), !state.busy)
                 if (state.business == null || state.accessRequired || reconnect) {
                     OwnerEnrollment(state.busy, state.accessRequired, { token -> model.enroll(token); reconnect = false }, onField)
                     return@PurchasePage

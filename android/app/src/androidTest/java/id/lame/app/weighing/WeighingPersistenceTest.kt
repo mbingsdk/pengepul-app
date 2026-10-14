@@ -23,7 +23,7 @@ import java.io.IOException
 class WeighingPersistenceTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private fun open(name: String) = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4).addCallback(FINANCE_CALLBACK).addCallback(WEIGHING_CALLBACK).build()
+        .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(WEIGHING_CALLBACK).build()
     private suspend fun fixture(db: AppDatabase): Pair<WeighingRepository, String> {
         val repo = WeighingRepository(db)
         repo.enroll(Workspace(newId(), newId(), newId()))
