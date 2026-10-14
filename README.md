@@ -80,6 +80,8 @@ acceptance harness without financial UI.
 [Phase 1B.2 M4](./docs/SUPPLIER_FINANCE_ANDROID.md#m4-native-supplier-finance-ui)
 adds native supplier finance screens, durable review/confirmation forms, explicit
 payment/kasbon actions and receipt/status history with separate finance access.
+[Phase 1B.2 M5 acceptance](./docs/SUPPLIER_FINANCE_ACCEPTANCE.md) consolidates
+the existing finance assertions, execution evidence, reconciliation and pilot limits.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.
