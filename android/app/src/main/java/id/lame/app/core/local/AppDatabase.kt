@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import id.lame.app.weighing.data.*
 import id.lame.app.purchase.data.*
 import id.lame.app.finance.data.*
+import id.lame.app.inventory.data.*
 
 // Device-local metadata, independent of the provisioned business scope.
 @Entity(tableName = "installation")
@@ -35,10 +36,11 @@ interface InstallationDao {
     AdjustmentRow::class, PurchaseOutbox::class, ReceiptRow::class, ConflictRow::class,
     FinanceAccess::class, FinancePositionCache::class, FinanceHistoryRow::class, FinanceAdvanceCache::class,
     FinanceIntent::class, FinanceOutbox::class, FinanceReceiptRow::class, FinanceIssue::class,
-    FinanceSupplier::class, FinanceDraft::class], version = 5, exportSchema = true)
+    FinanceSupplier::class, FinanceDraft::class, InventoryAccess::class, InventorySnapshot::class, InventoryStockRow::class, InventoryHistoryRow::class, InventoryCatalog::class, InventoryIntent::class, InventoryOutbox::class, InventoryReceiptRow::class, InventoryIssue::class, InventoryDraft::class], version = 6, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun installationDao(): InstallationDao
     abstract fun weighingDao(): WeighingDao
     abstract fun purchaseDao(): PurchaseDao
+    abstract fun inventoryDao(): InventoryDao
     abstract fun financeDao(): FinanceDao
 }

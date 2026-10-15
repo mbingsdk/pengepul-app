@@ -970,3 +970,15 @@ Backend tests and PostgreSQL migration checks use the existing `check:backend` a
 `verify:infra` commands (`verify:infra:race` when checking concurrent authorization/
 posting). Fixture activation belongs only in disposable test databases. Inventory
 M2 does not require Android/emulator verification or any real-business cutover.
+
+## Android Inventory (Phase 3 M4)
+
+Open **Stok** from Pembelian and enroll a separately provisioned inventory grant.
+See [INVENTORY_ANDROID.md](INVENTORY_ANDROID.md) for Room 5→6, drafts, scopes and
+recovery limits. Follow Android environment setup above; set `ANDROID_HOME` to the
+installed SDK and `ANDROID_SERIAL` to a disposable emulator.
+`npm run verify:inventory-android` builds/checks Android and runs the real
+Go/PostgreSQL sorting/shrinkage fixture, including offline intent, force-stop and
+receipt recovery. Its fresh Compose database is removed afterward. Use
+`npm run test:android:device` for Room/UI and Timbang/Pembelian/Finance regression.
+No development/pilot cutover is needed or permitted by this verification flow.

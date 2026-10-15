@@ -88,6 +88,8 @@ and an independently disabled opening cutover, without stock UI or transaction A
 through separate `inventory.read` grants, without changing inventory posting rules.
 [Phase 3 M3](./docs/INVENTORY_OPERATIONS.md) adds explicitly granted sorting and
 shrinkage operations with exact mass balance, immutable receipts and replay protection.
+[Phase 3 M4](./docs/INVENTORY_ANDROID.md) adds native Android stock, sorting and
+shrinkage screens with Room drafts/outbox, separate grants and receipt recovery.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

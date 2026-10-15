@@ -1,5 +1,9 @@
 # Security Baseline
 
+Phase 3 M4 [Android inventory](INVENTORY_ANDROID.md) stores its bearer in a separate
+Keystore alias and fails closed on role/scope/expiry/revocation. Write-only grants
+cannot expose cached stock/history; offline intent is never server authorization.
+
 Phase 3 M2 adds the [Inventory Read API](INVENTORY_API.md) with its own explicit
 `inventory.read` grant for a fresh OWNER/ADMIN device. Purchase, Finance and
 FIELD_WORKER bearers gain no inventory permission. Provisioning uses the existing

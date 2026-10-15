@@ -15,6 +15,9 @@ import id.lame.app.purchase.PurchaseFault
 import id.lame.app.finance.*
 import id.lame.app.finance.data.*
 import id.lame.app.finance.sync.*
+import id.lame.app.inventory.*
+import id.lame.app.inventory.data.*
+import id.lame.app.inventory.sync.*
 import androidx.room.withTransaction
 import java.security.GeneralSecurityException
 
@@ -25,7 +28,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, BuildConfig.LOCAL_DATABASE_NAME)
-            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).build()
+            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).build()
     }
     val preferences by lazy { appContext.preferences }
     val healthApi by lazy { NetworkModule.healthApi(BuildConfig.API_BASE_URL) }
@@ -43,6 +46,25 @@ class AppContainer(context: Context) {
         try { purchaseCredentials.authorization(business) } catch (_: GeneralSecurityException) { throw PurchaseFault("ACCESS_REQUIRED") }
     } }
     val purchaseSync by lazy { PurchaseSync(database, purchaseTransport) }
+    val inventoryWork by lazy { InventoryWork(appContext) }
+    val inventoryRepository by lazy { InventoryRepository(database) { inventoryWork.enqueue() } }
+    val inventoryCredentials by lazy { InventoryCredentials(appContext) }
+    val inventoryApi by lazy { inventoryApi(BuildConfig.API_BASE_URL) }
+    val inventoryTransport by lazy { HttpInventoryTransport(inventoryApi) { business ->
+        try { inventoryCredentials.authorization(business) } catch (_: GeneralSecurityException) { throw InventoryFault("ACCESS_REQUIRED") }
+    } }
+    val inventorySync by lazy { InventorySync(database, inventoryTransport) }
+    // Verify the independent inventory grant before storing its encrypted bearer.
+    suspend fun enrollInventory(token: String): String {
+        val verified = HttpInventoryTransport(inventoryApi) { "Bearer $token" }.capabilities("")
+        val business = verified.capabilities.access.businessId
+        database.withTransaction {
+            inventoryRepository.access.cache(verified)
+            inventoryCredentials.save(business, token)
+        }
+        inventoryWork.enqueue()
+        return business
+    }
     val financeWork by lazy { FinanceWork(appContext) }
     val financeRepository by lazy { FinanceRepository(database) { financeWork.enqueue() } }
     val financeCredentials by lazy { FinanceCredentials(appContext) }

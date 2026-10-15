@@ -12,5 +12,6 @@ class LameApplication : Application(), androidx.work.Configuration.Provider {
         container.weighingWork.recover()
         container.purchaseWork.recover()
         container.financeWork.recover()
+        container.inventoryWork.recover()
     }
 }
