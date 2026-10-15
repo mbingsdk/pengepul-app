@@ -90,6 +90,8 @@ through separate `inventory.read` grants, without changing inventory posting rul
 shrinkage operations with exact mass balance, immutable receipts and replay protection.
 [Phase 3 M4](./docs/INVENTORY_ANDROID.md) adds native Android stock, sorting and
 shrinkage screens with Room drafts/outbox, separate grants and receipt recovery.
+[Phase 3 M5 acceptance](./docs/INVENTORY_ACCEPTANCE.md) consolidates reused Inventory
+M1–M4 evidence, stock reconciliation and remaining pilot limits.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.
