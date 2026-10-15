@@ -19,7 +19,7 @@ import (
 
 var ctx = context.Background()
 
-func salesDB(t *testing.T) *pgxpool.Pool {
+func salesDB(t *testing.T, through ...string) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -55,6 +55,9 @@ func salesDB(t *testing.T) *pgxpool.Pool {
 		t.Fatal(e)
 	}
 	for _, p := range paths {
+		if len(through) > 0 && filepath.Base(p)[:6] > through[0] {
+			continue
+		}
 		b, e := os.ReadFile(p)
 		if e != nil {
 			t.Fatal(e)
@@ -329,7 +332,7 @@ func TestSalesConcurrentRevisionAndReplay(t *testing.T) {
 	}
 }
 func TestSalesMigrationRollbackAndReapply(t *testing.T) {
-	p := salesDB(t)
+	p := salesDB(t, "000012")
 	down, e := os.ReadFile("../../migrations/000012_sales_foundation.down.sql")
 	if e != nil {
 		t.Fatal(e)

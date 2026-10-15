@@ -15,6 +15,7 @@ const (
 	SortIn             Kind = "SORT_IN"
 	SortOut            Kind = "SORT_OUT"
 	Shrinkage          Kind = "SHRINKAGE"
+	SaleOut            Kind = "SALE_OUT"
 )
 
 var (
@@ -50,7 +51,7 @@ func Balance(movements []Movement) (map[Dimension]int64, error) {
 			if m.Grams < 0 {
 				return nil, ErrQuantity
 			}
-		case SortOut, Shrinkage:
+		case SortOut, Shrinkage, SaleOut:
 			if m.Grams > 0 {
 				return nil, ErrQuantity
 			}

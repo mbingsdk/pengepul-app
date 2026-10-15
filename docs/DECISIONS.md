@@ -259,7 +259,7 @@ Contract: [INVENTORY_OPERATIONS.md](INVENTORY_OPERATIONS.md).
 
 ## D-025 — Sales commercial preparation without business effects
 
-**Status:** Implemented for Phase 4 M1; finalization and customer-ledger posting remain disabled.
+**Status:** Implemented for Phase 4 M1; the finalization boundary is extended by D-026.
 
 Customer UUIDs and append-only master revisions are separate from supplier identity.
 Sale draft revisions bind one customer and explicit commodity/grade/price segments.
@@ -276,3 +276,24 @@ idempotent receipt; either posting failure rolls everything back. Neither suppli
 finance nor inventory activation implicitly activates customer receivables. No
 partial posting, automatic cutover, new public API or inherited device permission.
 Contract and executable boundaries: [SALES_FOUNDATION.md](SALES_FOUNDATION.md).
+
+## D-026 — Atomic internal sale and separate customer receivable
+
+**Status:** Implemented for Phase 4 M2; no public Sales API or real activation tool.
+
+One final sale requires the latest valid review by the current OWNER/ADMIN actor.
+The sale ID is the stable posting source; the operation ID is a separate retry
+identity. Immutable commercial snapshot, grouped SALE_OUT, customer-receivable
+effect/entry and receipt commit together under the business lock. Either effect
+failure rolls everything back. Zero sales keep effects/receipts without zero entries.
+Final sales cannot be edited or re-finalized, including via a new operation ID.
+
+Customer ledger activation is independent and default-disabled. Explicit OPENING
+requires every existing customer/revision, reconciled nonnegative integer amount
+(including explicit zero), reason, digest and OWNER approval. Historical credit,
+late historical import and backfill remain blocked pending policy. Both inventory
+and customer cutovers must precede finalization in committed transactions. Only
+disposable fixture helpers activate customer cutover; no endpoint/executable exists.
+Future partial payments require separately authorized append-only effects. Existing
+supplier finance and inventory device permissions grant no Sales access.
+Contract: [SALES_POSTING.md](SALES_POSTING.md).

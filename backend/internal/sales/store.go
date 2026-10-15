@@ -256,13 +256,20 @@ func (s Store) Review(ctx context.Context, b, actor, sale, id string, revision i
 }
 
 // State is derived; old REVIEW snapshots remain immutable but cannot authorize a
-// changed draft/customer. M1 has deliberately no FINALIZED state or write path.
+// changed draft/customer. Final state takes precedence over later customer edits.
 func (s Store) State(ctx context.Context, b, actor, id string) (string, error) {
 	tx, e := s.begin(ctx, b, actor)
 	if e != nil {
 		return "", e
 	}
 	defer tx.Rollback(ctx)
+	var finalized bool
+	if e = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM sales_finals WHERE business_id=$1 AND sale_id=$2)", b, id).Scan(&finalized); e != nil {
+		return "", e
+	}
+	if finalized {
+		return "FINALIZED", tx.Commit(ctx)
+	}
 	d, e := draft(ctx, tx, b, id)
 	if e != nil {
 		return "", e

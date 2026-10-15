@@ -1,4 +1,4 @@
-// Package sales prepares commercial drafts/reviews only. It cannot finalize sales.
+// Package sales owns commercial snapshots and internal atomic sales finalization.
 package sales
 
 import (
@@ -21,6 +21,7 @@ var (
 	ErrStale                   = errors.New("STALE_SALE_REVIEW")
 	ErrReused                  = errors.New("OPERATION_REUSED")
 	ErrFinalizationUnavailable = errors.New("SALES_FINALIZATION_UNAVAILABLE")
+	ErrReceivableInactive      = errors.New("CUSTOMER_RECEIVABLE_INACTIVE")
 )
 
 const RoundingPolicy = purchase.RoundingPolicy
@@ -166,9 +167,8 @@ func (r Review) Current(d Draft, c Customer) bool {
 	return e == nil && next.digest == r.digest
 }
 
-// FinalizationIntent is the future transaction's binding, not a posting adapter.
-// Implementing it requires atomic SALE_OUT + a separate customer receivable ledger
-// + immutable final commercial version + unique receipt. Neither effect may commit alone.
+// FinalizationIntent is the incomplete legacy M1 binding. It remains fail-closed;
+// posting requires the full FinalizeRequest through Store.Finalize.
 type FinalizationIntent struct{ BusinessID, SaleID, ReviewID, ReviewHash, OperationID string }
 
 func (FinalizationIntent) ValidateForPosting() error { return ErrFinalizationUnavailable }

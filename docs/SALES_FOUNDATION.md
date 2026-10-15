@@ -1,5 +1,9 @@
 # Phase 4 M1 — customer and sales commercial foundation
 
+This document records the M1 boundary. [M2 sales posting](SALES_POSTING.md) now
+implements the previously closed internal finalization boundary with atomic stock,
+customer-receivable and receipt effects. M1 commercial arithmetic remains unchanged.
+
 `internal/sales` and additive migration **000012** implement internal customer
 master revisions, sale drafts and immutable reviewed snapshots. There is no public
 sales/customer HTTP route, Android feature, credential provisioning, final sale,
