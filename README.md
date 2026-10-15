@@ -92,6 +92,8 @@ shrinkage operations with exact mass balance, immutable receipts and replay prot
 shrinkage screens with Room drafts/outbox, separate grants and receipt recovery.
 [Phase 3 M5 acceptance](./docs/INVENTORY_ACCEPTANCE.md) consolidates reused Inventory
 M1–M4 evidence, stock reconciliation and remaining pilot limits.
+[Phase 4 M1](./docs/SALES_FOUNDATION.md) adds separate customer master data and
+audited sales draft/review foundations; finalization and business effects stay disabled.
 
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.

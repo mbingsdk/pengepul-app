@@ -256,3 +256,23 @@ audit and receipt atomic and replay-safe. Insufficient stock/overflow aborts all
 effects. No financial ledger effects, automatic cutover or historical backfill.
 Compensating corrections require a later reviewed policy; history cannot be edited.
 Contract: [INVENTORY_OPERATIONS.md](INVENTORY_OPERATIONS.md).
+
+## D-025 — Sales commercial preparation without business effects
+
+**Status:** Implemented for Phase 4 M1; finalization and customer-ledger posting remain disabled.
+
+Customer UUIDs and append-only master revisions are separate from supplier identity.
+Sale draft revisions bind one customer and explicit commodity/grade/price segments.
+Reuse integer Rupiah/kg, integer grams and half-up once per segment (D-013/D-014);
+zero price requires explicit segment confirmation/reason. Unpriced/empty drafts
+cannot be reviewed; subtotal equals grand total with no assumed discount/tax/shipping.
+Immutable review snapshots bind current customer details, revision, all segment
+identities, quantities, dimensions, prices and zero-price evidence. Subsequent draft
+or customer revisions invalidate review without erasing history.
+
+M1 accepts no final sale. Future finalization must atomically commit immutable
+commercial version, SALE_OUT, a separate customer-receivable ledger effect and
+idempotent receipt; either posting failure rolls everything back. Neither supplier
+finance nor inventory activation implicitly activates customer receivables. No
+partial posting, automatic cutover, new public API or inherited device permission.
+Contract and executable boundaries: [SALES_FOUNDATION.md](SALES_FOUNDATION.md).

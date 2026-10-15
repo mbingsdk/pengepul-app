@@ -235,6 +235,11 @@ Mass balance should be validated.
 
 ## Sale
 
+Phase 4 M1 implements the [customer/sales commercial foundation](SALES_FOUNDATION.md):
+separate customer identities, append-only master/draft revisions and immutable
+review snapshots. It has no accepted final sale, stock/receivable effect or public
+transaction API. The broader lifecycle below remains the future target.
+
 Sale mirrors purchase principles:
 - customer;
 - grouped sale lines;

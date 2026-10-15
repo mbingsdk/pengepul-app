@@ -328,6 +328,73 @@ type PurchaseVersionLine struct {
 	SubtotalRupiah       int64       `json:"subtotal_rupiah"`
 }
 
+type Sale struct {
+	BusinessID pgtype.UUID `json:"business_id"`
+	ID         pgtype.UUID `json:"id"`
+}
+
+type SalesCustomer struct {
+	BusinessID pgtype.UUID `json:"business_id"`
+	ID         pgtype.UUID `json:"id"`
+}
+
+type SalesCustomerVersion struct {
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	CustomerID  pgtype.UUID        `json:"customer_id"`
+	Revision    int64              `json:"revision"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	Name        string             `json:"name"`
+	Phone       pgtype.Text        `json:"phone"`
+	Address     string             `json:"address"`
+	Notes       string             `json:"notes"`
+	Active      bool               `json:"active"`
+	ActorID     pgtype.UUID        `json:"actor_id"`
+	Reason      string             `json:"reason"`
+	RequestHash string             `json:"request_hash"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type SalesDraft struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	SaleID            pgtype.UUID        `json:"sale_id"`
+	Revision          int64              `json:"revision"`
+	CustomerID        pgtype.UUID        `json:"customer_id"`
+	OperationID       pgtype.UUID        `json:"operation_id"`
+	ActorID           pgtype.UUID        `json:"actor_id"`
+	Reason            string             `json:"reason"`
+	RequestHash       string             `json:"request_hash"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+}
+
+type SalesDraftSegment struct {
+	BusinessID    pgtype.UUID `json:"business_id"`
+	SaleID        pgtype.UUID `json:"sale_id"`
+	DraftRevision int64       `json:"draft_revision"`
+	ID            pgtype.UUID `json:"id"`
+	CommodityID   pgtype.UUID `json:"commodity_id"`
+	GradeID       pgtype.UUID `json:"grade_id"`
+	Grams         int64       `json:"grams"`
+	RupiahPerKg   pgtype.Int8 `json:"rupiah_per_kg"`
+	ZeroConfirmed bool        `json:"zero_confirmed"`
+	ZeroReason    string      `json:"zero_reason"`
+}
+
+type SalesReview struct {
+	BusinessID       pgtype.UUID        `json:"business_id"`
+	ID               pgtype.UUID        `json:"id"`
+	SaleID           pgtype.UUID        `json:"sale_id"`
+	DraftRevision    int64              `json:"draft_revision"`
+	CustomerID       pgtype.UUID        `json:"customer_id"`
+	CustomerRevision int64              `json:"customer_revision"`
+	ActorID          pgtype.UUID        `json:"actor_id"`
+	Canonical        string             `json:"canonical"`
+	ReviewHash       string             `json:"review_hash"`
+	SubtotalRupiah   int64              `json:"subtotal_rupiah"`
+	GrandTotalRupiah int64              `json:"grand_total_rupiah"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+}
+
 type SupplierFinanceDeviceGrant struct {
 	BusinessID        pgtype.UUID        `json:"business_id"`
 	DeviceID          pgtype.UUID        `json:"device_id"`
