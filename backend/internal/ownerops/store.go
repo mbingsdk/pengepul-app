@@ -16,11 +16,14 @@ import (
 
 // TrustedActorID must come from a trusted server caller, never a device role/ID
 // claim. Each bearer must independently belong to that same actor and tenant.
-// No overview grant exists. M2 still needs its own transport authentication.
+// No overview grant exists. The HTTP adapter resolves identity before Read.
 type Request struct {
 	BusinessID, TrustedActorID                              string
 	PurchaseToken, FinanceToken, InventoryToken, SalesToken string
 	Filter                                                  Filter
+	// Optional for trusted internal M1 callers; mandatory for the HTTP adapter.
+	// Recheck the primary grant even when it is write-only and exposes no section.
+	PrimaryToken, PrimaryModule string
 }
 type Store struct{ Pool *pgxpool.Pool }
 
@@ -69,6 +72,19 @@ func (s Store) Read(ctx context.Context, r Request) (Overview, error) {
 			deadlines = append(deadlines, expiry)
 		}
 		return ok, err
+	}
+	if r.PrimaryToken != "" || r.PrimaryModule != "" {
+		table, ok := grantTables[r.PrimaryModule]
+		if !ok || r.PrimaryToken == "" {
+			return failed, ErrForbidden
+		}
+		valid, err := allow(table, r.PrimaryToken, "")
+		if err != nil {
+			return failed, err
+		}
+		if !valid {
+			return failed, ErrForbidden
+		}
 	}
 	p, e := allow("purchase_device_grants", r.PurchaseToken, "")
 	if e != nil {

@@ -4,6 +4,11 @@ Implemented in [`internal/ownerops`](../backend/internal/ownerops/store.go).
 Internal Go projection only: no HTTP registration, Android/UI, summary table,
 migration, new grant, transaction command or activation path.
 
+[M2](OWNER_OPERATIONS_API.md) now wraps this projection with an authenticated
+read-only HTTP endpoint and snake_case serialization. `Request.PrimaryToken` and
+`PrimaryModule` are mandatory in that adapter and revalidated in the locked read,
+even for a write-only primary. Trusted internal M1 callers remain supported.
+
 ## Contract and source ownership
 
 `Store.Read(ctx, Request)` accepts a tenant, **trusted server actor identity**,

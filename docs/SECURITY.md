@@ -1,5 +1,12 @@
 # Security Baseline
 
+Phase 5 M2 [Owner Operations API](OWNER_OPERATIONS_API.md) derives tenant/actor from
+one valid existing module credential, then revalidates that primary under the M1
+snapshot locks and final expiry check. Additional explicit source headers must
+match the same actor/tenant and independently authorize each read. Write-only scopes
+do not expose data; missing authority hides data, attention and cutover state.
+No super-grant, client actor claims, credential logging or automatic activation.
+
 Phase 4 M3 [Sales API](SALES_API.md) uses a separate fresh OWNER/ADMIN grant with
 independent commercial/customer/receivable/payment scopes. Existing module grants
 confer no Sales access. Every request and receipt replay reauthorizes under locks;

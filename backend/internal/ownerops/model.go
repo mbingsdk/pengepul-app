@@ -1,5 +1,5 @@
-// Package ownerops projects accepted server records. It exposes no HTTP routes,
-// mutation, cutover, persisted summary or device-local sync state.
+// Package ownerops projects accepted server records and exposes a read-only HTTP
+// adapter. It has no mutation, cutover, persisted summary or device-local sync state.
 package ownerops
 
 import (
@@ -28,62 +28,72 @@ var (
 // Data is nil unless AVAILABLE. UNKNOWN is the safe zero value via unknown().
 // LAST_KNOWN is reserved for a future authorized cache adapter, never emitted by Read.
 type Section[T any] struct {
-	Status     Status
-	ObservedAt *time.Time
-	Data       *T
+	Status     Status     `json:"status"`
+	ObservedAt *time.Time `json:"observed_at"`
+	Data       *T         `json:"data"`
 }
 
 type Reference struct {
-	BusinessID, Kind, ID             string
-	SourceID, VersionID, OperationID string
+	BusinessID  string `json:"business_id"`
+	Kind        string `json:"kind"`
+	ID          string `json:"id"`
+	SourceID    string `json:"source_id,omitempty"`
+	VersionID   string `json:"version_id,omitempty"`
+	OperationID string `json:"operation_id,omitempty"`
 }
 
 type Activity struct {
 	Reference
-	State                                 string
-	Revision                              int64
-	SourceRevision, CurrentSourceRevision int64
-	SourceChanged, ReviewStale            bool
-	RecordedAt                            time.Time
+	State                 string    `json:"state"`
+	Revision              int64     `json:"revision"`
+	SourceRevision        int64     `json:"source_revision"`
+	CurrentSourceRevision int64     `json:"current_source_revision"`
+	SourceChanged         bool      `json:"source_changed"`
+	ReviewStale           bool      `json:"review_stale"`
+	RecordedAt            time.Time `json:"recorded_at"`
 	// Final commercial value, not a current payable/receivable or cash position.
-	FinalRupiah *int64
+	FinalRupiah *int64 `json:"final_rupiah,omitempty"`
 	// Purchase's latest accepted price version, distinct from its source snapshot.
-	AcceptedVersionID string
+	AcceptedVersionID string `json:"accepted_version_id,omitempty"`
 }
 
 type SupplierPosition struct {
 	Reference
-	PayableRupiah, AdvanceRupiah, NetRupiah int64
+	PayableRupiah int64 `json:"payable_rupiah"`
+	AdvanceRupiah int64 `json:"advance_rupiah"`
+	NetRupiah     int64 `json:"net_rupiah"`
 }
 type Stock struct {
 	Reference
-	GradeID string
-	Grams   int64
+	GradeID string `json:"grade_id"`
+	Grams   int64  `json:"grams"`
 }
 type Receivable struct {
 	Reference
-	Rupiah int64
+	Rupiah int64 `json:"rupiah"`
 }
 
 type Attention struct {
 	Reference
-	Code       string
-	Priority   int
-	RecordedAt time.Time
+	Code       string    `json:"code"`
+	Priority   int       `json:"priority"`
+	RecordedAt time.Time `json:"recorded_at"`
 }
 type Filter struct{ Source, Code string }
 
 type Overview struct {
-	BusinessID string
+	BusinessID string `json:"business_id"`
 	// One MVCC snapshot across all AVAILABLE sections, not a promise of freshness
 	// after return. ObservedAt is the first statement's database clock.
-	ObservedAt                 time.Time
-	Snapshot                   string
-	Weighing, Purchases, Sales Section[[]Activity]
-	SupplierFinance            Section[[]SupplierPosition]
-	Inventory                  Section[[]Stock]
-	CustomerReceivables        Section[[]Receivable]
-	NeedsAttention             []Attention
+	ObservedAt          time.Time                   `json:"observed_at"`
+	Snapshot            string                      `json:"snapshot_id"`
+	Weighing            Section[[]Activity]         `json:"weighing"`
+	Purchases           Section[[]Activity]         `json:"purchases"`
+	Sales               Section[[]Activity]         `json:"sales"`
+	SupplierFinance     Section[[]SupplierPosition] `json:"supplier_finance"`
+	Inventory           Section[[]Stock]            `json:"inventory"`
+	CustomerReceivables Section[[]Receivable]       `json:"customer_receivables"`
+	NeedsAttention      []Attention                 `json:"needs_attention"`
 }
 
 func unknown(b string) Overview {
