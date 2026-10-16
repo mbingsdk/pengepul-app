@@ -1,5 +1,11 @@
 # Security Baseline
 
+Phase 4 M3 [Sales API](SALES_API.md) uses a separate fresh OWNER/ADMIN grant with
+independent commercial/customer/receivable/payment scopes. Existing module grants
+confer no Sales access. Every request and receipt replay reauthorizes under locks;
+expiry is checked before commit. Write-only receipts expose no receivable balance.
+Customer payments cannot exceed locked positive outstanding. No activation endpoint.
+
 Phase 3 M4 [Android inventory](INVENTORY_ANDROID.md) stores its bearer in a separate
 Keystore alias and fails closed on role/scope/expiry/revocation. Write-only grants
 cannot expose cached stock/history; offline intent is never server authorization.

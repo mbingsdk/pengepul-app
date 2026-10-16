@@ -238,8 +238,9 @@ Mass balance should be validated.
 Phase 4 M1 implements the [customer/sales commercial foundation](SALES_FOUNDATION.md):
 separate customer identities, append-only master/draft revisions and immutable
 review snapshots. [Phase 4 M2](SALES_POSTING.md) adds internal atomic final sales,
-SALE_OUT and a separate customer-receivable ledger. Public transaction APIs,
-payments and correction/return policies remain future work.
+SALE_OUT and a separate customer-receivable ledger. [Phase 4 M3](SALES_API.md)
+adds separately granted HTTP commands and customer payment records, limited to
+positive outstanding receivables. Correction/return/credit policies remain future work.
 
 Sale mirrors purchase principles:
 - customer;

@@ -15,6 +15,21 @@ type Business struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type CustomerPaymentOperation struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	OperationID       pgtype.UUID        `json:"operation_id"`
+	SourceID          pgtype.UUID        `json:"source_id"`
+	CustomerID        pgtype.UUID        `json:"customer_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	ActorID           pgtype.UUID        `json:"actor_id"`
+	AmountRupiah      int64              `json:"amount_rupiah"`
+	Reason            string             `json:"reason"`
+	OccurredAt        pgtype.Timestamptz `json:"occurred_at"`
+	AcceptedAt        pgtype.Timestamptz `json:"accepted_at"`
+	SealedTransaction pgtype.Uint64      `json:"sealed_transaction"`
+	Receipt           []byte             `json:"receipt"`
+}
+
 type CustomerReceivableCutover struct {
 	BusinessID        pgtype.UUID        `json:"business_id"`
 	ID                pgtype.UUID        `json:"id"`
@@ -366,6 +381,17 @@ type Sale struct {
 	ID         pgtype.UUID `json:"id"`
 }
 
+type SalesApiOperation struct {
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	Kind        string             `json:"kind"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	DeviceID    pgtype.UUID        `json:"device_id"`
+	ActorID     pgtype.UUID        `json:"actor_id"`
+	Request     []byte             `json:"request"`
+	Result      []byte             `json:"result"`
+	AcceptedAt  pgtype.Timestamptz `json:"accepted_at"`
+}
+
 type SalesCustomer struct {
 	BusinessID pgtype.UUID `json:"business_id"`
 	ID         pgtype.UUID `json:"id"`
@@ -385,6 +411,19 @@ type SalesCustomerVersion struct {
 	Reason      string             `json:"reason"`
 	RequestHash string             `json:"request_hash"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type SalesDeviceGrant struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	UserID            pgtype.UUID        `json:"user_id"`
+	IssuedRole        string             `json:"issued_role"`
+	Capabilities      []string           `json:"capabilities"`
+	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
 }
 
 type SalesDraft struct {
@@ -450,6 +489,19 @@ type SalesReview struct {
 	SubtotalRupiah   int64              `json:"subtotal_rupiah"`
 	GrandTotalRupiah int64              `json:"grand_total_rupiah"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+}
+
+type SalesSecurityEvent struct {
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	ID                pgtype.UUID        `json:"id"`
+	DeviceID          pgtype.UUID        `json:"device_id"`
+	Action            string             `json:"action"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+	Capabilities      []string           `json:"capabilities"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	OccurredAt        pgtype.Timestamptz `json:"occurred_at"`
 }
 
 type SupplierFinanceDeviceGrant struct {

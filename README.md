@@ -97,6 +97,10 @@ audited sales draft/review foundations. [Phase 4 M2](./docs/SALES_POSTING.md) ad
 internal atomic finalization, SALE_OUT and separate customer receivables; both
 cutovers must be explicitly approved and no public Sales API is exposed.
 
+[Phase 4 M3](./docs/SALES_API.md) adds independently granted Sales/customer reads
+and commands, atomic finalization, and explicit customer payments bounded by
+outstanding receivables. No cutover or bank-transfer endpoint is provided.
+
 See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for prerequisites, local setup,
 Android builds, migrations, and all verification commands.
 

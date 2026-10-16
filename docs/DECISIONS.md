@@ -297,3 +297,22 @@ disposable fixture helpers activate customer cutover; no endpoint/executable exi
 Future partial payments require separately authorized append-only effects. Existing
 supplier finance and inventory device permissions grant no Sales access.
 Contract: [SALES_POSTING.md](SALES_POSTING.md).
+
+## D-027 — Separate Sales access and bounded customer payments
+
+**Status:** Implemented for Phase 4 M3.
+
+Fresh OWNER/ADMIN Sales credentials carry independently selected `sales.read`,
+`customer.write`, `sales.write`, `receivable.read` and `customer.payment` scopes.
+Existing module grants confer no Sales permission. Write scopes include only their
+own device receipts, without receivable balances; independent readers can reconcile
+receipts after device loss. Namespace, operation, device, actor and payload stay
+bound across retries. Expiry/revocation checks cover every operation and replay.
+
+Customer payment records money already received. Require positive integer Rupiah
+no greater than the locked positive outstanding; append one negative receivable
+effect/entry atomically with audit and receipt. Do not create credit, refund or
+offset. Payment requires only ACTIVE customer receivables; sales finalization still
+requires both cutovers and the same actor as the latest valid review. The API wraps
+the existing M2 Store transaction with authorization and receipts; no second posting
+path or activation endpoint. Contract: [SALES_API.md](SALES_API.md).

@@ -1,5 +1,9 @@
 # Phase 4 M2 — atomic internal sales posting
 
+This document records M2. [M3 Sales API](SALES_API.md) now wraps these unchanged
+posting invariants in separate device authorization and adds bounded append-only
+customer payment effects. The M2 same-reviewer finalization rule remains mandatory.
+
 Migration **000013** and `sales.Store.Finalize` extend the immutable
 [M1 commercial foundation](SALES_FOUNDATION.md). No HTTP Sales API, device grant,
 activation executable, Android feature or customer payment command is exposed.

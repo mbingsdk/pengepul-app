@@ -6,13 +6,18 @@ import (
 	"sort"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"lame.local/backend/internal/purchase"
 )
 
 // Store is internal only. Actor is a trusted caller identity, never a device claim.
 // There is no HTTP registration or reuse of purchase/finance/inventory grants.
-type Store struct{ Pool *pgxpool.Pool }
+// A pool starts a transaction; an authorized outer pgx.Tx starts a savepoint.
+// API callers retain the outer transaction for expiry checks and receipt commit.
+type Store struct {
+	Pool interface {
+		Begin(context.Context) (pgx.Tx, error)
+	}
+}
 type Change struct{ OperationID, ActorID, Reason string }
 
 func (c Change) validate() error {

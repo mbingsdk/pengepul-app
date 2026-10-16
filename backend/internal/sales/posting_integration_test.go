@@ -382,7 +382,7 @@ func TestSalesPostingSQLBoundaries(t *testing.T) {
 }
 
 func TestSalesPostingCutoverAndMigration(t *testing.T) {
-	p := salesDB(t)
+	p := salesDB(t, "000013")
 	s := Store{p}
 	d, _ := seed(t, s)
 	activateSalesInventory(t, p, 10000)
