@@ -33,6 +33,7 @@
     "verify:purchase-android": "node scripts/verify-purchase-android.mjs",
     "verify:finance-android": "node scripts/verify-purchase-android.mjs --finance",
     "verify:finance-ui": "node scripts/verify-purchase-android.mjs --finance-ui",
+    "verify:sales-android": "node scripts/verify-purchase-android.mjs --sales",
     "verify:inventory-android": "node scripts/verify-purchase-android.mjs --inventory",
     "verify:purchase-ui": "node scripts/verify-purchase-android.mjs --ui",
     "verify:purchase-reliability": "node scripts/verify-purchase-android.mjs --reliability",

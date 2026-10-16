@@ -1,0 +1,23 @@
+package id.lame.app.sales.data
+import androidx.room.*
+
+@Entity(tableName="sales_access",primaryKeys=["businessId"])
+data class SalesAccess(val businessId:String,val userId:String,val deviceId:String,val role:String,val scopes:String,val expiresAt:Long,val serverTime:Long,val fetchedAt:Long,val inventoryState:String,val receivableState:String,val blocked:Boolean=false)
+@Entity(tableName="sales_cache",primaryKeys=["businessId","kind","id"],foreignKeys=[ForeignKey(entity=SalesAccess::class,parentColumns=["businessId"],childColumns=["businessId"])])
+data class SalesCache(val businessId:String,val kind:String,val id:String,val payload:String,val fetchedAt:Long)
+@Entity(tableName="sales_snapshots",primaryKeys=["businessId","kind","id"],foreignKeys=[ForeignKey(entity=SalesAccess::class,parentColumns=["businessId"],childColumns=["businessId"])])
+data class SalesSnapshot(val businessId:String,val kind:String,val id:String,val payload:String)
+@Entity(tableName="sales_positions",primaryKeys=["businessId","customerId"],foreignKeys=[ForeignKey(entity=SalesAccess::class,parentColumns=["businessId"],childColumns=["businessId"])])
+data class SalesPosition(val businessId:String,val customerId:String,val rupiah:Long,val fetchedAt:Long,val knowledge:String="LAST_KNOWN")
+@Entity(tableName="sales_history",primaryKeys=["businessId","kind","sourceId"],foreignKeys=[ForeignKey(entity=SalesAccess::class,parentColumns=["businessId"],childColumns=["businessId"])])
+data class SalesHistoryRow(val businessId:String,val kind:String,val sourceId:String,val customerId:String,val rupiah:Long,val payload:String)
+@Entity(tableName="sales_operations",primaryKeys=["businessId","kind","operationId"],foreignKeys=[ForeignKey(entity=SalesAccess::class,parentColumns=["businessId"],childColumns=["businessId"])],indices=[Index(value=["businessId","kind","sourceId"],unique=true)])
+data class SalesIntent(val businessId:String,val kind:String,val operationId:String,val entityId:String,val sourceId:String?,val deviceId:String,val actorId:String,val payload:String,val requestHash:String,val dependencies:String)
+@Entity(tableName="sales_outbox",foreignKeys=[ForeignKey(entity=SalesIntent::class,parentColumns=["businessId","kind","operationId"],childColumns=["businessId","kind","operationId"])],indices=[Index(value=["businessId","kind","operationId"],unique=true)])
+data class SalesOutbox(@PrimaryKey(autoGenerate=true)val queueId:Long=0,val businessId:String,val kind:String,val operationId:String,val state:String="PENDING",val errorCode:String="")
+@Entity(tableName="sales_receipts",primaryKeys=["businessId","kind","operationId"],foreignKeys=[ForeignKey(entity=SalesIntent::class,parentColumns=["businessId","kind","operationId"],childColumns=["businessId","kind","operationId"])])
+data class SalesReceiptRow(val businessId:String,val kind:String,val operationId:String,val payload:String)
+@Entity(tableName="sales_issues",primaryKeys=["businessId","kind","operationId","code"],foreignKeys=[ForeignKey(entity=SalesIntent::class,parentColumns=["businessId","kind","operationId"],childColumns=["businessId","kind","operationId"])])
+data class SalesIssue(val businessId:String,val kind:String,val operationId:String,val code:String,val recordedAt:Long)
+@Entity(tableName="sales_forms",primaryKeys=["businessId"],foreignKeys=[ForeignKey(entity=SalesAccess::class,parentColumns=["businessId"],childColumns=["businessId"])])
+data class SalesForm(val businessId:String,val operationId:String,val kind:String,val payload:String,val stage:String="EDIT")

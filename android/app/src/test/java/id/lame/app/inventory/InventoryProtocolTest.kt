@@ -5,6 +5,12 @@ import kotlinx.serialization.SerializationException
 import java.util.UUID
 
 class InventoryProtocolTest {
+ @Test fun saleOutIsAnImmutableNegativeMovement(){
+  fun id()=UUID.randomUUID().toString()
+  val movement=InventoryMovement(id(),id(),-1003,id(),"SALE_OUT",actorId=id(),reason="Final sale",postedAt="2026-10-16T01:00:00Z")
+  movement.validate()
+  try{movement.copy(quantityGrams=1003).validate();fail("positive SALE_OUT")}catch(_:InventoryFault){}
+ }
  @Test fun exactKgAndOverflow(){
   assertEquals(51400,parseKg("51,4"));assertEquals(1,parseKg("0.001"));assertEquals(0,parseKg("0",true))
   assertEquals(Long.MAX_VALUE,parseKg("9223372036854775,807"));assertEquals("-0,001 kg",inventoryKg(-1))

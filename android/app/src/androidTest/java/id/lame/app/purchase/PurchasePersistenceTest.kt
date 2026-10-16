@@ -1,6 +1,7 @@
 package id.lame.app.purchase
 
 import id.lame.app.inventory.data.*
+import id.lame.app.sales.data.*
 import android.content.Context
 import id.lame.app.finance.data.*
 import androidx.room.Room
@@ -34,7 +35,7 @@ internal val purchaseCommands = listOf("create", "segment.create", "entries.assi
     "adjustment.create", "adjustment.segment.create", "adjustment.entries.assign", "adjustment.price.set", "adjustment.review", "adjustment.apply", "adjustment.cancel").map { "purchase.$it" }
 internal fun date(value: Long) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(value))
 internal fun openPurchaseDatabase(context: Context, name: String) = Room.databaseBuilder(context, AppDatabase::class.java, name)
-    .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).build()
+    .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(SALES_CALLBACK).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).build()
 internal fun capabilities(business: String, device: String = newId(), user: String = newId()) = PurchaseCapabilities(business, user, device, "OWNER",
     purchaseCommands, "purchase-pilot-v1", date(System.currentTimeMillis() + 3600000), now(), true)
 internal fun manifest(business: String, count: Int = 2): SourceManifest {

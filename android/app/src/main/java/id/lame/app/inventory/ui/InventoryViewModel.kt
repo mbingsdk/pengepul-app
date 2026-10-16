@@ -25,7 +25,7 @@ fun inventoryProblem(code:String)=when(code){
  else -> "Catatan perlu diperiksa. Pertahankan ID operasi; jangan mencatat ulang hasil yang belum pasti."
 }
 fun inventoryStatus(s:String)=when(s){"PENDING"->"Menunggu pengiriman";"UNKNOWN"->"Menunggu kepastian server";"ACKNOWLEDGED"->"Diterima server";"CONFLICT"->"Perlu pemeriksaan";"ACCESS_REQUIRED"->"Akses diperlukan";else->"Tersimpan di perangkat"}
-fun inventoryMovementLabel(kind:String)=when(kind){"OPENING"->"Stok awal";"PURCHASE_IN"->"Pembelian diterima";"PURCHASE_ADJUSTMENT"->"Penyesuaian pembelian";"SORT"->"Sortir";"SHRINKAGE"->"Susut";else->"Perubahan stok"}
+fun inventoryMovementLabel(kind:String)=when(kind){"OPENING"->"Stok awal";"PURCHASE_IN"->"Pembelian diterima";"PURCHASE_ADJUSTMENT"->"Penyesuaian pembelian";"SORT"->"Sortir";"SHRINKAGE"->"Susut";"SALE_OUT"->"Penjualan final";else->"Perubahan stok"}
 class InventoryViewModel(private val repo:InventoryRepository,private val transport:InventoryTransport,private val enrollToken:suspend(String)->String):ViewModel(){
  private val mutable=MutableStateFlow(InventoryUiState());val state=mutable.asStateFlow();private val mutex=Mutex();private val acting=AtomicBoolean(false)
  init {viewModelScope.launch {while(isActive){mutex.withLock {reload()};delay(1000)}}}

@@ -69,8 +69,8 @@ data class VerifiedInventoryAccess(val capabilities: InventoryCapabilities,val s
     val sourceId: String,val kind: String,val purchaseVersionId: String?=null,val actorId: String,val reason: String,val postedAt: String) {
     fun validate() {
         listOf(commodityId,gradeId,sourceId,actorId).forEach(::inventoryId); purchaseVersionId?.let(::inventoryId); inventoryTime(postedAt)
-        if(quantityGrams==0L || kind !in setOf("OPENING","PURCHASE_IN","PURCHASE_ADJUSTMENT","SORT","SHRINKAGE") ||
-            (kind in setOf("OPENING","PURCHASE_IN") && quantityGrams<0) || (kind=="SHRINKAGE" && quantityGrams>0)) throw InventoryFault("INVALID_HISTORY")
+        if(quantityGrams==0L || kind !in setOf("OPENING","PURCHASE_IN","PURCHASE_ADJUSTMENT","SORT","SHRINKAGE","SALE_OUT") ||
+            (kind in setOf("OPENING","PURCHASE_IN") && quantityGrams<0) || (kind in setOf("SHRINKAGE","SALE_OUT") && quantityGrams>0)) throw InventoryFault("INVALID_HISTORY")
     }
 }
 @Serializable data class InventoryHistoryPage(val businessId: String,val observedAt: String,val items: List<InventoryMovement>,val nextCursor: String)

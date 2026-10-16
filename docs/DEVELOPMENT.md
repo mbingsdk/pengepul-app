@@ -982,3 +982,16 @@ Go/PostgreSQL sorting/shrinkage fixture, including offline intent, force-stop an
 receipt recovery. Its fresh Compose database is removed afterward. Use
 `npm run test:android:device` for Room/UI and Timbang/Pembelian/Finance regression.
 No development/pilot cutover is needed or permitted by this verification flow.
+
+## Android Sales and customer receivables (Phase 4 M4)
+
+Open **Penjualan dan Piutang** from Pembelian and enroll a separate Sales grant
+provisioned through [SALES_API.md](SALES_API.md). See [SALES_ANDROID.md](SALES_ANDROID.md)
+for Room 6→7, scope separation, durable commands, review and recovery limits.
+With Docker running and `ANDROID_SERIAL` pointing to a disposable emulator,
+`npm run verify:sales-android` builds/lints/tests Android and runs real HTTP Sales
+finalization/payment acceptance against its own fresh PostgreSQL project. It never
+uses or activates the regular development/pilot database. Credentials are passed
+through private emulator storage and removed with test resources afterward.
+Use `npm run test:android:device` for the shared Android regression; use
+`-PlegacyInstall=true` when building/testing the legacy installation variant.

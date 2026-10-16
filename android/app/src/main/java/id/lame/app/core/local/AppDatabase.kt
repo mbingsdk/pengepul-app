@@ -13,6 +13,7 @@ import id.lame.app.weighing.data.*
 import id.lame.app.purchase.data.*
 import id.lame.app.finance.data.*
 import id.lame.app.inventory.data.*
+import id.lame.app.sales.data.*
 
 // Device-local metadata, independent of the provisioned business scope.
 @Entity(tableName = "installation")
@@ -36,11 +37,12 @@ interface InstallationDao {
     AdjustmentRow::class, PurchaseOutbox::class, ReceiptRow::class, ConflictRow::class,
     FinanceAccess::class, FinancePositionCache::class, FinanceHistoryRow::class, FinanceAdvanceCache::class,
     FinanceIntent::class, FinanceOutbox::class, FinanceReceiptRow::class, FinanceIssue::class,
-    FinanceSupplier::class, FinanceDraft::class, InventoryAccess::class, InventorySnapshot::class, InventoryStockRow::class, InventoryHistoryRow::class, InventoryCatalog::class, InventoryIntent::class, InventoryOutbox::class, InventoryReceiptRow::class, InventoryIssue::class, InventoryDraft::class], version = 6, exportSchema = true)
+    FinanceSupplier::class, FinanceDraft::class, InventoryAccess::class, InventorySnapshot::class, InventoryStockRow::class, InventoryHistoryRow::class, InventoryCatalog::class, InventoryIntent::class, InventoryOutbox::class, InventoryReceiptRow::class, InventoryIssue::class, InventoryDraft::class, SalesAccess::class, SalesCache::class, SalesSnapshot::class, SalesPosition::class, SalesHistoryRow::class, SalesIntent::class, SalesOutbox::class, SalesReceiptRow::class, SalesIssue::class, SalesForm::class], version = 7, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun installationDao(): InstallationDao
     abstract fun weighingDao(): WeighingDao
     abstract fun purchaseDao(): PurchaseDao
+    abstract fun salesDao(): SalesDao
     abstract fun inventoryDao(): InventoryDao
     abstract fun financeDao(): FinanceDao
 }

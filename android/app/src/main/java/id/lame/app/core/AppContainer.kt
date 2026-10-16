@@ -15,6 +15,9 @@ import id.lame.app.purchase.PurchaseFault
 import id.lame.app.finance.*
 import id.lame.app.finance.data.*
 import id.lame.app.finance.sync.*
+import id.lame.app.sales.*
+import id.lame.app.sales.data.*
+import id.lame.app.sales.sync.*
 import id.lame.app.inventory.*
 import id.lame.app.inventory.data.*
 import id.lame.app.inventory.sync.*
@@ -28,7 +31,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, BuildConfig.LOCAL_DATABASE_NAME)
-            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).build()
+            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(SALES_CALLBACK).build()
     }
     val preferences by lazy { appContext.preferences }
     val healthApi by lazy { NetworkModule.healthApi(BuildConfig.API_BASE_URL) }
@@ -64,6 +67,20 @@ class AppContainer(context: Context) {
         }
         inventoryWork.enqueue()
         return business
+    }
+    val salesWork by lazy { SalesWork(appContext) }
+    val salesRepository by lazy { SalesRepository(database) { salesWork.enqueue() } }
+    val salesCredentials by lazy { SalesCredentials(appContext) }
+    val salesApi by lazy { salesApi(BuildConfig.API_BASE_URL) }
+    val salesTransport by lazy { HttpSalesTransport(salesApi) { b ->
+        try { salesCredentials.authorization(b) } catch (_: GeneralSecurityException) { throw SalesFault("ACCESS_REQUIRED") }
+    } }
+    val salesSync by lazy { SalesSync(database, salesTransport) }
+    suspend fun enrollSales(token:String):String {
+        val v=HttpSalesTransport(salesApi) { "Bearer $token" }.capabilities("")
+        val b=v.capabilities.access.businessId
+        database.withTransaction { salesRepository.access.cache(v); salesCredentials.save(b,token) }
+        salesWork.enqueue(); return b
     }
     val financeWork by lazy { FinanceWork(appContext) }
     val financeRepository by lazy { FinanceRepository(database) { financeWork.enqueue() } }
