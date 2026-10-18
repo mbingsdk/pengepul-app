@@ -30,10 +30,13 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun FinanceApp(container: AppContainer, onExit: () -> Unit) {
-    val model: FinanceViewModel = viewModel(factory = viewModelFactory { initializer {
+fun FinanceApp(container: AppContainer, initialBusiness: String? = null, onExit: () -> Unit) {
+    val model: FinanceViewModel = viewModel(key = "finance-$initialBusiness", factory = viewModelFactory { initializer {
         FinanceViewModel(container.financeRepository, container.financeTransport, container::enrollFinance)
     } })
+    val entry by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(initialBusiness) { initialBusiness?.let(model::selectBusiness) }
+    if (initialBusiness != null && (entry.business != initialBusiness || !entry.ready)) { Text("Menyiapkan usaha..."); return }
     val context = LocalContext.current
     val connectivity = remember(context) { ConnectivityObserver(context) }
     val offline by connectivity.offline.collectAsStateWithLifecycle(false)

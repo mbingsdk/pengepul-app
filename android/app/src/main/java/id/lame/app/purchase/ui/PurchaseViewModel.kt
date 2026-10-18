@@ -126,6 +126,11 @@ class PurchaseViewModel(private val container: AppContainer) : ViewModel() {
         selected = null; discovered = emptyList()
         mutable.update { PurchaseUiState(ready = true, business = business, busy = it.busy) }
     }
+    fun selectBusiness(b: String) = action {
+        repository.access.require(b)
+        selected = null; discovered = emptyList()
+        mutable.value = PurchaseUiState(business = b, busy = true)
+    }
     fun open(id: String) = action { selected = id; reload() }
     fun home() { selected = null; mutable.update { it.copy(workspace = null, remoteDetail = null, remoteVersions = emptyList()) } }
     fun retry() { container.purchaseWork.enqueue(); mutable.update { it.copy(message = "Pengiriman antrean asli dijadwalkan saat ada jaringan.") } }

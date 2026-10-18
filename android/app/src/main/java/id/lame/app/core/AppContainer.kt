@@ -1,5 +1,6 @@
 package id.lame.app.core
 
+import id.lame.app.owner.*
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
@@ -31,8 +32,17 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, BuildConfig.LOCAL_DATABASE_NAME)
-            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(SALES_CALLBACK).build()
+            .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7, OWNER_MIGRATION_7_8).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(SALES_CALLBACK).build()
     }
+    val ownerRepository by lazy { OwnerRepository(database, HttpOwnerTransport(ownerApi(BuildConfig.API_BASE_URL)) { module, business ->
+        when(module) {
+            "purchase" -> purchaseCredentials.authorization(business)
+            "finance" -> financeCredentials.authorization(business)
+            "inventory" -> inventoryCredentials.authorization(business)
+            "sales" -> salesCredentials.authorization(business)
+            else -> throw OwnerFault("ACCESS_REQUIRED")
+        }
+    }) }
     val preferences by lazy { appContext.preferences }
     val healthApi by lazy { NetworkModule.healthApi(BuildConfig.API_BASE_URL) }
     val installationRepository by lazy { InstallationRepository(database.installationDao()) }

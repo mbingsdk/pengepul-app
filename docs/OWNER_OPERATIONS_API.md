@@ -4,6 +4,9 @@
 The [HTTP adapter](../backend/internal/ownerops/http.go) uses `Store.Read` as its
 only projection path. No write, cutover, cache, new grant, migration or Android work.
 
+The [Android M3 adapter](OWNER_OPERATIONS_ANDROID.md) adds a grant-bound local
+overview cache and native owner/admin Beranda using this unchanged contract.
+
 ## Authentication and source composition
 
 Exactly one `Authorization: Bearer <credential>` is required. It must identify a

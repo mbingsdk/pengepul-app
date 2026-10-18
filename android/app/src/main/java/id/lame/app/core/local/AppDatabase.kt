@@ -1,5 +1,6 @@
 package id.lame.app.core.local
 
+import id.lame.app.owner.*
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -37,8 +38,9 @@ interface InstallationDao {
     AdjustmentRow::class, PurchaseOutbox::class, ReceiptRow::class, ConflictRow::class,
     FinanceAccess::class, FinancePositionCache::class, FinanceHistoryRow::class, FinanceAdvanceCache::class,
     FinanceIntent::class, FinanceOutbox::class, FinanceReceiptRow::class, FinanceIssue::class,
-    FinanceSupplier::class, FinanceDraft::class, InventoryAccess::class, InventorySnapshot::class, InventoryStockRow::class, InventoryHistoryRow::class, InventoryCatalog::class, InventoryIntent::class, InventoryOutbox::class, InventoryReceiptRow::class, InventoryIssue::class, InventoryDraft::class, SalesAccess::class, SalesCache::class, SalesSnapshot::class, SalesPosition::class, SalesHistoryRow::class, SalesIntent::class, SalesOutbox::class, SalesReceiptRow::class, SalesIssue::class, SalesForm::class], version = 7, exportSchema = true)
+    FinanceSupplier::class, FinanceDraft::class, InventoryAccess::class, InventorySnapshot::class, InventoryStockRow::class, InventoryHistoryRow::class, InventoryCatalog::class, InventoryIntent::class, InventoryOutbox::class, InventoryReceiptRow::class, InventoryIssue::class, InventoryDraft::class, SalesAccess::class, SalesCache::class, SalesSnapshot::class, SalesPosition::class, SalesHistoryRow::class, SalesIntent::class, SalesOutbox::class, SalesReceiptRow::class, SalesIssue::class, SalesForm::class, OwnerCache::class], version = 8, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun ownerDao(): OwnerDao
     abstract fun installationDao(): InstallationDao
     abstract fun weighingDao(): WeighingDao
     abstract fun purchaseDao(): PurchaseDao

@@ -25,8 +25,11 @@ import kotlinx.serialization.encodeToString
 import java.text.DateFormat
 import java.util.Date
 
-@Composable fun InventoryApp(container:AppContainer,onExit:()->Unit){
- val model:InventoryViewModel=viewModel(factory=viewModelFactory{initializer{InventoryViewModel(container.inventoryRepository,container.inventoryTransport,container::enrollInventory)}})
+@Composable fun InventoryApp(container:AppContainer,initialBusiness:String?=null,onExit:()->Unit){
+ val model:InventoryViewModel=viewModel(key="inventory-$initialBusiness",factory=viewModelFactory{initializer{InventoryViewModel(container.inventoryRepository,container.inventoryTransport,container::enrollInventory)}})
+ val entry by model.state.collectAsStateWithLifecycle()
+ LaunchedEffect(initialBusiness) { initialBusiness?.let(model::selectBusiness) }
+ if(initialBusiness!=null && (entry.business!=initialBusiness || !entry.ready)){Text("Menyiapkan usaha...");return}
  val context=LocalContext.current;val connectivity=remember(context){ConnectivityObserver(context)};val offline by connectivity.offline.collectAsStateWithLifecycle(false)
  InventoryScreen(model,offline,onExit)
 }

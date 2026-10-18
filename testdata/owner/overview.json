@@ -1,0 +1,107 @@
+{
+  "business_id": "00000000-0000-4000-8000-000000000001",
+  "snapshot_id": "100:105:101,102",
+  "observed_at": "2026-10-17T01:02:03.123456789Z",
+  "weighing": {
+    "status": "AVAILABLE",
+    "observed_at": "2026-10-17T01:02:03.123456789Z",
+    "data": []
+  },
+  "purchases": {
+    "status": "AVAILABLE",
+    "observed_at": "2026-10-17T01:02:03.123456789Z",
+    "data": [
+      {
+        "business_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "PURCHASE",
+        "id": "00000000-0000-4000-8000-000000000002",
+        "source_id": "00000000-0000-4000-8000-000000000022",
+        "state": "DRAFT",
+        "revision": 1,
+        "source_revision": 0,
+        "current_source_revision": 1,
+        "source_changed": true,
+        "review_stale": false,
+        "recorded_at": "2026-10-17T01:02:03.123456789Z"
+      }
+    ]
+  },
+  "sales": {
+    "status": "AVAILABLE",
+    "observed_at": "2026-10-17T01:02:03.123456789Z",
+    "data": [
+      {
+        "business_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "SALE",
+        "id": "00000000-0000-4000-8000-000000000003",
+        "source_id": "00000000-0000-4000-8000-000000000023",
+        "state": "DRAFT",
+        "revision": 1,
+        "source_revision": 0,
+        "current_source_revision": 1,
+        "source_changed": false,
+        "review_stale": false,
+        "recorded_at": "2026-10-17T01:02:03.123456789Z"
+      }
+    ]
+  },
+  "supplier_finance": {
+    "status": "AVAILABLE",
+    "observed_at": "2026-10-17T01:02:03.123456789Z",
+    "data": [
+      {
+        "business_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "SUPPLIER_LEDGER",
+        "id": "00000000-0000-4000-8000-000000000004",
+        "payable_rupiah": -9007199254740993,
+        "advance_rupiah": 7,
+        "net_rupiah": -9007199254741000
+      }
+    ]
+  },
+  "inventory": {
+    "status": "AVAILABLE",
+    "observed_at": "2026-10-17T01:02:03.123456789Z",
+    "data": [
+      {
+        "business_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "INVENTORY_MOVEMENTS",
+        "id": "00000000-0000-4000-8000-000000000005",
+        "grade_id": "00000000-0000-4000-8000-000000000006",
+        "grams": 9223372036854775807
+      }
+    ]
+  },
+  "customer_receivables": {
+    "status": "AVAILABLE",
+    "observed_at": "2026-10-17T01:02:03.123456789Z",
+    "data": [
+      {
+        "business_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "CUSTOMER_RECEIVABLE_ENTRIES",
+        "id": "00000000-0000-4000-8000-000000000007",
+        "rupiah": 0
+      }
+    ]
+  },
+  "needs_attention": [
+    {
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "kind": "PURCHASE",
+      "id": "00000000-0000-4000-8000-000000000002",
+      "source_id": "00000000-0000-4000-8000-000000000022",
+      "code": "PURCHASE_SOURCE_CHANGED",
+      "priority": 1,
+      "recorded_at": "2026-10-17T01:02:03.123456789Z"
+    },
+    {
+      "business_id": "00000000-0000-4000-8000-000000000001",
+      "kind": "SALE",
+      "id": "00000000-0000-4000-8000-000000000003",
+      "source_id": "00000000-0000-4000-8000-000000000023",
+      "code": "SALE_UNFINALIZED",
+      "priority": 2,
+      "recorded_at": "2026-10-17T01:02:03.123456789Z"
+    }
+  ]
+}

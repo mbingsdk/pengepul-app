@@ -24,9 +24,11 @@ import kotlinx.serialization.json.*
 import java.util.UUID
 
 @Composable
-fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onInventory: () -> Unit = {}, onSales: () -> Unit = {}, onField: () -> Unit) {
-    val model: PurchaseViewModel = viewModel(factory = viewModelFactory { initializer { PurchaseViewModel(container) } })
+fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onInventory: () -> Unit = {}, onSales: () -> Unit = {}, initialBusiness: String? = null, onField: () -> Unit) {
+    val model: PurchaseViewModel = viewModel(key = "purchase-$initialBusiness", factory = viewModelFactory { initializer { PurchaseViewModel(container) } })
     val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(initialBusiness) { initialBusiness?.let(model::selectBusiness) }
+    if (initialBusiness != null && (state.business != initialBusiness || !state.ready)) { Text("Menyiapkan usaha..."); return }
     var route by rememberSaveable { mutableStateOf("home") }
     var purchaseId by rememberSaveable { mutableStateOf("") }
     var segmentId by rememberSaveable { mutableStateOf("") }
@@ -44,7 +46,7 @@ fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onInventory
         Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()) {
             key(route, purchaseId) {
             PurchasePage {
-                if (state.busy) Text("Menyimpan atau memuat…", style = LameTypography.label)
+                if (state.busy) { Text("Menyimpan atau memuat…", style = LameTypography.label) }
                 state.error?.let { Text(it, color = LameColors.danger, modifier = Modifier.testTag("purchase-error")); LameSecondaryButton("Tutup pesan", model::dismiss) }
                 state.message?.let { Text(it, color = LameColors.info); LameSecondaryButton("Tutup pemberitahuan", model::dismiss) }
                 if (!state.ready) { Text("Menyiapkan data di HP…"); return@PurchasePage }

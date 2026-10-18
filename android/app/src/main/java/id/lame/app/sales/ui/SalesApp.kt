@@ -25,8 +25,11 @@ import id.lame.app.ui.designsystem.*
 import java.text.DateFormat
 import java.util.Date
 
-@Composable fun SalesApp(container:AppContainer,onExit:()->Unit){
- val model:SalesViewModel=viewModel(factory=viewModelFactory{initializer{SalesViewModel(container.salesRepository,container.salesTransport,container::enrollSales)}})
+@Composable fun SalesApp(container:AppContainer,initialBusiness:String?=null,onExit:()->Unit){
+ val model:SalesViewModel=viewModel(key="sales-$initialBusiness",factory=viewModelFactory{initializer{SalesViewModel(container.salesRepository,container.salesTransport,container::enrollSales)}})
+ val entry by model.state.collectAsStateWithLifecycle()
+ LaunchedEffect(initialBusiness) { initialBusiness?.let(model::selectBusiness) }
+ if(initialBusiness!=null && (entry.business!=initialBusiness || !entry.ready)){Text("Menyiapkan usaha...");return}
  val context=LocalContext.current;val connectivity=remember(context){ConnectivityObserver(context)};val offline by connectivity.offline.collectAsStateWithLifecycle(false)
  SalesScreen(model,offline,onExit)
 }
@@ -39,7 +42,7 @@ import java.util.Date
    key(s.route,s.selected,s.form?.operationId){Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
     Text("Penjualan dan Piutang",style=LameTypography.titleLarge)
     s.error?.let{Text(it,color=LameColors.danger)};s.message?.let{Text(it,color=LameColors.info)}
-    if(s.busy)Text("Menyimpan atau memuat…")
+    if(s.busy){Text("Menyimpan atau memuat…")}
     val w=s.workspace
     when{
      !s.ready->Text("Menyiapkan data di perangkat…")

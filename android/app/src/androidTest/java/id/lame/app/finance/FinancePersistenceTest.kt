@@ -31,7 +31,7 @@ import java.util.*
 
 internal fun financeDate(value: Long) = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date(value))
 internal fun openFinanceDb(context: Context, name: String) = Room.databaseBuilder(context, AppDatabase::class.java, name)
-    .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7)
+    .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7, id.lame.app.owner.OWNER_MIGRATION_7_8)
     .addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(SALES_CALLBACK).build()
 internal fun financeHttpError(status: Int, code: String): Nothing = throw HttpException(Response.error<Unit>(status, """{"error":{"code":"$code"}}""".toResponseBody()))
 internal class FinanceFixture : FinanceTransport {

@@ -45,6 +45,8 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     sourceSets.getByName("test").resources.srcDir("../../testdata/purchase")
+    sourceSets.getByName("test").resources.srcDir("../../testdata/owner")
+    sourceSets.getByName("androidTest").assets.srcDir("../../testdata/owner")
     sourceSets.getByName("androidTest").assets.srcDir("schemas")
     lint {
         abortOnError = true
