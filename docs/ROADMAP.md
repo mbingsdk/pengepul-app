@@ -6,8 +6,10 @@ Current delivery: Phase 1A, Phase 1B.1 M1–M5, Phase 1B.2 M1–M5,
 [Phase 3 M1–M5](INVENTORY_ACCEPTANCE.md) and
 [Phase 4 M1–M5](SALES_ACCEPTANCE.md) passed local acceptance within their pilot
 boundaries. Sorting/shrinkage, Sales and customer payments are implemented through
-native Android and Go/PostgreSQL. Phase 5 M1 adds the internal
-[owner operations read model](OWNER_OPERATIONS_FOUNDATION.md), without HTTP/UI.
+native Android and Go/PostgreSQL. [Phase 5 M1-M5](OWNER_OPERATIONS_ACCEPTANCE.md)
+passed local acceptance for the owner overview, Android dashboard and read-only
+daily operational reports/closing review. Hosted CI remains unverified because
+of the reported free-tier limit; local acceptance does not imply CI success.
 Real finance/inventory/receivable activation, returns/compensation, overdue policy
 and visual redesign remain deferred; local acceptance is not production readiness.
 
@@ -105,10 +107,12 @@ Exit criteria:
 
 ## Phase 5 — Owner/Admin Operations
 
-M1 delivers source-scoped server activity, needs-attention classification and
-ledger/movement-derived positions in one observation snapshot. Public overview
-access, Android presentation and broader daily-close/reporting work remain future
-milestones; see [the M1 boundary](OWNER_OPERATIONS_FOUNDATION.md).
+M1-M5 passed [local pilot acceptance](OWNER_OPERATIONS_ACCEPTANCE.md): one-snapshot
+source-scoped overview and needs attention (M1-M2), an Android dashboard with
+access-bound last-known cache (M3), and online-only daily reports with read-only
+closing review (M4). M5 reuses existing evidence without repeating the suites.
+Permanent daily close, physical cash reconciliation and broader reporting policies
+remain deferred; the build list below is not a claim that those features shipped.
 
 Build:
 - home summary;

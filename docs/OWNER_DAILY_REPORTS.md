@@ -1,4 +1,4 @@
-# Owner daily operational reports ? Phase 5 M4
+# Owner daily operational reports - Phase 5 M4
 
 `GET /v1/owner/daily-report?date=YYYY-MM-DD` is a read-only reconstruction of
 accepted server events, not a frozen historical close, profit/loss, official cash
@@ -10,7 +10,7 @@ lock, activation, backfill, PDF or new source-of-truth table is introduced.
 Uses the exact primary bearer and independent source headers of
 [Owner Operations API](OWNER_OPERATIONS_API.md). OWNER/ADMIN membership, tenant,
 actor, issued role, device, scopes, revocation and expiry are rechecked under the
-shared business ? membership ? device/grant locks. Primary write-only credentials
+shared business -> membership -> device/grant locks. Primary write-only credentials
 identify the actor but confer no read access. Additional invalid credentials
 hide only their source; invalid primary credentials reject the request. There is
 no merging of two credentials for one module.
@@ -44,7 +44,7 @@ alert, or discovery of unsent device work.
 The date is interpreted in the business's **currently configured IANA timezone**.
 The interval is `[first instant of date, first instant of next date)`, not a fixed
 24 hours. Missing/repeated midnight, DST and half-hour changes are supported.
-A skipped civil date or malformed date is rejected; supported years 1970?9998.
+A skipped civil date or malformed date is rejected; supported years 1970-9998.
 A later timezone configuration change can change a reconstructed historical
 report. UTC timestamps retain server precision. No input-device timestamp selects
 the day; server acceptance/posting timestamps are not claims about commit time.
@@ -80,12 +80,12 @@ keys; every response has `Cache-Control:no-store`.
 
 ## Android and closing review
 
-Beranda Pemilik ? Laporan Harian offers a native date picker, editable ISO date,
+Beranda Pemilik -> Laporan Harian offers a native date picker, editable ISO date,
 explicit load/refresh, module status, compact grouped figures, expandable original
 event references, and Pemeriksaan Akhir Hari. The initial date follows the phone;
 the loaded report prominently shows the business timezone. Review shows current
 attention and warns that offline queues from other phones may be missing. The
-label ?Laporan berhasil dimuat? never becomes ?Hari telah ditutup?. There is no
+label "Laporan berhasil dimuat" never becomes "Hari telah ditutup". There is no
 approval/close action or durable audit attestation.
 
 DailyRepository is GET-only, uses existing per-module Keystore credentials and
@@ -107,7 +107,7 @@ insets are retained; no full-app redesign or added dependency.
 ## Verification
 
 Existing Finance, Inventory and Sales [acceptance](SALES_ACCEPTANCE.md), plus
-[Owner M1?M3](OWNER_OPERATIONS_ANDROID.md), remain upstream domain evidence; they
+[Owner M1-M3](OWNER_OPERATIONS_ANDROID.md), remain upstream domain evidence; they
 are not presented as newly rerun full suites. New assertions live in:
 
 - Go `ownerops/daily_test.go`: valid/DST/midnight/skipped-date boundaries, exact
@@ -117,14 +117,14 @@ are not presented as newly rerun full suites. New assertions live in:
   reconciliation, replay, read-only fingerprints, grants/tenant/inactive/revocation,
   snapshot barrier, final expiry and aggregate overflow without partial response.
 - PostgreSQL `salesapi/owner_daily_integration_test.go`: sale Rp1,005, payments
-  Rp1,705, exactly two SALE_OUT movements totaling ?1,003 g, independent scopes.
+  Rp1,705, exactly two SALE_OUT movements totaling -1,003 g, independent scopes.
 - JVM `DailyProtocolTest`: exact integers, strict dates/tenant/status/total validation
   and real HTTP request shape using MockWebServer.
 - Device `DailyUiTest` / `DailyRepositoryTest`: Compose/ViewModel at 360dp/160%,
   keyboard/date/review/original navigation, empty/loading/error/inactive, no cache,
   offline, access race/revocation/expiry/write-only isolation and restored date.
-- `TestAndroidOwnerDailySmoke` / `DailySmokeTest`: real DailyRepository ? HTTP ?
-  Go ? disposable PostgreSQL. Separate from Compose clicks; source sales/payment
+- `TestAndroidOwnerDailySmoke` / `DailySmokeTest`: real DailyRepository -> HTTP ->
+  Go -> disposable PostgreSQL. Separate from Compose clicks; source sales/payment
   fixtures are set up through the Go API. No real-business activation.
 
 Reproduction: run `go test ./internal/ownerops`, and with a disposable migrated
