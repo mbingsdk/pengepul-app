@@ -29,9 +29,14 @@ var sourceHeaders = map[string]string{
 var tokenCharacters = regexp.MustCompile(`^[A-Za-z0-9._~+/-]+={0,2}$`)
 var errUnauthorized = errors.New("UNAUTHORIZED")
 
-func (s Service) Register(mux *http.ServeMux) { mux.HandleFunc("/v1/owner/overview", s.overview) }
+func (s Service) Register(mux *http.ServeMux) {
+	mux.HandleFunc("/v1/owner/overview", s.overview)
+	mux.HandleFunc("/v1/owner/daily-report", s.dailyReport)
+}
 
-func (s Service) overview(w http.ResponseWriter, r *http.Request) {
+func (s Service) overview(w http.ResponseWriter, r *http.Request)    { s.serve(w, r, false) }
+func (s Service) dailyReport(w http.ResponseWriter, r *http.Request) { s.serve(w, r, true) }
+func (s Service) serve(w http.ResponseWriter, r *http.Request, daily bool) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json")
 	if r.Method != http.MethodGet {
@@ -43,7 +48,14 @@ func (s Service) overview(w http.ResponseWriter, r *http.Request) {
 		writeFailure(w, 400, "INVALID_REQUEST")
 		return
 	}
-	f, e := parseFilter(r.URL.RawQuery)
+	var f Filter
+	var date string
+	var e error
+	if daily {
+		date, e = parseReportDate(r.URL.RawQuery)
+	} else {
+		f, e = parseFilter(r.URL.RawQuery)
+	}
 	if e != nil {
 		writeResult(w, Overview{}, e)
 		return
@@ -81,6 +93,11 @@ func (s Service) overview(w http.ResponseWriter, r *http.Request) {
 	req.FinanceToken = tokens["finance"]
 	req.InventoryToken = tokens["inventory"]
 	req.SalesToken = tokens["sales"]
+	if daily {
+		out, err := s.Store.ReadDaily(ctx, req, date)
+		writeResult(w, out, err)
+		return
+	}
 	out, e := s.Store.Read(ctx, req)
 	writeResult(w, out, e)
 }
@@ -171,7 +188,7 @@ func (s Store) identify(ctx context.Context, token string) (Request, error) {
 
 // Marshal before sending headers/body. A SQL or JSON encoding error must never
 // return six partially populated sections with HTTP 200.
-func writeResult(w http.ResponseWriter, out Overview, e error) {
+func writeResult(w http.ResponseWriter, out any, e error) {
 	if e != nil {
 		status, code := 503, "UNAVAILABLE"
 		var pg *pgconn.PgError

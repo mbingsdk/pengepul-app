@@ -1,5 +1,7 @@
 # Owner/admin operations API — Phase 5 M2
 
+Daily server-event reporting uses the same independent credentials and snapshot boundary; see [OWNER_DAILY_REPORTS.md](OWNER_DAILY_REPORTS.md).
+
 `GET /v1/owner/overview` exposes the [M1 projection](OWNER_OPERATIONS_FOUNDATION.md).
 The [HTTP adapter](../backend/internal/ownerops/http.go) uses `Store.Read` as its
 only projection path. No write, cutover, cache, new grant, migration or Android work.

@@ -42,6 +42,7 @@ const finance = process.argv.includes('--finance');
 const financeUi = process.argv.includes('--finance-ui');
 const inventory = process.argv.includes('--inventory');
 const sales = process.argv.includes('--sales');
+const ownerDaily = process.argv.includes('--owner-daily');
 const volume = process.argv.includes('--volume');
 const ui = process.argv.includes('--ui') || reliability || volume;
 if (reliability) env.PURCHASE_RELIABILITY = '1';
@@ -93,7 +94,17 @@ const compose = (args, capture = false) =>
     capture,
   );
 try {
-  run(process.execPath, ['scripts/dev.mjs', 'check-android']);
+  if (ownerDaily) {
+    // Daily smoke uses the already verified APKs; do not repeat unrelated suites.
+    for (const apk of [
+      'debug/app-debug.apk',
+      'androidTest/debug/app-debug-androidTest.apk',
+    ])
+      assert.ok(
+        existsSync(join(root, 'android/app/build/outputs/apk', apk)),
+        'Build debug and test APKs first',
+      );
+  } else run(process.execPath, ['scripts/dev.mjs', 'check-android']);
   compose(['up', '-d', '--wait', '--wait-timeout', '90', 'postgres']);
   const address = compose(['port', 'postgres', '5432'], true);
   env.TEST_DATABASE_URL = `postgres://${encodeURIComponent(settings.POSTGRES_USER)}:${encodeURIComponent(settings.POSTGRES_PASSWORD)}@${address}/${encodeURIComponent(settings.POSTGRES_DB)}?sslmode=disable`;
@@ -103,21 +114,23 @@ try {
       'test',
       '-tags=integration,androidacceptance',
       '-run',
-      sales
-        ? '^TestAndroidSalesAcceptance$'
-        : inventory
-          ? '^TestAndroidInventoryAcceptance$'
-          : financeUi
-            ? '^TestAndroidFinanceUIAcceptance$'
-            : finance
-              ? '^TestAndroidFinanceAcceptance$'
-              : ui
-                ? '^TestAndroidPurchaseUIAcceptance$'
-                : '^TestAndroidPurchaseAcceptance$',
+      ownerDaily
+        ? '^TestAndroidOwnerDailySmoke$'
+        : sales
+          ? '^TestAndroidSalesAcceptance$'
+          : inventory
+            ? '^TestAndroidInventoryAcceptance$'
+            : financeUi
+              ? '^TestAndroidFinanceUIAcceptance$'
+              : finance
+                ? '^TestAndroidFinanceAcceptance$'
+                : ui
+                  ? '^TestAndroidPurchaseUIAcceptance$'
+                  : '^TestAndroidPurchaseAcceptance$',
       '-count=1',
       ui ? '-timeout=15m' : '-timeout=10m',
       '-v',
-      sales ? './internal/salesapi' : './internal/purchase',
+      sales || ownerDaily ? './internal/salesapi' : './internal/purchase',
     ],
     join(root, 'backend'),
   );

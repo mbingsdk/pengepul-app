@@ -1,5 +1,7 @@
 # Android Owner Operations - Phase 5 M3
 
+Phase 5 M4 adds the online-only daily report and read-only closing review; see [OWNER_DAILY_REPORTS.md](OWNER_DAILY_REPORTS.md). Room remains version 8.
+
 Native owner/admin Beranda consumes [M2](OWNER_OPERATIONS_API.md) through
 [`owner`](../android/app/src/main/java/id/lame/app/owner/OwnerRepository.kt).
 No backend/domain changes, grants, enrollment, cutover, writes or background polling.

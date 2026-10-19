@@ -43,6 +43,15 @@ class AppContainer(context: Context) {
             else -> throw OwnerFault("ACCESS_REQUIRED")
         }
     }) }
+    val dailyRepository by lazy { DailyRepository(database, HttpDailyTransport(ownerApi(BuildConfig.API_BASE_URL)) { module, business ->
+        when(module) {
+            "purchase" -> purchaseCredentials.authorization(business)
+            "finance" -> financeCredentials.authorization(business)
+            "inventory" -> inventoryCredentials.authorization(business)
+            "sales" -> salesCredentials.authorization(business)
+            else -> throw OwnerFault("ACCESS_REQUIRED")
+        }
+    }) }
     val preferences by lazy { appContext.preferences }
     val healthApi by lazy { NetworkModule.healthApi(BuildConfig.API_BASE_URL) }
     val installationRepository by lazy { InstallationRepository(database.installationDao()) }

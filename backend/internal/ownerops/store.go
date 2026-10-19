@@ -37,6 +37,10 @@ const maxRows = 10000
 // and postings; repeatable read also fences Phase 1A writes outside that lock.
 // No result leaves this function before commit and the final expiry check.
 func (s Store) Read(ctx context.Context, r Request) (Overview, error) {
+	return s.read(ctx, r, nil)
+}
+
+func (s Store) read(ctx context.Context, r Request, daily *DailyReport) (Overview, error) {
 	failed := unknown(r.BusinessID)
 	if !uuid.MatchString(r.BusinessID) || !uuid.MatchString(r.TrustedActorID) {
 		return failed, ErrInvalid
@@ -106,23 +110,36 @@ func (s Store) Read(ctx context.Context, r Request) (Overview, error) {
 	if e != nil {
 		return failed, e
 	}
-	if out.Weighing, e = section(ctx, tx, r.BusinessID, out.ObservedAt, p, "", weighing); e != nil {
-		return failed, projectionError(e)
-	}
-	if out.Purchases, e = section(ctx, tx, r.BusinessID, out.ObservedAt, p, "", purchases); e != nil {
-		return failed, projectionError(e)
-	}
-	if out.Sales, e = section(ctx, tx, r.BusinessID, out.ObservedAt, sa, "", sales); e != nil {
-		return failed, projectionError(e)
-	}
-	if out.SupplierFinance, e = section(ctx, tx, r.BusinessID, out.ObservedAt, f, `SELECT EXISTS(SELECT 1 FROM supplier_financial_cutovers WHERE business_id=$1 AND state='ACTIVE')`, supplierPositions); e != nil {
-		return failed, projectionError(e)
-	}
-	if out.Inventory, e = section(ctx, tx, r.BusinessID, out.ObservedAt, i, `SELECT EXISTS(SELECT 1 FROM inventory_cutovers WHERE business_id=$1)`, stocks); e != nil {
-		return failed, projectionError(e)
-	}
-	if out.CustomerReceivables, e = section(ctx, tx, r.BusinessID, out.ObservedAt, cr, `SELECT EXISTS(SELECT 1 FROM customer_receivable_cutovers WHERE business_id=$1)`, receivables); e != nil {
-		return failed, projectionError(e)
+	if daily == nil {
+		if out.Weighing, e = section(ctx, tx, r.BusinessID, out.ObservedAt, p, "", weighing); e != nil {
+			return failed, projectionError(e)
+		}
+		if out.Purchases, e = section(ctx, tx, r.BusinessID, out.ObservedAt, p, "", purchases); e != nil {
+			return failed, projectionError(e)
+		}
+		if out.Sales, e = section(ctx, tx, r.BusinessID, out.ObservedAt, sa, "", sales); e != nil {
+			return failed, projectionError(e)
+		}
+		if out.SupplierFinance, e = section(ctx, tx, r.BusinessID, out.ObservedAt, f, `SELECT EXISTS(SELECT 1 FROM supplier_financial_cutovers WHERE business_id=$1 AND state='ACTIVE')`, supplierPositions); e != nil {
+			return failed, projectionError(e)
+		}
+		if out.Inventory, e = section(ctx, tx, r.BusinessID, out.ObservedAt, i, `SELECT EXISTS(SELECT 1 FROM inventory_cutovers WHERE business_id=$1)`, stocks); e != nil {
+			return failed, projectionError(e)
+		}
+		if out.CustomerReceivables, e = section(ctx, tx, r.BusinessID, out.ObservedAt, cr, `SELECT EXISTS(SELECT 1 FROM customer_receivable_cutovers WHERE business_id=$1)`, receivables); e != nil {
+			return failed, projectionError(e)
+		}
+	} else {
+		if e = daily.project(ctx, tx, r.BusinessID, out, p, f, i, sa, cr); e != nil {
+			return failed, projectionError(e)
+		}
+		// Attention is current-at-observation, independent of the selected day.
+		if out.Purchases, e = section(ctx, tx, r.BusinessID, out.ObservedAt, p, "", purchases); e != nil {
+			return failed, e
+		}
+		if out.Sales, e = section(ctx, tx, r.BusinessID, out.ObservedAt, sa, "", sales); e != nil {
+			return failed, e
+		}
 	}
 	var records []Activity
 	for _, s := range []Section[[]Activity]{out.Purchases, out.Sales} {
@@ -133,6 +150,9 @@ func (s Store) Read(ctx context.Context, r Request) (Overview, error) {
 	out.NeedsAttention, e = AttentionFor(records, r.Filter)
 	if e != nil {
 		return failed, e
+	}
+	if daily != nil {
+		daily.NeedsAttention = out.NeedsAttention
 	}
 	var now time.Time
 	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {

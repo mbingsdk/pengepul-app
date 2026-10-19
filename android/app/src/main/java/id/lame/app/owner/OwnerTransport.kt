@@ -8,9 +8,12 @@ import okhttp3.ResponseBody
 import retrofit2.Retrofit
 import retrofit2.http.GET
 import retrofit2.http.HeaderMap
+import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 interface OwnerApi {
+    @Streaming
+    @GET("v1/owner/daily-report") suspend fun daily(@HeaderMap headers: Map<String,String>, @Query("date") date: String): ResponseBody
     @Streaming
     @GET("v1/owner/overview") suspend fun overview(@HeaderMap headers: Map<String, String>): ResponseBody
 }
@@ -38,4 +41,15 @@ class HttpOwnerTransport(private val api: OwnerApi, private val authorization: (
         if(source.buffer.size > 32L * 1024 * 1024) throw OwnerFault("INVALID_RESPONSE")
         source.readUtf8()
     } }
+}
+
+fun interface DailyTransport { suspend fun read(grants: List<OwnerGrant>, date: String): String }
+class HttpDailyTransport(private val api: OwnerApi, private val authorization: (String,String)->String): DailyTransport {
+    override suspend fun read(grants: List<OwnerGrant>, date: String): String = withContext(Dispatchers.IO) {
+        api.daily(ownerHeaders(grants,authorization),date).use { body ->
+            val source=body.source(); source.request(32L*1024*1024+1)
+            if(source.buffer.size>32L*1024*1024) throw OwnerFault("INVALID_RESPONSE")
+            source.readUtf8()
+        }
+    }
 }
