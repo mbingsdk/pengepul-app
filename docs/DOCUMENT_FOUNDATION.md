@@ -2,8 +2,9 @@
 
 `internal/documents` is an internal, read-only projection of committed source
 transactions. It prepares structured content, not an issued or persisted document.
-There is no HTTP route, PDF renderer, Android change, document table, storage,
-notification outbox, provider, QR, signature or legal invoice numbering.
+M1 introduced no HTTP route or renderer; [M2](DOCUMENT_PDF.md) adds on-demand
+PDFs over this unchanged projection. Neither milestone adds Android, document
+tables, storage, notification outbox, provider, QR, signature or legal invoice numbering.
 Existing composite source identities suffice; no migration is needed.
 
 ## Four authoritative sources

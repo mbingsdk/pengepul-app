@@ -28,6 +28,9 @@ func documentRead(t *testing.T, f *fixture, r documents.Request, want error) doc
 	if e != nil && (d.Canonical() != "" || d.Digest() != "") {
 		t.Fatal("partial document escaped")
 	}
+	// M2 extends the same source scenarios over real HTTP; keep every M1
+	// canonical, authorization, history and all-table no-write assertion.
+	documentHTTPRead(t, f, r, d, want)
 	return d
 }
 func documentFingerprint(t *testing.T, f *fixture) string {

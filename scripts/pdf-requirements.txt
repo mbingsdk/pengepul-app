@@ -1,0 +1,2 @@
+# Optional document rendering QA; not a runtime dependency.
+PyMuPDF==1.26.7

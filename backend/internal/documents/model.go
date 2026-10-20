@@ -1,5 +1,5 @@
-// Package documents projects accepted transactions; it does not issue, persist,
-// render or deliver documents, and never posts a business effect.
+// Package documents projects accepted transactions and serves on-demand PDFs.
+// It does not issue or persist documents, and never posts a business effect.
 package documents
 
 import (
