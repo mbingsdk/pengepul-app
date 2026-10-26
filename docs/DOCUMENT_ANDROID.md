@@ -1,6 +1,7 @@
 # Android transaction PDFs — Phase 6 M3
 
-Android consumes the read-only [M2 PDF API](DOCUMENT_PDF.md). It never renders a
+Android consumes the read-only [M2 PDF API](DOCUMENT_PDF.md). [M4](DOCUMENT_DELIVERY_PRINT.md)
+adds system printing and action-specific handoff messages over this path. It never renders a
 transaction into a PDF locally. Room remains version 8; there are no new database
 tables, dependencies, financial operations or cutover paths.
 
@@ -128,7 +129,7 @@ without its harness argument so an ordinary device run cannot claim real HTTP.
 ## Pilot boundaries
 
 No offline document library, permanent issuance/storage, WhatsApp/email provider,
-notification outbox, printing, QR verification, signature or invoice numbering.
+notification outbox, direct Bluetooth printing, QR verification, signature or invoice numbering.
 No domain, ledger, stock, payment, PostgreSQL migration or Room schema changes.
 API 35 emulator evidence does not certify physical devices/OEM readers, minimum-API
 hardware, production load or external-copy security. Hosted CI remains **unverified

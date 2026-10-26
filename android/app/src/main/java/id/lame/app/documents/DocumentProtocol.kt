@@ -33,6 +33,11 @@ data class DocumentGrant(val business: String, val actor: String, val device: St
 class DocumentFault(val code: String) : Exception(code)
 data class DownloadedDocument(val file: File, val digest: String)
 data class AuthorizedDocument(val ref: DocumentRef, val file: File, val digest: String, val grant: DocumentGrant)
+enum class DocumentHandoff(val message: String) {
+    SAVE("Penyimpanan selesai. Salinan di luar Lame tidak dapat dicabut."),
+    EXTERNAL("PDF diserahkan ke aplikasi pilihan. Penerimaan oleh orang lain belum dikonfirmasi."),
+    PRINT("Permintaan cetak diteruskan ke sistem Android. Kertas tercetak belum dikonfirmasi.")
+}
 fun documentProblem(code: String): String = when (code) {
     "ACCESS_REQUIRED" -> "Akses nota tidak tersedia atau telah berubah. Periksa akses pada modul asal."
     "NOT_FOUND" -> "Sumber dokumen belum ditemukan atau belum diterima server. Muat rincian pada modul asal."
@@ -41,5 +46,9 @@ fun documentProblem(code: String): String = when (code) {
     "OFFLINE" -> "Nota baru memerlukan koneksi. Tidak ada PDF parsial yang dapat dibuka."
     "NO_READER" -> "Belum ada aplikasi yang dapat membuka PDF."
     "EXPORT_FAILED" -> "PDF belum berhasil disimpan atau dibagikan. Periksa tujuan, lalu coba lagi."
+    "NO_PRINT_SERVICE" -> "Layanan cetak Android tidak tersedia. Aktifkan layanan cetak atau gunakan Simpan PDF."
+    "PRINT_ALL_PAGES" -> "Pilih semua halaman. Cetak sebagian halaman belum didukung; tidak ada halaman pengganti yang dikirim."
+    "PRINT_A4" -> "Nota asli menggunakan A4 tegak. Pilih ukuran A4; tata letak tidak diubah oleh Lame."
+    "PRINT_FAILED" -> "PDF belum dapat diserahkan ke sistem cetak. Periksa layanan cetak dan koneksi, lalu coba lagi."
     else -> "Dokumen belum dapat dibuka dengan aman. Coba lagi saat terhubung."
 }

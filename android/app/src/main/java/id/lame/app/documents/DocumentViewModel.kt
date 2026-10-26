@@ -8,7 +8,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 data class DocumentState(val busy: Boolean = false, val bitmap: Bitmap? = null, val page: Int = 0,
-    val pages: Int = 0, val digest: String? = null, val error: String? = null, val message: String? = null)
+    val pages: Int = 0, val digest: String? = null, val error: String? = null, val message: String? = null,
+    val printing: Boolean = false)
 
 class DocumentViewModel(val ref: DocumentRef, private val repository: DocumentRepository,
     private val saved: SavedStateHandle) : ViewModel() {
@@ -36,7 +37,7 @@ class DocumentViewModel(val ref: DocumentRef, private val repository: DocumentRe
         watchAccess()
         if (mutable.value.busy || exporting) return
         task?.cancel(); display?.cancel(); discard()
-        mutable.update { it.copy(busy = true, error = null, message = null) }
+        mutable.update { it.copy(busy = true, error = null) }
         task = viewModelScope.launch {
             try {
                 val d = repository.fetch(ref)
@@ -54,7 +55,7 @@ class DocumentViewModel(val ref: DocumentRef, private val repository: DocumentRe
         try { repository.validate(d) } catch (e: Exception) { bitmap.recycle(); throw e }
         val page = n.coerceIn(0, pages - 1)
         saved["page"] = page
-        mutable.value = DocumentState(bitmap = bitmap, page = page, pages = pages, digest = d.digest)
+        mutable.update { it.copy(busy = false, bitmap = bitmap, page = page, pages = pages, digest = d.digest, error = null) }
     }
     fun page(n: Int) {
         if (mutable.value.busy || n !in 0 until mutable.value.pages) return
@@ -65,11 +66,11 @@ class DocumentViewModel(val ref: DocumentRef, private val repository: DocumentRe
             catch (e: Exception) { fail(e) } finally { if (!exporting) mutable.update { it.copy(busy = false) } }
         }
     }
-    fun export(action: suspend (AuthorizedDocument) -> Unit) {
+    fun export(handoff: DocumentHandoff = DocumentHandoff.EXTERNAL, action: suspend (AuthorizedDocument) -> Unit) {
         watchAccess()
         // A SAF result can arrive while ON_RESUME starts a refresh. The explicit
         // export wins; never silently discard the user's chosen destination.
-        if (exporting) return
+        if (exporting || handoff == DocumentHandoff.PRINT && mutable.value.printing) return
         exporting = true
         task?.cancel(); display?.cancel()
         mutable.update { it.copy(busy = true, error = null, message = null) }
@@ -79,12 +80,14 @@ class DocumentViewModel(val ref: DocumentRef, private val repository: DocumentRe
                 fresh = repository.fetch(ref)
                 repository.validate(fresh)
                 action(fresh)
-                mutable.update { it.copy(message = "Aksi PDF diteruskan. Salinan di luar Lame tidak dapat dicabut.") }
+                mutable.update { it.copy(message = handoff.message) }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { fail(e) }
             finally { fresh?.file?.delete(); exporting = false; mutable.update { it.copy(busy = false) } }
         }
     }
+    fun printStarted() { mutable.update { it.copy(printing = true) } }
+    fun printEnded(error: String?) { mutable.update { it.copy(printing = false, error = error, message = if (error == null) it.message else null) } }
     fun background() {
         // A chooser/export may still be active; it is bound to a fresh grant.
         if (!exporting) task?.cancel()

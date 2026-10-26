@@ -47,6 +47,11 @@ fun documentPreviewIntent(context: Context, ref: DocumentRef) = Intent(context, 
     putExtra("source", ref.source); putExtra("version", ref.version)
 }
 class DocumentActivity : ComponentActivity() {
+    private val printers = mutableSetOf<DocumentPrintAdapter>()
+    override fun onDestroy() {
+        printers.toList().forEach { it.onFinish() }
+        super.onDestroy()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -82,7 +87,7 @@ class DocumentActivity : ComponentActivity() {
                 LaunchedEffect(model) { model.reload() }
                 val save = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                     result.data?.data?.takeIf { result.resultCode == RESULT_OK && it.scheme == "content" }?.let { uri ->
-                        model.export { d ->
+                        model.export(DocumentHandoff.SAVE) { d ->
                             saveDocument(this@DocumentActivity, repository, d, uri)
                         }
                     }
@@ -98,6 +103,15 @@ class DocumentActivity : ComponentActivity() {
                             startActivity(if (share) Intent.createChooser(action, "Bagikan PDF") else action)
                         } catch (_: ActivityNotFoundException) { throw DocumentFault("NO_READER") }
                     }
+                }, {
+                    model.export(DocumentHandoff.PRINT) { d ->
+                        lateinit var adapter: DocumentPrintAdapter
+                        adapter = prepareDocumentPrint(repository, d) { error ->
+                            printers.remove(adapter); model.printEnded(error)
+                        }
+                        printers.add(adapter); model.printStarted()
+                        handoffDocumentPrint(this@DocumentActivity, adapter)
+                    }
                 })
             }
         }
@@ -106,7 +120,7 @@ class DocumentActivity : ComponentActivity() {
 
 @Composable
 fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, page: (Int) -> Unit,
-    back: () -> Unit, save: () -> Unit, external: (Boolean) -> Unit) {
+    back: () -> Unit, save: () -> Unit, external: (Boolean) -> Unit, print: () -> Unit = {}) {
     BackHandler(onBack = back)
     var zoom by rememberSaveable(ref, state.page) { mutableFloatStateOf(1f) }
     var offset by remember(ref, state.page) { mutableStateOf(Offset.Zero) }
@@ -128,6 +142,7 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
             if (state.busy) Text("Memuat dokumen terotorisasi…")
             state.error?.let { Text(documentProblem(it), color = LameColors.danger) }
             state.message?.let { Text(it, color = LameColors.info) }
+            if (state.printing) Text("Dialog cetak Android aktif; hasil cetak belum dikonfirmasi.")
             if (state.bitmap == null) {
                 LameSecondaryButton("Coba lagi", retry, Modifier.fillMaxWidth(), !state.busy)
             } else {
@@ -149,6 +164,8 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
                 LameButton("Simpan PDF", save, Modifier.fillMaxWidth(), !state.busy)
                 LameSecondaryButton("Bagikan PDF", { external(true) }, Modifier.fillMaxWidth(), !state.busy)
                 LameSecondaryButton("Buka dengan aplikasi PDF", { external(false) }, Modifier.fillMaxWidth(), !state.busy)
+                LameSecondaryButton("Cetak PDF", print, Modifier.fillMaxWidth(), !state.busy && !state.printing)
+                Text("Cetak A4, semua halaman. Jika printer tidak tersedia, pilih atau aktifkan layanan pada dialog Android. Batal tidak mengubah transaksi.", style = LameTypography.caption)
                 state.digest?.let { Text("SHA-256 konten sumber: $it. Bukan hash file atau tanda tangan digital.", style = LameTypography.caption) }
             }
         }

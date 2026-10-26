@@ -17,11 +17,11 @@ import org.junit.Test
 import java.io.File
 import java.util.UUID
 
-internal fun documentFixture(file: File): File {
+internal fun documentFixture(file: File, pages: Int = 3): File {
     file.parentFile!!.mkdirs()
     val pdf = PdfDocument()
     try {
-        repeat(3) { n ->
+        repeat(pages) { n ->
             val page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, n + 1).create())
             page.canvas.drawText("Lame - Nota uji ${n + 1} - Rp1.005", 40f, 80f, Paint().apply { textSize = 20f })
             pdf.finishPage(page)
