@@ -30,6 +30,18 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 // Manual application-scoped composition keeps DI simple at this stage.
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+    val documentRepository by lazy {
+        id.lame.app.documents.DocumentRepository(id.lame.app.documents.DocumentAccess(database),
+            id.lame.app.documents.HttpDocumentTransport(BuildConfig.API_BASE_URL),
+            java.io.File(appContext.cacheDir, "document-private")) { kind, business ->
+            when (kind.module) {
+                "purchase" -> purchaseCredentials.authorization(business)
+                "finance" -> financeCredentials.authorization(business)
+                "sales" -> salesCredentials.authorization(business)
+                else -> throw id.lame.app.documents.DocumentFault("ACCESS_REQUIRED")
+            }
+        }
+    }
     val database: AppDatabase by lazy {
         Room.databaseBuilder(appContext, AppDatabase::class.java, BuildConfig.LOCAL_DATABASE_NAME)
             .addMigrations(WEIGHING_MIGRATION_1_2, PURCHASE_MIGRATION_2_3, FINANCE_MIGRATION_3_4, FINANCE_UI_MIGRATION_4_5, INVENTORY_MIGRATION_5_6, SALES_MIGRATION_6_7, OWNER_MIGRATION_7_8).addCallback(WEIGHING_CALLBACK).addCallback(PURCHASE_CALLBACK).addCallback(FINANCE_CALLBACK).addCallback(FINANCE_UI_CALLBACK).addCallback(INVENTORY_CALLBACK).addCallback(SALES_CALLBACK).build()

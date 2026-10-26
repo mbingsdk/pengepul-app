@@ -1,5 +1,8 @@
 package id.lame.app.purchase.ui
 
+import id.lame.app.documents.DocumentButton
+import id.lame.app.documents.DocumentKind
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -314,6 +317,7 @@ private fun PurchaseHistory(w: PurchaseWorkspace) {
             Text("Alasan: ${w.adjustmentHistory[v.adjustmentId]?.reason.orEmpty()}")
         }
         Text("Revisi pembelian ${v.revision} · ${if (v.revision <= w.purchase.acceptedRevision) "Diterima server" else "Final di HP, belum terkirim"}")
+        if (v.revision <= w.purchase.acceptedRevision) DocumentButton(DocumentKind.PURCHASE_FINAL, w.purchase.businessId, w.purchase.id, v.id)
         val lines = Json.parseToJsonElement(v.canonical).jsonObject.getValue("segments").jsonArray
         val names = w.versionNames[v.sourceId].orEmpty()
         lines.forEach { line -> val a = line.jsonArray
@@ -392,6 +396,8 @@ private fun sourceDescription(entry: id.lame.app.purchase.PurchaseEntry, names: 
     state.remoteVersions.forEachIndexed { index, v ->
         Text(if (index == 0) "Pembelian asli" else "Penyesuaian $index", style = LameTypography.titleMedium)
         v["grand_total_rupiah"]?.jsonPrimitive?.longOrNull?.let { MoneyText(it) }
+        val source = state.remoteDetail?.text("id").orEmpty()
+        if (state.business != null && source.isNotEmpty() && v.text("id").isNotEmpty()) DocumentButton(DocumentKind.PURCHASE_FINAL, state.business, source, v.text("id"))
         if (index > 0) {
             v["delta_rupiah"]?.jsonPrimitive?.longOrNull?.let { Text("Perubahan nilai pembelian: ${if (it > 0) "+" else ""}${formatMoney(it)}") }
             Text("Alasan: ${v.text("reason")}")

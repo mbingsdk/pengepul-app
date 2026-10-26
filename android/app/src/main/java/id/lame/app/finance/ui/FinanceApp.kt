@@ -1,5 +1,8 @@
 package id.lame.app.finance.ui
 
+import id.lame.app.documents.DocumentButton
+import id.lame.app.documents.DocumentKind
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -151,6 +154,7 @@ fun financeDateLabel(time: Long): String = DateFormat.getDateTimeInstance(DateFo
             Text("Perubahan utang ${formatMoney(e.payableDelta)} · kasbon ${formatMoney(e.advanceDelta)}", style = LameTypography.numericTable)
             Text(e.reason)
             Text("${financeDateLabel(financeTime(e.postedAt))} · ${e.sourceId}", style = LameTypography.caption)
+            if (e.kind == "PAYMENT") DocumentButton(DocumentKind.SUPPLIER_PAYMENT, w.access.businessId, e.sourceId, actor = w.access.userId)
             HorizontalDivider(color = LameColors.border)
         }
     }

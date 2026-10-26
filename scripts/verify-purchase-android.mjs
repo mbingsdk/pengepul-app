@@ -42,6 +42,7 @@ const finance = process.argv.includes('--finance');
 const financeUi = process.argv.includes('--finance-ui');
 const inventory = process.argv.includes('--inventory');
 const sales = process.argv.includes('--sales');
+const documents = process.argv.includes('--documents');
 const ownerDaily = process.argv.includes('--owner-daily');
 const volume = process.argv.includes('--volume');
 const ui = process.argv.includes('--ui') || reliability || volume;
@@ -94,7 +95,7 @@ const compose = (args, capture = false) =>
     capture,
   );
 try {
-  if (ownerDaily) {
+  if (ownerDaily || documents) {
     // Daily smoke uses the already verified APKs; do not repeat unrelated suites.
     for (const apk of [
       'debug/app-debug.apk',
@@ -114,23 +115,27 @@ try {
       'test',
       '-tags=integration,androidacceptance',
       '-run',
-      ownerDaily
-        ? '^TestAndroidOwnerDailySmoke$'
-        : sales
-          ? '^TestAndroidSalesAcceptance$'
-          : inventory
-            ? '^TestAndroidInventoryAcceptance$'
-            : financeUi
-              ? '^TestAndroidFinanceUIAcceptance$'
-              : finance
-                ? '^TestAndroidFinanceAcceptance$'
-                : ui
-                  ? '^TestAndroidPurchaseUIAcceptance$'
-                  : '^TestAndroidPurchaseAcceptance$',
+      documents
+        ? '^TestAndroidDocumentSmoke$'
+        : ownerDaily
+          ? '^TestAndroidOwnerDailySmoke$'
+          : sales
+            ? '^TestAndroidSalesAcceptance$'
+            : inventory
+              ? '^TestAndroidInventoryAcceptance$'
+              : financeUi
+                ? '^TestAndroidFinanceUIAcceptance$'
+                : finance
+                  ? '^TestAndroidFinanceAcceptance$'
+                  : ui
+                    ? '^TestAndroidPurchaseUIAcceptance$'
+                    : '^TestAndroidPurchaseAcceptance$',
       '-count=1',
       ui ? '-timeout=15m' : '-timeout=10m',
       '-v',
-      sales || ownerDaily ? './internal/salesapi' : './internal/purchase',
+      sales || ownerDaily || documents
+        ? './internal/salesapi'
+        : './internal/purchase',
     ],
     join(root, 'backend'),
   );

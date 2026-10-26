@@ -1,5 +1,8 @@
 package id.lame.app.sales.ui
 
+import id.lame.app.documents.DocumentButton
+import id.lame.app.documents.DocumentKind
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -69,7 +72,7 @@ import java.util.Date
          Text("Pembayaran pending tidak mengubah saldo. Histori dan saldo diambil pada waktu terpisah.")
          LameSecondaryButton("Perbarui piutang",{model.loadReceivable(id)},Modifier.fillMaxWidth(),!s.busy)
          if("customer.payment" in w.scopes)LameButton("Catat pembayaran",{model.payment(id)},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")
-         s.history.forEach{e->Text(when(e.kind){"OPENING"->"Saldo awal";"SALE"->"Penjualan final";else->"Pembayaran diterima"},style=LameTypography.label);MoneyText(e.amountRupiah);Text(e.reason);Text(e.postedAt,style=LameTypography.caption);Text("Sumber ${e.sourceId}",style=LameTypography.caption);HorizontalDivider(color=LameColors.border)}
+         s.history.forEach{e->Text(when(e.kind){"OPENING"->"Saldo awal";"SALE"->"Penjualan final";else->"Pembayaran diterima"},style=LameTypography.label);MoneyText(e.amountRupiah);Text(e.reason);Text(e.postedAt,style=LameTypography.caption);Text("Sumber ${e.sourceId}",style=LameTypography.caption);if(e.kind=="PAYMENT")DocumentButton(DocumentKind.CUSTOMER_PAYMENT,w.access.businessId,e.sourceId,actor=w.access.userId);HorizontalDivider(color=LameColors.border)}
         }
        }
        else->SalesHome(s,model)
@@ -119,7 +122,7 @@ import java.util.Date
  LameSecondaryButton("Perbarui penjualan",{m.loadSale(s.selected.orEmpty())},Modifier.fillMaxWidth(),!s.busy)
  if(d==null){Text("Snapshot lengkap belum tersedia. Sinkronkan draf lalu muat penjualan sebelum review.");return}
  Text("${d.state} · revisi ${d.draft.revision}");SaleLines(d.draft,w)
- d.final?.let{Text("Receipt final ${it.receipt.operationId}");Text("Diterima ${it.receipt.acceptedAt}");Text("Snapshot final tidak berubah saat data pelanggan diperbarui.")}
+ d.final?.let{Text("Receipt final ${it.receipt.operationId}");Text("Diterima ${it.receipt.acceptedAt}");Text("Snapshot final tidak berubah saat data pelanggan diperbarui.");if(it.receipt.status=="FINALIZED" && it.receipt.sourceId==d.draft.id) DocumentButton(DocumentKind.SALE_FINAL,w.access.businessId,d.draft.id,actor=w.access.userId)}
  if(d.state!="FINALIZED"&&"sales.write" in w.scopes){
   LameSecondaryButton("Ubah draf penjualan",m::editSale,Modifier.fillMaxWidth(),!s.busy)
   LameButton("Siapkan review server",m::prepareReview,Modifier.fillMaxWidth(),!s.busy)
