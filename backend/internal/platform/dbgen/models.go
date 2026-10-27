@@ -159,6 +159,28 @@ type Membership struct {
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 
+type PlatformDirectoryAudit struct {
+	ID                int64              `json:"id"`
+	GrantID           pgtype.UUID        `json:"grant_id"`
+	Action            string             `json:"action"`
+	RecordedAt        pgtype.Timestamptz `json:"recorded_at"`
+	OperatorReference string             `json:"operator_reference"`
+	ApprovalReference string             `json:"approval_reference"`
+	Reason            string             `json:"reason"`
+}
+
+type PlatformOperatorGrant struct {
+	ID                pgtype.UUID        `json:"id"`
+	OperatorID        pgtype.UUID        `json:"operator_id"`
+	OperatorReference string             `json:"operator_reference"`
+	TokenHash         []byte             `json:"token_hash"`
+	Role              string             `json:"role"`
+	Scope             string             `json:"scope"`
+	IssuedAt          pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
+}
+
 type Purchase struct {
 	BusinessID         pgtype.UUID        `json:"business_id"`
 	ID                 pgtype.UUID        `json:"id"`

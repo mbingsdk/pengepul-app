@@ -160,6 +160,12 @@ remain unvalidated; passing local acceptance does not certify delivery or legal 
 
 ## Phase 7 — SaaS Platform
 
+M1 delivers the [Platform Tenant Directory](PLATFORM_TENANT_DIRECTORY.md): separate
+explicitly provisioned operator access, a read-only PostgreSQL identity API and
+the native React Daftar Usaha page. Local targeted verification passed; hosted CI
+is unverified. Existing business identity has no status/subscription fields, so
+none are inferred. The broader features below remain future scope.
+
 Build:
 - platform admin web;
 - tenant status;

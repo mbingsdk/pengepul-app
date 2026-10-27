@@ -1,5 +1,13 @@
 # Security Baseline
 
+Phase 7 M1 [Platform Tenant Directory](PLATFORM_TENANT_DIRECTORY.md) uses independent
+platform operator identities and `platform.tenants.read` grants, never tenant
+roles/devices. Explicit private-file provisioning requires independent approval,
+reason and expiry (configured 1–8 hour ceiling, no default). Bearers are hashed
+server-side and held only in browser tab memory. Every read checks scope,
+revocation and expiry under grant locks, with immutable security audit and no
+transaction/cutover data. There is no public enrollment or tenant impersonation.
+
 Phase 5 M2 [Owner Operations API](OWNER_OPERATIONS_API.md) derives tenant/actor from
 one valid existing module credential, then revalidates that primary under the M1
 snapshot locks and final expiry check. Additional explicit source headers must

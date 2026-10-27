@@ -60,6 +60,10 @@ The foundation includes Go health endpoints, PostgreSQL, Android, admin-web, and
 CI. Phase 1A adds offline Android field weighing with auditable corrections and
 device synchronization. See [the Phase 1A contract](./docs/PHASE1_WEIGHING.md).
 
+Web Admin now includes [Daftar Usaha](./docs/PLATFORM_TENANT_DIRECTORY.md) (Phase 7 M1),
+connected to PostgreSQL through a read-only API with separately provisioned platform
+operator access. Tenant credentials do not authorize this directory.
+
 The [Phase 1B.1 M1 foundation](./docs/PHASE1_PURCHASE.md) adds database/domain rules
 and shared Go/Kotlin golden tests. Purchase APIs/UI, payments, ledger and inventory
 are not part of M1. [M2 now exposes the authorized Go Purchase API](./docs/PURCHASE_API.md)

@@ -135,6 +135,102 @@ main {
 .button:active {
   background: var(--color-brand-pressed);
 }
+.button {
+  cursor: pointer;
+}
+.button:disabled {
+  cursor: not-allowed;
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
+}
+input {
+  font: var(--type-body);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: var(--stroke) solid var(--color-control-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  min-height: var(--size-touch);
+  min-width: 0;
+  max-width: 100%;
+}
+label {
+  display: block;
+  font: var(--type-label);
+}
+.actions,
+.directory-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.directory-toolbar {
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+.directory-toolbar form {
+  display: grid;
+  gap: var(--space-2);
+}
+.directory-results,
+.credential-form,
+.credential-form input {
+  width: 100%;
+}
+.tenant-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-4) 0;
+  background: var(--color-surface);
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.tenant-list li + li {
+  border-top: var(--stroke) solid var(--color-border);
+}
+.tenant-list summary {
+  cursor: pointer;
+  padding: var(--space-4);
+  min-height: var(--size-touch);
+  overflow-wrap: anywhere;
+}
+.tenant-list summary span {
+  margin-left: var(--space-4);
+  color: var(--color-text-secondary);
+}
+.tenant-list summary .detail-label {
+  color: var(--color-info);
+}
+.tenant-list dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border-top: var(--stroke) solid var(--color-border);
+}
+.tenant-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mono {
+  font: var(--type-mono-meta);
+}
+[role='alert'] {
+  color: var(--color-danger);
+}
+@media (max-width: 36rem) {
+  .tenant-list dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tenant-list summary span {
+    display: block;
+    margin-left: 0;
+  }
+}
 .button--secondary {
   background: var(--color-surface);
   color: var(--color-text-primary);

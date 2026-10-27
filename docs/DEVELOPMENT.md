@@ -1,5 +1,10 @@
 # Local development
 
+Phase 7 M1 [Platform Tenant Directory](PLATFORM_TENANT_DIRECTORY.md) adds migration
+000015, explicit `provision-platform` issue/revoke commands and the live Web Admin
+`/tenants` page. Follow its private credential and approved-expiry procedure before
+opening the directory; existing tenant grants do not work. No cutover is needed.
+
 Phase 1B.2 M1 adds migration 000007 and the [supplier ledger foundation](SUPPLIER_LEDGER.md).
 It leaves financial activation disabled. Use `verify:infra` / `verify:infra:race`
 for disposable cutover tests; no activation CLI/API is provided. M2 adds migration
