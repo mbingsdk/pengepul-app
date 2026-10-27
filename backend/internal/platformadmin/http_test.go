@@ -31,6 +31,7 @@ func TestStrictTransportAndSafeErrors(t *testing.T) {
 		{"POST", "", token, 405}, {"HEAD", "", token, 405}, {"GET", "?limit=0", token, 400},
 		{"GET", "?limit=101", token, 400}, {"GET", "?role=PLATFORM_ADMIN", token, 400},
 		{"GET", "?q=a&q=b", token, 400}, {"GET", "?cursor=invalid", token, 400}, {"GET", "?q=%00", token, 400},
+		{"GET", "?status=", token, 400}, {"GET", "?status=active", token, 400}, {"GET", "?status=UNKNOWN", token, 400}, {"GET", "?status=UNSET&status=ACTIVE", token, 400},
 		{"GET", "", token, 503},
 	} {
 		r := httptest.NewRequest(tc.method, "/v1/platform/tenants"+tc.path, nil)
@@ -70,9 +71,54 @@ func TestStrictTransportAndSafeErrors(t *testing.T) {
 		t.Fatal(w.Code, w.Body.String())
 	}
 }
+
+func TestLifecycleFilterAndNoWriteRoutes(t *testing.T) {
+	id := "00000000-0000-4000-8000-000000000001"
+	q := Query{Limit: 1, Search: "kebun", Status: Unset, Cursor: nextCursor(id, "kebun", Unset)}
+	if _, e := q.validate(); e != nil {
+		t.Fatal(e)
+	}
+	for _, s := range []LifecycleStatus{"", Active, Suspended, Closed} {
+		q.Status = s
+		if _, e := q.validate(); e == nil {
+			t.Fatal("cursor crossed status filter", s)
+		}
+	}
+	token := tokenPrefix + strings.Repeat("a", 64)
+	mux := http.NewServeMux()
+	calls := 0
+	Service{directoryFunc(func(_ context.Context, _ string, q Query) (Page, error) {
+		calls++
+		if !q.Status.valid() {
+			t.Fatal(q)
+		}
+		return Page{Tenants: []Tenant{}}, nil
+	})}.Register(mux)
+	for _, status := range []LifecycleStatus{Unset, Active, Suspended, Closed} {
+		r := httptest.NewRequest("GET", "/v1/platform/tenants?status="+string(status), nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatal(w.Code)
+		}
+	}
+	for _, action := range []string{"activate", "suspend", "close"} {
+		r := httptest.NewRequest("POST", "/v1/platform/tenants/"+id+"/"+action, nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != 404 {
+			t.Fatal("write route exists", w.Code)
+		}
+	}
+	if calls != 4 {
+		t.Fatal(calls)
+	}
+}
 func TestCursorBoundToSearchAndLimits(t *testing.T) {
 	id := "00000000-0000-4000-8000-000000000001"
-	q := Query{Search: "Usaha %_", Limit: 1, Cursor: nextCursor(id, "Usaha %_")}
+	q := Query{Search: "Usaha %_", Limit: 1, Cursor: nextCursor(id, "Usaha %_", "")}
 	after, e := q.validate()
 	if e != nil || after != id {
 		t.Fatal(after, e)

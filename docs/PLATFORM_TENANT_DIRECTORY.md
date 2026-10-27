@@ -7,7 +7,10 @@ not tenant impersonation or a transaction dashboard.
 
 ## Data and API
 
-`GET /v1/platform/tenants?q=nama&limit=25&cursor=...`
+`GET /v1/platform/tenants?q=nama&status=UNSET&limit=25&cursor=...`
+
+[M2 lifecycle foundation](PLATFORM_TENANT_LIFECYCLE.md) adds explicit UNSET baseline
+evidence, optional validated status filtering and read-only lifecycle details.
 
 - Requires one `Authorization: Bearer <platform credential>` header. No cookies,
   tenant bearer, client role/actor override or query-string credential is accepted.
@@ -15,16 +18,17 @@ not tenant impersonation or a transaction dashboard.
   Unicode characters / 480 bytes, no controls. `%` and `_` are literal characters.
 - `limit`: 1–100, default 25. UUID keyset order, `limit + 1` lookahead; no total count.
   `next_cursor` is omitted on the last page. Cursor is bound to the exact normalized
-  search; changing the search requires restarting pagination. Cursor is a position,
+  search and status; changing either requires restarting pagination. Cursor is a position,
   not an authorization credential or a frozen cross-page snapshot.
-- `tenants` contains only `id`, `name`, `timezone`, `created_at` from `businesses`.
+- `tenants` contains `id`, `name`, `timezone`, `created_at` from `businesses`, plus
+  M2 `lifecycle` (status, revision, recorded_at, origin) from its immutable baseline.
   No joins to memberships, contacts, devices, transactions, cutovers or grants.
   `observed_at` and `access_expires_at` describe the read and current access.
 - Identity rows and their observation timestamp use one SELECT snapshot. Empty
   results use the final server observation time. Across pages, newly inserted UUIDs
   before the cursor or renamed businesses can require a refresh from page one.
-- Existing `businesses` has **no status, phone, address or subscription columns**.
-  The UI says “Status usaha: Belum tersedia dalam data usaha”; it never infers
+- `businesses` still has no phone/address/subscription columns. Lifecycle is now
+  explicit separate evidence; legacy and new tenants are UNSET, never inferred
   ACTIVE/trial/paid from existence, membership or financial activation.
 
 Responses are `no-store`, `nosniff`, JSON. Errors contain only a safe `code`:

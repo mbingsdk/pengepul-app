@@ -163,8 +163,11 @@ remain unvalidated; passing local acceptance does not certify delivery or legal 
 M1 delivers the [Platform Tenant Directory](PLATFORM_TENANT_DIRECTORY.md): separate
 explicitly provisioned operator access, a read-only PostgreSQL identity API and
 the native React Daftar Usaha page. Local targeted verification passed; hosted CI
-is unverified. Existing business identity has no status/subscription fields, so
-none are inferred. The broader features below remain future scope.
+is unverified. [M2 lifecycle foundation](PLATFORM_TENANT_LIFECYCLE.md) records an
+immutable UNSET baseline for existing/new tenants and adds read-only status filters
+and details. All transitions/enforcement/recovery remain proposals awaiting approval;
+subscription, cutovers and tenant access are independent and unchanged.
+The broader features below remain future scope.
 
 Build:
 - platform admin web;

@@ -5,6 +5,8 @@ import {
   directorySession,
   loadDirectory,
   type Page,
+  lifecycleLabels,
+  type LifecycleStatus,
 } from './directory';
 import { DirectoryResult, TenantDirectory } from './TenantDirectory';
 
@@ -16,6 +18,12 @@ const page: Page = {
       name: '<script>unsafe</script>',
       timezone: 'Asia/Makassar',
       created_at: '2026-01-01T00:00:00Z',
+      lifecycle: {
+        status: 'UNSET',
+        revision: 1,
+        recorded_at: '2026-10-27T00:00:00Z',
+        origin: 'MIGRATION_000016',
+      },
     },
   ],
   observed_at: '2026-10-27T00:00:00Z',
@@ -34,7 +42,17 @@ describe('directory transport', () => {
         JSON.stringify({
           ...page,
           secret: 'hidden',
-          tenants: [{ ...page.tenants[0], balance: 999, token: 'hidden' }],
+          tenants: [
+            {
+              ...page.tenants[0],
+              balance: 999,
+              token: 'hidden',
+              lifecycle: {
+                ...page.tenants[0].lifecycle,
+                approval_reference: 'private',
+              },
+            },
+          ],
         }),
       ),
     );
@@ -152,6 +170,7 @@ describe('memory-only session lifecycle', () => {
       'new',
       'next',
       expect.any(AbortSignal),
+      '',
     );
   });
 });
@@ -184,10 +203,98 @@ describe('Indonesian UI states', () => {
     expect(html).toContain('&lt;script&gt;unsafe&lt;/script&gt;');
     expect(html).not.toContain('<script>');
     expect(html).toContain(page.tenants[0].id);
-    expect(html).toContain('Belum tersedia dalam data usaha');
+    expect(html).toContain('Belum ditetapkan (UNSET)');
+    expect(html).toContain('Migrasi awal lifecycle');
     expect(html).not.toContain('Rp');
     const login = renderToStaticMarkup(<TenantDirectory />);
     expect(login).toContain('type="password"');
     expect(login).not.toContain(token);
+  });
+});
+
+describe('lifecycle status foundation', () => {
+  it('filters with exact status and rejects missing/unknown lifecycle evidence', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify(page)));
+    vi.stubGlobal('fetch', fetcher);
+    await loadDirectory(token, '', '', new AbortController().signal, 'UNSET');
+    expect(fetcher).toHaveBeenCalledWith(
+      '/api/v1/platform/tenants?q=&limit=25&status=UNSET',
+      expect.anything(),
+    );
+    for (const lifecycle of [
+      undefined,
+      { ...page.tenants[0].lifecycle, status: 'UNKNOWN' },
+      { ...page.tenants[0].lifecycle, origin: 'operator-secret' },
+      { ...page.tenants[0].lifecycle, recorded_at: 'bad' },
+      { ...page.tenants[0].lifecycle, revision: 0 },
+    ]) {
+      fetcher.mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            ...page,
+            tenants: [{ ...page.tenants[0], lifecycle }],
+          }),
+        ),
+      );
+      await expect(
+        loadDirectory(token, '', '', new AbortController().signal),
+      ).rejects.toThrow('INVALID_RESPONSE');
+    }
+  });
+  it('passes status through retry/session requests and cancels old filter responses', async () => {
+    let resolveOld!: (page: Page) => void;
+    const loader = vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise<Page>((r) => {
+          resolveOld = r;
+        }),
+      )
+      .mockResolvedValue({ ...page, tenants: [] });
+    const session = directorySession(token, loader);
+    const old = session.load('', 'old-cursor', 'UNSET');
+    await session.load('', '', 'ACTIVE');
+    resolveOld(page);
+    await old;
+    expect(session.snapshot().page?.tenants).toEqual([]);
+    expect(loader).toHaveBeenLastCalledWith(
+      token,
+      '',
+      '',
+      expect.any(AbortSignal),
+      'ACTIVE',
+    );
+    session.clear();
+  });
+  it('renders each known label as read-only data, no transition controls or subscription claim', () => {
+    for (const [status, label] of Object.entries(lifecycleLabels)) {
+      const html = renderToStaticMarkup(
+        <DirectoryResult
+          state={{
+            kind: 'ready',
+            page: {
+              ...page,
+              tenants: [
+                {
+                  ...page.tenants[0],
+                  lifecycle: {
+                    ...page.tenants[0].lifecycle,
+                    status: status as LifecycleStatus,
+                    origin: 'BUSINESS_CREATED',
+                  },
+                },
+              ],
+            },
+          }}
+        />,
+      );
+      expect(html).toContain(label);
+      expect(html).toContain('Pembuatan usaha');
+      expect(html).toContain('bukan persetujuan operator');
+      expect(html).not.toContain('<button');
+      expect(html).not.toContain('trial');
+    }
   });
 });

@@ -45,12 +45,17 @@ func (s Service) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for k, v := range values {
-		if (k != "q" && k != "cursor" && k != "limit") || len(v) != 1 {
+		if (k != "q" && k != "cursor" && k != "limit" && k != "status") || len(v) != 1 {
 			fail(400, "INVALID_REQUEST")
 			return
 		}
 	}
 	q := Query{Search: strings.TrimSpace(values.Get("q")), Cursor: values.Get("cursor"), Limit: 25}
+	q.Status = LifecycleStatus(values.Get("status"))
+	if values.Has("status") && q.Status == "" {
+		fail(400, "INVALID_REQUEST")
+		return
+	}
 	if values.Has("limit") {
 		q.Limit, e = strconv.Atoi(values.Get("limit"))
 		if e != nil {

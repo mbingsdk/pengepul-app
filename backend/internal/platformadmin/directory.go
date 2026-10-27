@@ -29,6 +29,7 @@ type Tenant struct {
 	Name      string    `json:"name"`
 	Timezone  string    `json:"timezone"`
 	CreatedAt time.Time `json:"created_at"`
+	Lifecycle Lifecycle `json:"lifecycle"`
 }
 type Page struct {
 	Tenants         []Tenant  `json:"tenants"`
@@ -39,10 +40,12 @@ type Page struct {
 type Query struct {
 	Search, Cursor string
 	Limit          int
+	Status         LifecycleStatus
 }
 type cursor struct {
-	After      string `json:"after"`
-	SearchHash string `json:"search_hash"`
+	After      string          `json:"after"`
+	SearchHash string          `json:"search_hash"`
+	Status     LifecycleStatus `json:"status,omitempty"`
 }
 type Store struct{ Pool *pgxpool.Pool }
 
@@ -58,6 +61,9 @@ func validToken(s string) bool {
 	return e == nil
 }
 func (q Query) validate() (string, error) {
+	if q.Status != "" && !q.Status.valid() {
+		return "", ErrRequest
+	}
 	if q.Limit < 1 || q.Limit > 100 || len(q.Search) > 480 || !utf8.ValidString(q.Search) || utf8.RuneCountInString(q.Search) > 120 || strings.IndexFunc(q.Search, unicode.IsControl) >= 0 {
 		return "", ErrRequest
 	}
@@ -74,7 +80,7 @@ func (q Query) validate() (string, error) {
 	var c cursor
 	d := json.NewDecoder(strings.NewReader(string(b)))
 	d.DisallowUnknownFields()
-	if d.Decode(&c) != nil || !validID(c.After) || c.SearchHash != searchHash(q.Search) {
+	if d.Decode(&c) != nil || !validID(c.After) || c.SearchHash != searchHash(q.Search) || c.Status != q.Status {
 		return "", ErrRequest
 	}
 	canonical, _ := json.Marshal(c)
@@ -84,8 +90,8 @@ func (q Query) validate() (string, error) {
 	return c.After, nil
 }
 func searchHash(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
-func nextCursor(id, search string) string {
-	b, _ := json.Marshal(cursor{id, searchHash(search)})
+func nextCursor(id, search string, status LifecycleStatus) string {
+	b, _ := json.Marshal(cursor{id, searchHash(search), status})
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
@@ -119,17 +125,23 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 	}
 	out := Page{Tenants: []Tenant{}, AccessExpiresAt: expiry}
 	// This single statement gives items and observed_at one PostgreSQL snapshot.
-	rows, e := tx.Query(ctx, `SELECT id::text,name,timezone,created_at,statement_timestamp() FROM businesses
- WHERE ($1='' OR strpos(lower(name),lower($1))>0) AND ($2='' OR id>NULLIF($2,'')::uuid)
- ORDER BY id LIMIT $3`, q.Search, after, q.Limit+1)
+	rows, e := tx.Query(ctx, `SELECT b.id::text,b.name,b.timezone,b.created_at,
+ l.status,l.revision,l.recorded_at,l.origin,statement_timestamp()
+ FROM businesses b LEFT JOIN tenant_lifecycle_events l ON l.business_id=b.id
+ WHERE ($1='' OR strpos(lower(b.name),lower($1))>0) AND ($2='' OR b.id>NULLIF($2,'')::uuid)
+ AND ($4='' OR l.status=$4 OR l.business_id IS NULL)
+ ORDER BY b.id LIMIT $3`, q.Search, after, q.Limit+1, string(q.Status))
 	if e != nil {
 		return empty, e
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var t Tenant
-		if e = rows.Scan(&t.ID, &t.Name, &t.Timezone, &t.CreatedAt, &out.ObservedAt); e != nil {
+		if e = rows.Scan(&t.ID, &t.Name, &t.Timezone, &t.CreatedAt, &t.Lifecycle.Status, &t.Lifecycle.Revision, &t.Lifecycle.RecordedAt, &t.Lifecycle.Origin, &out.ObservedAt); e != nil {
 			return empty, e
+		}
+		if !t.Lifecycle.valid() {
+			return empty, errors.New("incomplete lifecycle evidence")
 		}
 		out.Tenants = append(out.Tenants, t)
 	}
@@ -139,7 +151,7 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 	rows.Close()
 	if len(out.Tenants) > q.Limit {
 		out.Tenants = out.Tenants[:q.Limit]
-		out.NextCursor = nextCursor(out.Tenants[q.Limit-1].ID, q.Search)
+		out.NextCursor = nextCursor(out.Tenants[q.Limit-1].ID, q.Search, q.Status)
 	}
 	var now time.Time
 	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {

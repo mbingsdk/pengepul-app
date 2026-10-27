@@ -626,6 +626,14 @@ type SupplierOpeningPosition struct {
 	Reason        string      `json:"reason"`
 }
 
+type TenantLifecycleEvent struct {
+	BusinessID pgtype.UUID        `json:"business_id"`
+	Revision   int64              `json:"revision"`
+	Status     string             `json:"status"`
+	RecordedAt pgtype.Timestamptz `json:"recorded_at"`
+	Origin     string             `json:"origin"`
+}
+
 type User struct {
 	ID        pgtype.UUID        `json:"id"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`

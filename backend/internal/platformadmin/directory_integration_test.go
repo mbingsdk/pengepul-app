@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func directoryDB(t *testing.T) *pgxpool.Pool {
+func directoryDB(t *testing.T, through ...string) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
 	url := os.Getenv("TEST_DATABASE_URL")
@@ -58,6 +58,9 @@ func directoryDB(t *testing.T) *pgxpool.Pool {
 		t.Fatal(e)
 	}
 	for _, path := range paths {
+		if len(through) > 0 && filepath.Base(path)[:6] > through[0] {
+			continue
+		}
 		b, e := os.ReadFile(path)
 		if e != nil {
 			t.Fatal(e)
@@ -152,12 +155,21 @@ func TestDirectoryAuthorizationPaginationAndAudit(t *testing.T) {
 		var rows []map[string]json.RawMessage
 		_ = json.Unmarshal(raw["tenants"], &rows)
 		for _, row := range rows {
-			if len(row) != 4 {
+			if len(row) != 5 {
 				t.Fatal("unexpected tenant fields", row)
 			}
-			for _, k := range []string{"id", "name", "timezone", "created_at"} {
+			for _, k := range []string{"id", "name", "timezone", "created_at", "lifecycle"} {
 				if row[k] == nil {
 					t.Fatal("missing identity", k)
+				}
+			}
+			var lifecycle map[string]json.RawMessage
+			if e = json.Unmarshal(row["lifecycle"], &lifecycle); e != nil || len(lifecycle) != 4 {
+				t.Fatal("unsafe lifecycle fields", lifecycle, e)
+			}
+			for _, k := range []string{"status", "revision", "recorded_at", "origin"} {
+				if lifecycle[k] == nil {
+					t.Fatal("missing lifecycle field", k)
 				}
 			}
 		}

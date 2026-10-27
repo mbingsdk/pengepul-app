@@ -1,5 +1,11 @@
 # Security Baseline
 
+Phase 7 M2 [tenant lifecycle](PLATFORM_TENANT_LIFECYCLE.md) is administrative read
+metadata only. Migration 000016 records immutable UNSET baselines, not activation.
+The read grant cannot transition lifecycle; the database baseline-only gate blocks
+transitions pending an approved write policy. No auto-revoke, tenant access change,
+subscription inference or financial/inventory/receivable activation is introduced.
+
 Phase 7 M1 [Platform Tenant Directory](PLATFORM_TENANT_DIRECTORY.md) uses independent
 platform operator identities and `platform.tenants.read` grants, never tenant
 roles/devices. Explicit private-file provisioning requires independent approval,

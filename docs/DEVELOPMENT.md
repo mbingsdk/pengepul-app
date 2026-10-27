@@ -1,5 +1,11 @@
 # Local development
 
+Phase 7 M2 adds migration 000016 and [tenant lifecycle](PLATFORM_TENANT_LIFECYCLE.md):
+existing/new businesses receive immutable UNSET baselines, readable/filterable
+with the unchanged M1 platform read grant. Transition APIs and enforcement are
+not implemented. Apply migrations before using the updated Web Admin; do not
+interpret UNSET as a cutover or access decision.
+
 Phase 7 M1 [Platform Tenant Directory](PLATFORM_TENANT_DIRECTORY.md) adds migration
 000015, explicit `provision-platform` issue/revoke commands and the live Web Admin
 `/tenants` page. Follow its private credential and approved-expiry procedure before

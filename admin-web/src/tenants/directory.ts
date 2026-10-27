@@ -1,8 +1,25 @@
+export const lifecycleLabels = {
+  UNSET: 'Belum ditetapkan',
+  ACTIVE: 'Aktif',
+  SUSPENDED: 'Ditangguhkan',
+  CLOSED: 'Ditutup',
+} as const;
+export type LifecycleStatus = keyof typeof lifecycleLabels;
+export type LifecycleFilter = LifecycleStatus | '';
+export const isLifecycleStatus = (v: unknown): v is LifecycleStatus =>
+  typeof v === 'string' && Object.hasOwn(lifecycleLabels, v);
+export type Lifecycle = {
+  status: LifecycleStatus;
+  revision: number;
+  recorded_at: string;
+  origin: 'MIGRATION_000016' | 'BUSINESS_CREATED';
+};
 export type Tenant = {
   id: string;
   name: string;
   timezone: string;
   created_at: string;
+  lifecycle: Lifecycle;
 };
 export type Page = {
   tenants: Tenant[];
@@ -28,9 +45,14 @@ export async function loadDirectory(
   search: string,
   cursor: string,
   signal: AbortSignal,
+  status: LifecycleFilter = '',
 ): Promise<Page> {
   if (!validCredential(token)) throw new AccessDenied();
   const query = new URLSearchParams({ q: search, limit: '25' });
+  if (status) {
+    if (!isLifecycleStatus(status)) throw new Error('INVALID_FILTER');
+    query.set('status', status);
+  }
   if (cursor) query.set('cursor', cursor);
   const response = await fetch(`/api/v1/platform/tenants?${query}`, {
     signal,
@@ -61,7 +83,13 @@ export async function loadDirectory(
       !uuid.test(t.id) ||
       typeof t.name !== 'string' ||
       typeof t.timezone !== 'string' ||
-      !date(t.created_at)
+      !date(t.created_at) ||
+      !object(t.lifecycle) ||
+      !isLifecycleStatus(t.lifecycle.status) ||
+      t.lifecycle.revision !== 1 ||
+      !date(t.lifecycle.recorded_at) ||
+      (t.lifecycle.origin !== 'MIGRATION_000016' &&
+        t.lifecycle.origin !== 'BUSINESS_CREATED')
     )
       throw new Error('INVALID_RESPONSE');
     return {
@@ -69,6 +97,12 @@ export async function loadDirectory(
       name: t.name,
       timezone: t.timezone,
       created_at: t.created_at,
+      lifecycle: {
+        status: t.lifecycle.status,
+        revision: t.lifecycle.revision,
+        recorded_at: t.lifecycle.recorded_at,
+        origin: t.lifecycle.origin,
+      },
     };
   });
   if (new Set(tenants.map((t) => t.id)).size !== tenants.length)
@@ -108,14 +142,20 @@ export function directorySession(token: string, loader = loadDirectory) {
     },
     snapshot: () => state,
     clear,
-    async load(search: string, cursor: string) {
+    async load(search: string, cursor: string, status: LifecycleFilter = '') {
       clear();
       const current = generation;
       controller = new AbortController();
       emit({ kind: 'loading' });
       const started = performance.now();
       try {
-        const page = await loader(token, search, cursor, controller.signal);
+        const page = await loader(
+          token,
+          search,
+          cursor,
+          controller.signal,
+          status,
+        );
         if (current !== generation) return;
         const ttl =
           Math.min(

@@ -4,7 +4,14 @@ import {
   LameEmptyState,
   LameStatusChip,
 } from '../design-system/components';
-import { directorySession, validCredential, type State } from './directory';
+import {
+  directorySession,
+  validCredential,
+  lifecycleLabels,
+  isLifecycleStatus,
+  type LifecycleFilter,
+  type State,
+} from './directory';
 
 const displayDate = (value: string) =>
   new Intl.DateTimeFormat('id-ID', {
@@ -45,6 +52,7 @@ export function DirectoryResult({ state }: { state: State }) {
               <summary>
                 <strong>{tenant.name}</strong>
                 <span>{tenant.timezone}</span>
+                <span>{lifecycleLabels[tenant.lifecycle.status]}</span>
                 <span className="detail-label">Lihat identitas</span>
               </summary>
               <dl>
@@ -55,7 +63,21 @@ export function DirectoryResult({ state }: { state: State }) {
                 <dt>Dibuat</dt>
                 <dd>{displayDate(tenant.created_at)}</dd>
                 <dt>Status usaha</dt>
-                <dd>Belum tersedia dalam data usaha.</dd>
+                <dd>
+                  {lifecycleLabels[tenant.lifecycle.status]} (
+                  {tenant.lifecycle.status})
+                </dd>
+                <dt>Dicatat pada</dt>
+                <dd>{displayDate(tenant.lifecycle.recorded_at)}</dd>
+                <dt>Asal pencatatan</dt>
+                <dd>
+                  {tenant.lifecycle.origin === 'MIGRATION_000016'
+                    ? 'Migrasi awal lifecycle'
+                    : 'Pembuatan usaha'}{' '}
+                  · Sistem, bukan persetujuan operator
+                </dd>
+                <dt>Revisi lifecycle</dt>
+                <dd>{tenant.lifecycle.revision}</dd>
               </dl>
             </details>
           </li>
@@ -75,11 +97,12 @@ function AuthorizedDirectory({
   const session = useMemo(() => directorySession(token), [token]);
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<LifecycleFilter>('');
   const [cursors, setCursors] = useState(['']);
   const cursor = cursors[cursors.length - 1];
   useEffect(() => {
     const refresh = () => {
-      if (!document.hidden) void session.load(search, cursor);
+      if (!document.hidden) void session.load(search, cursor, status);
     };
     const visibility = () => {
       session.clear();
@@ -97,7 +120,7 @@ function AuthorizedDirectory({
       window.removeEventListener('online', refresh);
       window.removeEventListener('offline', session.clear);
     };
-  }, [session, search, cursor]);
+  }, [session, search, cursor, status]);
   useEffect(() => {
     if (state.kind === 'denied') leave(true);
   }, [state.kind, leave]);
@@ -111,20 +134,40 @@ function AuthorizedDirectory({
         Identitas usaha yang tercatat di Lame. Data transaksi dan informasi
         langganan tidak ditampilkan.
       </p>
+      <p>
+        Status administratif belum mengubah akses aplikasi, langganan, atau
+        aktivasi modul. Perubahan status belum tersedia.
+      </p>
       <div className="directory-toolbar">
         <form
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
             const next = String(new FormData(form).get('search') ?? '').trim();
+            const selected = String(new FormData(form).get('status') ?? '');
+            if (selected !== '' && !isLifecycleStatus(selected)) return;
             setSearch(next);
+            setStatus(selected);
             setCursors(['']);
-            void session.load(next, '');
+            void session.load(next, '', selected);
           }}
         >
-          <label htmlFor="search">Cari nama usaha</label>
           <div className="actions">
-            <input id="search" name="search" maxLength={120} type="search" />
+            <div>
+              <label htmlFor="search">Cari nama usaha</label>
+              <input id="search" name="search" maxLength={120} type="search" />
+            </div>
+            <div>
+              <label htmlFor="status">Filter status</label>
+              <select id="status" name="status" defaultValue="">
+                <option value="">Semua status</option>
+                {Object.entries(lifecycleLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button className="button" type="submit">
               Cari
             </button>
@@ -133,7 +176,7 @@ function AuthorizedDirectory({
         <div className="actions">
           <button
             className="button button--secondary"
-            onClick={() => void session.load(search, cursor)}
+            onClick={() => void session.load(search, cursor, status)}
           >
             Muat ulang
           </button>
