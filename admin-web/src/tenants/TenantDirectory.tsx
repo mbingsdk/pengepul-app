@@ -1,3 +1,4 @@
+import { LifecycleHistory } from './LifecycleHistory';
 import { displayDate } from './format';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { LameCard } from '../design-system/components';
@@ -197,6 +198,15 @@ function AuthorizedDirectory({
           onDismiss={() => setSelectedId(undefined)}
         >
           <TenantDetails tenant={selectedTenant} />
+          <LifecycleHistory
+            key={selectedTenant.id}
+            token={token}
+            businessId={selectedTenant.id}
+            onDenied={() => {
+              session.clear();
+              leave(true);
+            }}
+          />
         </SidePanel>
       )}
     </div>

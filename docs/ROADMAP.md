@@ -169,6 +169,8 @@ and details. All transitions/enforcement/recovery remain proposals awaiting appr
 subscription, cutovers and tenant access are independent and unchanged.
 [M2.5 visual refresh](WEB_ADMIN_VISUAL.md) adds the responsive desktop directory,
 compact access screen and scrollable identity panel, preserving M1-M2 contracts.
+M3 adds real per-tenant lifecycle history and a [policy gate](PLATFORM_TENANT_LIFECYCLE.md#m3-policy-gate-final-recommendation-awaiting-approval).
+Transition writes and tenant enforcement remain blocked pending explicit approval.
 The broader features below remain future scope.
 
 Build:

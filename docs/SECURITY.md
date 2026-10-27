@@ -1,5 +1,11 @@
 # Security Baseline
 
+Phase 7 M3 adds per-tenant lifecycle history under the same independent platform
+read grant. Tenant-bound cursors are positions, never authority. Successful history
+reads append business-scoped immutable security audit; no transition write grant,
+Android enforcement, auto-revoke or cutover action is introduced. See the
+[history contract and policy gate](PLATFORM_TENANT_LIFECYCLE.md#m3-read-only-history-contract).
+
 Phase 7 M2 [tenant lifecycle](PLATFORM_TENANT_LIFECYCLE.md) is administrative read
 metadata only. Migration 000016 records immutable UNSET baselines, not activation.
 The read grant cannot transition lifecycle; the database baseline-only gate blocks

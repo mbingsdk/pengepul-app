@@ -316,3 +316,18 @@ offset. Payment requires only ACTIVE customer receivables; sales finalization st
 requires both cutovers and the same actor as the latest valid review. The API wraps
 the existing M2 Store transaction with authorization and receipts; no second posting
 path or activation endpoint. Contract: [SALES_API.md](SALES_API.md).
+
+## D-028 — Lifecycle history and unapproved enforcement gate
+
+**Status:** Read-only history implemented for Phase 7 M3; enforcement recommendation
+pending explicit approval, not a runtime authorization change.
+
+Platform `platform.tenants.read` may read authentic lifecycle evidence per business
+with tenant-bound cursors and immutable read audit. The M2 revision-1 UNSET database
+gate remains intact. A future write capability, authenticated independent approval,
+transition/posting ordering, UNSET rollout, Android offline hold/recovery and closure
+rules must be approved together before any transitions or enforcement are shipped.
+ACTIVE never grants module access or performs cutover; accepted receipts remain
+recoverable only under current explicit authorization, without duplicating effects.
+Detailed recommendations and approval checklist:
+[PLATFORM_TENANT_LIFECYCLE.md](PLATFORM_TENANT_LIFECYCLE.md#m3-policy-gate-final-recommendation-awaiting-approval).

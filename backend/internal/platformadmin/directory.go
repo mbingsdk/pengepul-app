@@ -13,7 +13,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -111,19 +110,11 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 		return empty, e
 	}
 	defer tx.Rollback(ctx)
-	hash := sha256.Sum256([]byte(token))
-	var grant, operator string
-	var expiry time.Time
-	e = tx.QueryRow(ctx, `SELECT id::text,operator_reference,expires_at FROM platform_operator_grants
- WHERE token_hash=$1 AND role='PLATFORM_ADMIN' AND scope=$2 AND revoked_at IS NULL
- AND expires_at>clock_timestamp() FOR SHARE`, hash[:], Scope).Scan(&grant, &operator, &expiry)
-	if errors.Is(e, pgx.ErrNoRows) {
-		return empty, ErrAccess
-	}
+	access, e := authorizeRead(ctx, tx, token)
 	if e != nil {
 		return empty, e
 	}
-	out := Page{Tenants: []Tenant{}, AccessExpiresAt: expiry}
+	out := Page{Tenants: []Tenant{}, AccessExpiresAt: access.expiry}
 	// This single statement gives items and observed_at one PostgreSQL snapshot.
 	rows, e := tx.Query(ctx, `SELECT b.id::text,b.name,b.timezone,b.created_at,
  l.status,l.revision,l.recorded_at,l.origin,statement_timestamp()
@@ -153,32 +144,12 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 		out.Tenants = out.Tenants[:q.Limit]
 		out.NextCursor = nextCursor(out.Tenants[q.Limit-1].ID, q.Search, q.Status)
 	}
-	var now time.Time
-	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
-		return empty, e
-	}
-	if !expiry.After(now) {
-		return empty, ErrAccess
-	}
-	if out.ObservedAt.IsZero() {
-		out.ObservedAt = now
-	}
-	// No search term, returned identity, bearer or transaction data enters audit.
-	_, e = tx.Exec(ctx, `INSERT INTO platform_directory_audit(grant_id,action,operator_reference,approval_reference,reason)
- VALUES($1,'directory.read',$2,'provisioned platform.tenants.read','tenant identity directory read')`, grant, operator)
+	now, e := finishRead(ctx, tx, access, "")
 	if e != nil {
 		return empty, e
 	}
-	// Audit can itself wait on storage; do not release data if access expired
-	// during that wait. Its insert rolls back together with a denied read.
-	if e = tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); e != nil {
-		return empty, e
-	}
-	if !expiry.After(now) {
-		return empty, ErrAccess
-	}
-	if e = tx.Commit(ctx); e != nil {
-		return empty, e
+	if out.ObservedAt.IsZero() {
+		out.ObservedAt = now
 	}
 	return out, nil
 }

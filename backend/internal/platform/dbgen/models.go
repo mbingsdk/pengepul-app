@@ -167,6 +167,7 @@ type PlatformDirectoryAudit struct {
 	OperatorReference string             `json:"operator_reference"`
 	ApprovalReference string             `json:"approval_reference"`
 	Reason            string             `json:"reason"`
+	BusinessID        pgtype.UUID        `json:"business_id"`
 }
 
 type PlatformOperatorGrant struct {

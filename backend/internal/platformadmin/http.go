@@ -13,10 +13,14 @@ import (
 
 type Directory interface {
 	List(context.Context, string, Query) (Page, error)
+	History(context.Context, string, HistoryQuery) (HistoryPage, error)
 }
 type Service struct{ Store Directory }
 
-func (s Service) Register(mux *http.ServeMux) { mux.HandleFunc("/v1/platform/tenants", s.list) }
+func (s Service) Register(mux *http.ServeMux) {
+	mux.HandleFunc("/v1/platform/tenants", s.list)
+	mux.HandleFunc("/v1/platform/tenants/{business}/lifecycle-history", s.history)
+}
 func (s Service) list(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")

@@ -12,6 +12,9 @@ import (
 type directoryFunc func(context.Context, string, Query) (Page, error)
 
 func (f directoryFunc) List(c context.Context, s string, q Query) (Page, error) { return f(c, s, q) }
+func (f directoryFunc) History(context.Context, string, HistoryQuery) (HistoryPage, error) {
+	return HistoryPage{}, errors.New("unexpected history request")
+}
 func TestStrictTransportAndSafeErrors(t *testing.T) {
 	token := tokenPrefix + strings.Repeat("a", 64)
 	called := 0

@@ -11,6 +11,8 @@ not tenant impersonation or a transaction dashboard.
 
 [M2 lifecycle foundation](PLATFORM_TENANT_LIFECYCLE.md) adds explicit UNSET baseline
 evidence, optional validated status filtering and read-only lifecycle details.
+M3 adds [per-tenant lifecycle history](PLATFORM_TENANT_LIFECYCLE.md#m3-read-only-history-contract)
+under this same read grant, with business-scoped immutable read audit.
 
 - Requires one `Authorization: Bearer <platform credential>` header. No cookies,
   tenant bearer, client role/actor override or query-string credential is accepted.
