@@ -159,6 +159,47 @@ type Membership struct {
 	CreatedAt  pgtype.Timestamptz `json:"created_at"`
 }
 
+type PlatformApprovalAudit struct {
+	ID          int64              `json:"id"`
+	Action      string             `json:"action"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	GrantID     pgtype.UUID        `json:"grant_id"`
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	RecordedAt  pgtype.Timestamptz `json:"recorded_at"`
+	Reference   string             `json:"reference"`
+}
+
+type PlatformApprovalGrant struct {
+	ID          pgtype.UUID        `json:"id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	Scope       string             `json:"scope"`
+	TokenHash   []byte             `json:"token_hash"`
+	IssuedAt    pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type PlatformApprovalOperation struct {
+	OperationID pgtype.UUID        `json:"operation_id"`
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	GrantID     pgtype.UUID        `json:"grant_id"`
+	Scope       string             `json:"scope"`
+	Kind        string             `json:"kind"`
+	RequestHash []byte             `json:"request_hash"`
+	RecordedAt  pgtype.Timestamptz `json:"recorded_at"`
+}
+
+type PlatformApprovalPrincipal struct {
+	ID               pgtype.UUID        `json:"id"`
+	Subject          string             `json:"subject"`
+	DisplayName      string             `json:"display_name"`
+	RegisteredAt     pgtype.Timestamptz `json:"registered_at"`
+	RegisteredBy     string             `json:"registered_by"`
+	IdentityEvidence string             `json:"identity_evidence"`
+}
+
 type PlatformDirectoryAudit struct {
 	ID                int64              `json:"id"`
 	GrantID           pgtype.UUID        `json:"grant_id"`
@@ -168,6 +209,23 @@ type PlatformDirectoryAudit struct {
 	ApprovalReference string             `json:"approval_reference"`
 	Reason            string             `json:"reason"`
 	BusinessID        pgtype.UUID        `json:"business_id"`
+}
+
+type PlatformLifecycleDecision struct {
+	OperationID    pgtype.UUID `json:"operation_id"`
+	BusinessID     pgtype.UUID `json:"business_id"`
+	ProposalID     pgtype.UUID `json:"proposal_id"`
+	ProposalDigest []byte      `json:"proposal_digest"`
+	Reason         string      `json:"reason"`
+}
+
+type PlatformLifecycleProposal struct {
+	ID               pgtype.UUID        `json:"id"`
+	BusinessID       pgtype.UUID        `json:"business_id"`
+	TargetStatus     string             `json:"target_status"`
+	ExpectedRevision int64              `json:"expected_revision"`
+	Reason           string             `json:"reason"`
+	ExpiresAt        pgtype.Timestamptz `json:"expires_at"`
 }
 
 type PlatformOperatorGrant struct {

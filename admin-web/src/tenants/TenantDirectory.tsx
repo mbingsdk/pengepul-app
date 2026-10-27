@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { LifecycleHistory } from './LifecycleHistory';
 import { displayDate } from './format';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -198,6 +199,12 @@ function AuthorizedDirectory({
           onDismiss={() => setSelectedId(undefined)}
         >
           <TenantDetails tenant={selectedTenant} />
+          <Link
+            className="button button--secondary"
+            to={`/approvals?business_id=${selectedTenant.id}&revision=${selectedTenant.lifecycle.revision}`}
+          >
+            Usulkan lifecycle
+          </Link>
           <LifecycleHistory
             key={selectedTenant.id}
             token={token}

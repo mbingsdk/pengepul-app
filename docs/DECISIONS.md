@@ -331,3 +331,21 @@ ACTIVE never grants module access or performs cutover; accepted receipts remain
 recoverable only under current explicit authorization, without duplicating effects.
 Detailed recommendations and approval checklist:
 [PLATFORM_TENANT_LIFECYCLE.md](PLATFORM_TENANT_LIFECYCLE.md#m3-policy-gate-final-recommendation-awaiting-approval).
+
+## D-029 ? Authenticated independent approval without lifecycle execution
+
+**Status:** Implemented for Phase 7 M4; enforcement remains unapproved.
+
+Stable verified platform principals receive separate short-lived
+`platform.approvals.propose` / `platform.approvals.decide` grants. Different tokens
+for the same person do not permit self-approval. Trusted enrollment references
+record identity administration; only authenticated API decisions constitute
+approval evidence. Proposal, terminal decision, operation receipt and audit are
+immutable and atomic, with stable IDs, digest/revision binding and live-grant
+checks under locks. Rejection, expiry and revocation never grant execution.
+
+M4 leaves the UNSET baseline database gate intact. It adds no apply endpoint,
+Android enforcement, auto-revoke, cutover or billing behavior. Browser intents and
+tokens remain memory-only; uncertain outcomes require same-ID recovery before a
+replacement is considered. See [PLATFORM_APPROVALS.md](PLATFORM_APPROVALS.md) for
+contracts, provisioning trust boundary, tested guarantees and pilot limits.

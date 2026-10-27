@@ -1006,3 +1006,20 @@ uses or activates the regular development/pilot database. Credentials are passed
 through private emulator storage and removed with test resources afterward.
 Use `npm run test:android:device` for the shared Android regression; use
 `-PlegacyInstall=true` when building/testing the legacy installation variant.
+
+## Platform approval pilot (Phase 7 M4)
+
+Migration 000018 adds approval evidence without changing tenant lifecycle status.
+[PLATFORM_APPROVALS.md](PLATFORM_APPROVALS.md) documents the trusted
+`go run ./cmd/provision-platform-approval` register/issue/revoke commands, distinct
+propose/decide grants, explicit maximum duration and private credential output.
+The Web Admin `/approvals` route requires these credentials separately from the
+directory login. Do not provision real operators merely to run tests.
+
+Run `go test ./internal/platformadmin` from `backend/`; with an explicitly
+disposable `TEST_DATABASE_URL`, run `go test -tags=integration -count=1
+./internal/platformadmin`. The integration fixture creates/removes its own test
+schema, tests migration up/down/reapply and never activates a tenant. Run
+`npm run check:web` and `npm run check:generated` from the repository root.
+Use real Go/API and separately enrolled disposable operators for browser smoke;
+response-loss simulation must retain the original operation ID for receipt recovery.

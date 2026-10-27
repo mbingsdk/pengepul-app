@@ -838,3 +838,74 @@ dd {
 .lifecycle-history .pagination {
   justify-content: space-between;
 }
+
+/* Approval workflows reuse the existing Lame surfaces, controls and panel. */
+.main-navigation a + a {
+  margin-top: var(--space-2);
+}
+textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: var(--space-3) var(--space-4);
+  border: var(--stroke) solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-canvas);
+  color: var(--color-text-primary);
+  box-shadow: var(--elevation-inset);
+  font: var(--type-label);
+}
+[hidden] {
+  display: none !important;
+}
+.form-help {
+  font: var(--type-caption);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-2);
+}
+.approval-gate {
+  margin-bottom: var(--space-5);
+}
+.approval-role {
+  font: var(--type-label);
+  margin-bottom: var(--space-4);
+}
+.approval-new {
+  padding: 0 var(--space-6) var(--space-5);
+}
+.approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.write-outcome {
+  padding: var(--space-5);
+  border: var(--stroke) solid var(--color-border);
+  border-radius: var(--radius-card);
+  margin-bottom: var(--space-5);
+}
+.write-outcome h2 {
+  font: var(--type-title-medium);
+}
+.write-outcome .mono {
+  overflow-wrap: anywhere;
+  font: var(--type-label);
+}
+.decision-form {
+  border-top: var(--stroke) solid var(--color-border);
+  padding-top: var(--space-5);
+}
+.approval-table th:first-child {
+  width: 38%;
+}
+.approval-table .column-date {
+  width: 22%;
+}
+@media (max-width: 600px) {
+  .approval-new {
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .approval-table th:first-child {
+    width: 43%;
+  }
+}

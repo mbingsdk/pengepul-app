@@ -335,3 +335,13 @@ Real multi-revision pagination awaits approved transitions; M3 validates cursor
 boundaries/terminal pages with authentic baseline data. Pilot approval references,
 physical devices/cross-browser behavior, production volume and tenant enforcement
 rollout remain unverified. No hosted CI execution/polling or real cutover.
+
+## M4 approval evidence gate
+
+[PLATFORM_APPROVALS.md](PLATFORM_APPROVALS.md) now implements authenticated
+independent propose/decide capabilities and immutable decision receipts. This
+replaces reference-only approval evidence for the new workflow, without granting
+`platform.tenants.lifecycle.write` or relaxing the M2 baseline constraint.
+APPROVED means evidence recorded, never status applied. The M3 enforcement,
+Android offline recovery, closure and rollout recommendations above remain pending
+explicit approval; there is no transition executor or automatic action.

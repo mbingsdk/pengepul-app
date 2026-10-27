@@ -1,5 +1,13 @@
 ﻿import { useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Approvals } from './approvals/Approvals';
+import {
+  Link,
+  NavLink,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import { LameBrand, LameLinkButton } from './design-system/components';
 import { Icon } from './design-system/Icon';
 import { SidePanel } from './design-system/SidePanel';
@@ -13,11 +21,16 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         <Icon name="business" />
         Daftar Usaha
       </NavLink>
+      <NavLink to="/approvals" onClick={onNavigate}>
+        <Icon name="shield" />
+        Persetujuan
+      </NavLink>
     </nav>
   );
 }
 
 export function App() {
+  const location = useLocation();
   const [navigationOpen, setNavigationOpen] = useState(false);
   return (
     <div className="admin-shell">
@@ -53,7 +66,10 @@ export function App() {
               <Icon name="menu" />
             </button>
             <span className="breadcrumb">
-              Platform <span>/</span> Direktori
+              Platform <span>/</span>{' '}
+              {location.pathname.startsWith('/approvals')
+                ? 'Persetujuan'
+                : 'Direktori'}
             </span>
             <Link
               className="mobile-brand"
@@ -73,6 +89,7 @@ export function App() {
             <Route path="/" element={<Navigate to="/tenants" replace />} />
             <Route path="/login" element={<Navigate to="/tenants" replace />} />
             <Route path="/tenants" element={<TenantDirectory />} />
+            <Route path="/approvals" element={<Approvals />} />
             <Route
               path="*"
               element={

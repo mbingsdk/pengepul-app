@@ -170,7 +170,11 @@ subscription, cutovers and tenant access are independent and unchanged.
 [M2.5 visual refresh](WEB_ADMIN_VISUAL.md) adds the responsive desktop directory,
 compact access screen and scrollable identity panel, preserving M1-M2 contracts.
 M3 adds real per-tenant lifecycle history and a [policy gate](PLATFORM_TENANT_LIFECYCLE.md#m3-policy-gate-final-recommendation-awaiting-approval).
-Transition writes and tenant enforcement remain blocked pending explicit approval.
+M4 adds [Secure Platform Approval Foundation](PLATFORM_APPROVALS.md): registered
+independent identities, separate propose/decide grants, immutable proposals/decisions
+and receipts, plus the working Web Admin approval flow. Approval does not apply a
+tenant status. Transition writes and tenant enforcement remain blocked pending
+explicit policy approval.
 The broader features below remain future scope.
 
 Build:

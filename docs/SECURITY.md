@@ -262,3 +262,19 @@ Production PostgreSQL requires:
 - documented retention.
 
 Financial/audit data recovery matters more than raw attachment recovery; both should be backed up according to product requirements.
+
+## Platform approval identities (Phase 7 M4)
+
+Lifecycle approval uses a separate verified-person registry and random bearer
+namespace, never tenant grants or M1 directory tokens. Propose and decide scopes
+are issued separately; the approver must be a different stable principal. Current
+authority, original proposer grant, expected revision and deadline are checked
+server-side and by PostgreSQL constraints. Decisions and audits are immutable;
+no approved receipt authorizes a tenant transition in M4.
+
+Trusted custodians must verify unique personnel subjects and privately deliver
+short-lived credentials. This is a supervised pilot bearer system, not MFA/IdP or
+proof against a malicious identity administrator. Recover receipts with renewed
+authority for the same principal/scope; never mint a replacement operation to guess
+an uncertain outcome. Memory-only Web Admin has no durable outbox. Full contract:
+[PLATFORM_APPROVALS.md](PLATFORM_APPROVALS.md).
