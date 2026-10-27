@@ -8,8 +8,11 @@ Current delivery: Phase 1A, Phase 1B.1 M1–M5, Phase 1B.2 M1–M5,
 boundaries. Sorting/shrinkage, Sales and customer payments are implemented through
 native Android and Go/PostgreSQL. [Phase 5 M1-M5](OWNER_OPERATIONS_ACCEPTANCE.md)
 passed local acceptance for the owner overview, Android dashboard and read-only
-daily operational reports/closing review. Hosted CI remains unverified because
-of the reported free-tier limit; local acceptance does not imply CI success.
+daily operational reports/closing review. [Phase 6 M1–M5](DOCUMENT_DELIVERY_ACCEPTANCE.md)
+passed local pilot acceptance for canonical documents, secure PDF reads, Android
+preview/save/share/open and system printing; automated communication remains deferred.
+Hosted CI remains unverified because of the reported free-tier limit;
+local acceptance does not imply CI success.
 Real finance/inventory/receivable activation, returns/compensation, overdue policy
 and visual redesign remain deferred; local acceptance is not production readiness.
 
@@ -129,19 +132,31 @@ Exit criteria:
 
 ## Phase 6 — Documents & Communication
 
-Build:
-- purchase PDF;
-- payment receipt PDF;
-- sales PDF;
-- share intent;
-- email;
-- notification outbox;
-- WhatsApp provider adapter;
+M1–M5 passed [local pilot acceptance](DOCUMENT_DELIVERY_ACCEPTANCE.md) for the
+delivered scope below. M5 audits existing evidence without repeating runtime QC.
+This does not mark all Phase 6 communication features complete.
+
+Delivered:
+
+- canonical immutable-source transaction documents;
+- secure purchase, sale, supplier-payment and customer-payment PDF API;
+- native Android preview, SAF save and Share/Open handoff;
+- Android system printing (A4/all-pages), without a physical-output guarantee.
+
+DEFERRED:
+
+- automatic WhatsApp/email providers and notification outbox;
+- verified provider delivery receipts;
 - QR verification;
-- optional Bluetooth printer proof-of-concept.
+- direct Bluetooth/thermal printer integration;
+- legal invoice numbering, digital signatures and durable issuance/storage.
 
 Exit criteria:
 - transaction completion is independent from communication provider availability.
+
+That independence is preserved by the delivered read/export/print paths. Physical
+printers, OEM services, complex process-kill recovery and production performance
+remain unvalidated; passing local acceptance does not certify delivery or legal issuance.
 
 ## Phase 7 — SaaS Platform
 
