@@ -54,6 +54,9 @@ describe('shared Lame accessible palette', () => {
       ['success-text', 'success-soft'],
       ['warning-text', 'warning-soft'],
       ['danger', 'danger-soft'],
+      ['on-primary', 'primary'],
+      ['on-primary', 'primary-pressed'],
+      ['primary-pressed', 'primary-soft'],
     ];
     for (const [fg, bg] of pairs)
       expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
@@ -62,6 +65,7 @@ describe('shared Lame accessible palette', () => {
     for (const bg of ['surface', 'canvas']) {
       expect(contrast('control-border', bg)).toBeGreaterThanOrEqual(3);
       expect(contrast('brand', bg)).toBeGreaterThanOrEqual(3);
+      expect(contrast('primary', bg)).toBeGreaterThanOrEqual(3);
     }
   });
 });

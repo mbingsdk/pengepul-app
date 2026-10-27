@@ -14,6 +14,13 @@
   --color-brand-pressed: #d94b4b;
   --color-brand-soft: #fdecec;
   --color-on-brand: #101010;
+  /* Web Admin v2 action hierarchy; shared Android/base colors stay intact. */
+  --color-primary: #bf3d3d;
+  --color-primary-pressed: #ad3535;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #f9e6e6;
+  --color-panel: #f4f6f8;
+  --color-backdrop: #2c2c2c52;
   --color-success: #2e7d5b;
   --color-success-text: #246447;
   --color-success-soft: #e8f5ef;
@@ -37,6 +44,11 @@
   --radius-md: 14px;
   --radius-lg: 20px;
   --radius-pill: 999px;
+  --radius-control: 16px;
+  --radius-card: 20px;
+  --elevation-raised: 4px 5px 12px #cbd3df80, -4px -4px 12px #ffffff;
+  --elevation-inset: inset 2px 2px 5px #cbd3df90, inset -2px -2px 5px #ffffff;
+  --elevation-control: 2px 3px 6px #d1d9e680, -2px -2px 6px #ffffff;
   --elevation-none: none;
   --elevation-low: 0 1px 2px var(--color-shadow-soft);
   --elevation-soft:
@@ -60,6 +72,9 @@
   --size-brand: 220px;
   --size-header-brand: 104px;
   --size-content: 960px;
+  --size-admin-content: 1280px;
+  --size-sidebar: 232px;
+  --size-detail-panel: 440px;
   --size-form: 560px;
   --stroke: 1px;
   --focus-stroke: 2px;

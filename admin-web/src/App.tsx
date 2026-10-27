@@ -1,14 +1,30 @@
-﻿import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+﻿import { useState } from 'react';
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { LameBrand, LameLinkButton } from './design-system/components';
+import { Icon } from './design-system/Icon';
+import { SidePanel } from './design-system/SidePanel';
 import { TenantDirectory } from './tenants/TenantDirectory';
 
-export function App() {
+function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <>
+    <nav className="main-navigation" aria-label="Navigasi utama">
+      <p className="eyebrow">Ruang kerja</p>
+      <NavLink to="/tenants" onClick={onNavigate}>
+        <Icon name="business" />
+        Daftar Usaha
+      </NavLink>
+    </nav>
+  );
+}
+
+export function App() {
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  return (
+    <div className="admin-shell">
       <a className="skip-link" href="#main">
         Lewati ke konten
       </a>
-      <header className="app-header">
+      <aside className="sidebar">
         <Link
           className="brand-link"
           to="/tenants"
@@ -16,29 +32,71 @@ export function App() {
         >
           <LameBrand compact />
         </Link>
-        <span className="platform-label">Admin platform</span>
-        <nav aria-label="Navigasi utama">
-          <NavLink to="/tenants">Daftar Usaha</NavLink>
-        </nav>
-      </header>
-      <main id="main" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<Navigate to="/tenants" replace />} />
-          <Route path="/login" element={<Navigate to="/tenants" replace />} />
-          <Route path="/tenants" element={<TenantDirectory />} />
-          <Route
-            path="*"
-            element={
-              <div className="stack">
-                <h1>Halaman tidak ditemukan</h1>
-                <LameLinkButton to="/tenants" secondary>
-                  Kembali ke Daftar Usaha
-                </LameLinkButton>
-              </div>
-            }
-          />
-        </Routes>
-      </main>
-    </>
+        <Navigation />
+        <div className="sidebar-footer">
+          <span className="status-dot" />
+          <span>
+            Admin platform
+            <br />
+            <small>Direktori usaha</small>
+          </span>
+        </div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar">
+          <div className="topbar-location">
+            <button
+              className="icon-button navigation-toggle"
+              aria-label="Buka navigasi"
+              onClick={() => setNavigationOpen(true)}
+            >
+              <Icon name="menu" />
+            </button>
+            <span className="breadcrumb">
+              Platform <span>/</span> Direktori
+            </span>
+            <Link
+              className="mobile-brand"
+              to="/tenants"
+              aria-label="Lame daftar usaha"
+            >
+              <LameBrand compact />
+            </Link>
+          </div>
+          <span className="operator-label">
+            <Icon name="shield" />
+            Area operator
+          </span>
+        </header>
+        <main id="main" tabIndex={-1}>
+          <Routes>
+            <Route path="/" element={<Navigate to="/tenants" replace />} />
+            <Route path="/login" element={<Navigate to="/tenants" replace />} />
+            <Route path="/tenants" element={<TenantDirectory />} />
+            <Route
+              path="*"
+              element={
+                <div className="stack">
+                  <h1>Halaman tidak ditemukan</h1>
+                  <LameLinkButton to="/tenants" secondary>
+                    Kembali ke Daftar Usaha
+                  </LameLinkButton>
+                </div>
+              }
+            />
+          </Routes>
+        </main>
+      </div>
+      {navigationOpen && (
+        <SidePanel
+          title="Navigasi"
+          navigation
+          onDismiss={() => setNavigationOpen(false)}
+        >
+          <LameBrand compact />
+          <Navigation onNavigate={() => setNavigationOpen(false)} />
+        </SidePanel>
+      )}
+    </div>
   );
 }

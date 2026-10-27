@@ -8,7 +8,8 @@ import {
   lifecycleLabels,
   type LifecycleStatus,
 } from './directory';
-import { DirectoryResult, TenantDirectory } from './TenantDirectory';
+import { TenantDirectory } from './TenantDirectory';
+import { DirectoryResult, TenantDetails } from './DirectoryPresentation';
 
 const token = `lame_platform_${'a'.repeat(64)}`;
 const page: Page = {
@@ -202,9 +203,16 @@ describe('Indonesian UI states', () => {
     );
     expect(html).toContain('&lt;script&gt;unsafe&lt;/script&gt;');
     expect(html).not.toContain('<script>');
-    expect(html).toContain(page.tenants[0].id);
-    expect(html).toContain('Belum ditetapkan (UNSET)');
-    expect(html).toContain('Migrasi awal lifecycle');
+    expect(html).toContain('<table');
+    expect(html).toContain('Belum ditetapkan');
+    const detail = renderToStaticMarkup(
+      <TenantDetails tenant={page.tenants[0]} />,
+    );
+    expect(detail).toContain(page.tenants[0].id);
+    expect(detail).toContain('Belum ditetapkan (UNSET)');
+    expect(detail).toContain('Migrasi awal lifecycle');
+    expect(detail).toContain('&lt;script&gt;unsafe&lt;/script&gt;');
+    expect(detail).not.toContain('<script>');
     expect(html).not.toContain('Rp');
     const login = renderToStaticMarkup(<TenantDirectory />);
     expect(login).toContain('type="password"');
@@ -291,9 +299,25 @@ describe('lifecycle status foundation', () => {
         />,
       );
       expect(html).toContain(label);
-      expect(html).toContain('Pembuatan usaha');
-      expect(html).toContain('bukan persetujuan operator');
-      expect(html).not.toContain('<button');
+      const detail = renderToStaticMarkup(
+        <TenantDetails
+          tenant={{
+            ...page.tenants[0],
+            lifecycle: {
+              ...page.tenants[0].lifecycle,
+              status: status as LifecycleStatus,
+              origin: 'BUSINESS_CREATED',
+            },
+          }}
+        />,
+      );
+      expect(detail).toContain('Pembuatan usaha');
+      expect(detail).toContain('bukan persetujuan operator');
+      // Row buttons only open identity details; the detail contains no writes.
+      expect(detail).not.toContain('<button');
+      expect(html).not.toMatch(
+        />(Aktifkan|Tangguhkan|Tutup usaha|Hapus usaha)</,
+      );
       expect(html).not.toContain('trial');
     }
   });

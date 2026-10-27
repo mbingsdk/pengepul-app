@@ -205,3 +205,20 @@ Initial production focus is light mode because:
 Use semantic tokens now so dark mode can be added later without rewriting feature components.
 
 Do not build a partial dark mode until the complete semantic palette has been designed and tested.
+
+## Web Admin v2 extension (Phase 7 M2.5)
+
+The platform directory adopts the [Lame v2 reference](https://github.com/mbingsdk/lame-design-v2/blob/main/src/index.css)
+without changing the shared Android/base palette. Web-only aliases in
+`admin-web/src/design-system/tokens.css` are `primary` (#bf3d3d),
+`primaryPressed` (#ad3535), `primarySoft` (#f9e6e6), and `onPrimary` (white).
+`brand` (#eb5757) remains the accent; `canvas` remains #f4f6f8.
+Use primaryPressed for normal text on primarySoft: primary itself is below 4.5:1
+on that background. White action labels on primary/primaryPressed pass 4.5:1.
+
+Web Admin uses 16px control radii, 20px card radii, restrained `raised`/`control` shadows,
+and `inset` inputs, with explicit input borders and focus indicators. Its content
+maximum is 1280px, desktop sidebar 232px, detail panel 440px; the access form is
+440px. These override earlier generic web sizing only. Mobile hides secondary table
+columns; the full identity remains available in the scrollable detail panel.
+See [visual verification and reference provenance](WEB_ADMIN_VISUAL.md).
