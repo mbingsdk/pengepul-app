@@ -338,3 +338,17 @@ trusts supplied URLs/files. A dishonest operator inventing a different proof can
 be detected without external reconciliation. No tenant enforcement, bank transfer,
 payment gateway or automatic tax is introduced. Private supervised provisioning,
 immutable recovery and browser memory limits: [PLATFORM_BILLING.md](PLATFORM_BILLING.md).
+
+## Entitlement preview (Phase 7 M10)
+
+New `platform.entitlements.read` / `lame_entitlement_` grants explicitly authorize
+platform SaaS summary observations only: pinned configuration, subscription/trial
+intervals, invoice amount/remainder and accepted payment amount/count/latest time.
+They confer no directory listing, complete payment proof/history, billing write,
+tenant/module/Android permission. Existing grants inherit no preview access.
+One repeatable-read transaction validates the grant under lock, binds tenant/source
+identities, verifies publication/hash and audits the read before final expiry check.
+Query/audit/authorization failure returns no partial report. No operational module
+tables or usage counters are consulted. Active/paid facts never authorize access;
+enforcement is false and access decision is NOT_EVALUATED. See
+[PLATFORM_ENTITLEMENTS.md](PLATFORM_ENTITLEMENTS.md) and [SAAS_ACCEPTANCE.md](SAAS_ACCEPTANCE.md).

@@ -296,3 +296,15 @@ key prevents duplicate allocation. Paid/outstanding/status derive from accepted
 payment effects; no mutable balance. Zero-price invoices have zero payments.
 SaaS billing is separate from supplier payable/customer receivable and grants no
 operational permission. See [PLATFORM_BILLING.md](PLATFORM_BILLING.md).
+
+## Entitlement preview (Phase 7 M10)
+
+Read-only resolution pins M8's published version/hash, not the latest draft or
+trial/billing status. Configured features and user/device/capacity limits remain
+catalog facts. RESOLVED verifies the source; it is never an access decision.
+Missing/uncertain evidence is UNKNOWN, not unlimited or active. No real SaaS usage
+counter is implemented, so used/remaining/exceeded stay null and UI says “Belum
+diukur”. Trial, subscription interval, invoice and payment summary are separate
+facts from one PostgreSQL snapshot. No effective-entitlement table, mutable balance,
+tenant gate or Android behavior changes. Contract/pending policies:
+[PLATFORM_ENTITLEMENTS.md](PLATFORM_ENTITLEMENTS.md).

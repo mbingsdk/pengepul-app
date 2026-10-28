@@ -192,6 +192,11 @@ M9 adds [SaaS Invoice & Manual Payment](PLATFORM_BILLING.md): explicit initial
 invoice per assignment, pinned published price, independent read/issue/payment
 grants, append-only partial/full payments and an internal print view. It adds no
 gateway, auto-charge, tax, renewal or tenant enforcement.
+M10 adds [Entitlement Preview](PLATFORM_ENTITLEMENTS.md) and closes the scoped
+[SaaS acceptance](SAAS_ACCEPTANCE.md): one read-only SaaS snapshot, explicit separate
+preview grants, exact published-version configuration and unmeasured usage. Trial,
+subscription, invoice and payment remain independent facts. Enforcement stays OFF;
+pending correction/renewal/change/expiry/offline policies do not become authorized.
 The broader features below remain future scope.
 
 Build:

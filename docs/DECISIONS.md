@@ -451,3 +451,22 @@ overpayment. Zero invoices are settled without synthetic payments. Receipt/repla
 is effect evidence, never current balance. No refunds/corrections, automatic tax,
 auto-charge, renewal, gateway or operational enforcement. Details and reconciliation
 limits: [PLATFORM_BILLING.md](PLATFORM_BILLING.md).
+
+## D-036 - Read-only configured entitlement, no inferred operational permission
+
+**Status:** Implemented for Phase 7 M10 pilot; enforcement remains OFF.
+
+Resolve only M8's exact published version/hash/period in one repeatable-read SaaS
+snapshot. RESOLVED means verified configuration, including after expiry, never
+permission to operate. Trial, subscription, invoice and accepted payment facts stay
+separate; active trial, ACTIVE subscription or PAID invoice confers no module access.
+No fallback to a latest draft or default offer. Uncertain state/limit is UNKNOWN.
+Without approved real counters, used/remaining/exceeded are null and labeled
+“Belum diukur”, never zero usage. Explicit configured CAPPED zero and UNLIMITED
+remain distinct. Separate `platform.entitlements.read` authorizes narrow platform
+SaaS summaries only, with current authority and immutable read audit.
+
+Append-only payment correction, renewal, plan change, trial expiry behavior,
+entitlement enforcement and supervised offline recovery need separate reviewed
+policies/grants. No read preview approves those actions. Contracts and acceptance:
+[PLATFORM_ENTITLEMENTS.md](PLATFORM_ENTITLEMENTS.md), [SAAS_ACCEPTANCE.md](SAAS_ACCEPTANCE.md).

@@ -282,6 +282,26 @@ type PlatformDirectoryAudit struct {
 	BusinessID        pgtype.UUID        `json:"business_id"`
 }
 
+type PlatformEntitlementAudit struct {
+	ID          int64              `json:"id"`
+	Action      string             `json:"action"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	GrantID     pgtype.UUID        `json:"grant_id"`
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	RecordedAt  pgtype.Timestamptz `json:"recorded_at"`
+	Reference   string             `json:"reference"`
+}
+
+type PlatformEntitlementGrant struct {
+	ID          pgtype.UUID        `json:"id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	Scope       string             `json:"scope"`
+	TokenHash   []byte             `json:"token_hash"`
+	IssuedAt    pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
 type PlatformLifecycleDecision struct {
 	OperationID    pgtype.UUID `json:"operation_id"`
 	BusinessID     pgtype.UUID `json:"business_id"`

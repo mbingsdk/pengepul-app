@@ -4,6 +4,7 @@ import { TrialPanel } from '../trials/TrialPanel';
 import { trialWriter } from '../trials/writer';
 import { SubscriptionPanel } from '../commercial/SubscriptionPanel';
 import { commercialWriter } from '../commercial/writer';
+import { EntitlementPanel } from '../entitlements/EntitlementPanel';
 import { displayDate } from './format';
 import {
   useEffect,
@@ -219,6 +220,10 @@ function AuthorizedDirectory({
           onDismiss={() => setSelectedId(undefined)}
         >
           <TenantDetails tenant={selectedTenant} />
+          <EntitlementPanel
+            key={selectedTenant.id}
+            businessId={selectedTenant.id}
+          />
           <SubscriptionPanel
             readerToken={token}
             businessId={selectedTenant.id}

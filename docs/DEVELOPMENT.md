@@ -1104,3 +1104,29 @@ Browser fixtures must use disposable businesses and actual published subscriptio
 drop responses only after successful POST to test same-ID recovery, and inspect
 1440/768/390 layouts. Local evidence lives in `.cache/platform-billing/`.
 No Android, real cutover or hosted CI execution is needed.
+
+## Entitlement preview and SaaS acceptance (Phase 7 M10)
+
+Migration 000023 adds only separate preview grant/audit foundations, no effective
+permissions or counters. Use `go run ./cmd/provision-platform-entitlement` with
+explicit `platform.entitlements.read`, verified principal, expiry/private output,
+custodian/evidence and approved pilot maximum. Enter it separately in Daftar Usaha
+detail → Entitlement & Langganan. Existing billing/directory grants do not suffice.
+[PLATFORM_ENTITLEMENTS.md](PLATFORM_ENTITLEMENTS.md) specifies source/UNKNOWN rules;
+[SAAS_ACCEPTANCE.md](SAAS_ACCEPTANCE.md) records reused and new evidence.
+
+From `backend/`, with explicitly disposable `TEST_DATABASE_URL`:
+
+```text
+go test -tags=integration -count=1 -run TestEntitlement ./internal/platformadmin
+go test -tags=integration -count=1 ./internal/platformadmin
+go vet ./internal/platformadmin ./cmd/api ./cmd/provision-platform-entitlement
+go build ./cmd/api ./cmd/provision-platform-entitlement
+```
+
+The second command is the affected platform regression, run once after targeted
+tests. Root checks: `npm run check:web`, `npm run check:generated`,
+`npm run check:source`. Browser smoke uses disposable SaaS businesses and actual
+M6–M9 HTTP fixtures at 1440/768/390; local screenshots are under
+`.cache/platform-entitlements/`. Elapsed-period fault injection is disposable-only,
+never a production backdating path. No Android, real cutover or hosted CI checks.
