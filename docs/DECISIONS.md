@@ -349,3 +349,20 @@ Android enforcement, auto-revoke, cutover or billing behavior. Browser intents a
 tokens remain memory-only; uncertain outcomes require same-ID recovery before a
 replacement is considered. See [PLATFORM_APPROVALS.md](PLATFORM_APPROVALS.md) for
 contracts, provisioning trust boundary, tested guarantees and pilot limits.
+
+## D-030 ? Read-only lifecycle readiness, no inferred execution permission
+
+**Status:** Implemented for Phase 7 M5; activation policy remains unapproved.
+
+Preflight reuses M4 approval scopes and actor visibility, verifies immutable hashes,
+revision, independent identity and current source authority, and audits one
+repeatable-read observation. Source-grant share locks fence concurrent revocation;
+serialization/audit failures release no partial report. Proposers cannot learn
+other principals' proposal existence through conflict counts or booleans.
+
+No tenant financial/module data is queried. Unverified policy, queues, rollout and
+closure obligations remain UNKNOWN; execution is always BLOCKED. A preflight is
+not a reservation, grant or transferable approval. Future apply/posting ordering
+and safe rollback must be reviewed together; never roll an enforced tenant back
+to a server that ignores lifecycle. Contract and pending decisions:
+[PLATFORM_LIFECYCLE_PREFLIGHT.md](PLATFORM_LIFECYCLE_PREFLIGHT.md).

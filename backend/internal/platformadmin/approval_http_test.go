@@ -14,6 +14,11 @@ type approvalHTTPStub struct {
 	err   error
 }
 
+func (s *approvalHTTPStub) Preflight(context.Context, string, string) (PreflightReport, error) {
+	s.calls++
+	return PreflightReport{}, s.err
+}
+
 func (s *approvalHTTPStub) Approvals(context.Context, string, ApprovalQuery) (ApprovalPage, error) {
 	s.calls++
 	return ApprovalPage{}, s.err

@@ -175,6 +175,9 @@ independent identities, separate propose/decide grants, immutable proposals/deci
 and receipts, plus the working Web Admin approval flow. Approval does not apply a
 tenant status. Transition writes and tenant enforcement remain blocked pending
 explicit policy approval.
+M5 adds [Lifecycle Preflight](PLATFORM_LIFECYCLE_PREFLIGHT.md): read-only approval
+checks and Web Admin readiness details. All reports remain BLOCKED; unknown
+policy/device/rollout readiness never becomes READY. Enforcement is not enabled.
 The broader features below remain future scope.
 
 Build:

@@ -17,6 +17,7 @@ import {
   type ProposalBody,
 } from './api';
 import { approvalWriter, type WriteState } from './writer';
+import { PreflightPanel } from './PreflightPanel';
 
 function ProposalForm({
   business,
@@ -264,6 +265,19 @@ function ProposalDetail({
   return (
     <div className="stack">
       <ProposalEvidence proposal={p} />
+      {p.decision?.kind === 'APPROVE' && (
+        <PreflightPanel
+          token={token}
+          onDenied={onDenied}
+          identity={{
+            proposal_id: p.id,
+            business_id: p.business_id,
+            principal_id: page.principal_id,
+            grant_id: page.grant_id,
+            target_status: p.target_status,
+          }}
+        />
+      )}
       {p.can_decide && !blocked ? (
         <form
           className="stack decision-form"

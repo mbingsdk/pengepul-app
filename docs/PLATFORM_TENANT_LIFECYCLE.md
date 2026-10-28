@@ -345,3 +345,11 @@ replaces reference-only approval evidence for the new workflow, without granting
 APPROVED means evidence recorded, never status applied. The M3 enforcement,
 Android offline recovery, closure and rollout recommendations above remain pending
 explicit approval; there is no transition executor or automatic action.
+
+## M5 readiness observation
+
+[Lifecycle Preflight](PLATFORM_LIFECYCLE_PREFLIGHT.md) implements read-only checks
+for approved evidence and specifies module enforcement, lock ordering, exact
+receipt recovery and rollout/rollback recommendations. These remain unapproved
+runtime policies. UNSET continues unchanged, and valid approval evidence alone
+cannot produce READY or alter tenant access.

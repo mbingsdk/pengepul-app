@@ -192,3 +192,12 @@ large datasets, browser crash recovery and tenant enforcement. M4 does not appro
 the M3 enforcement table, UNSET rollout, offline hold/recovery, closure requirements,
 transition/posting ordering or rollback plan. These remain the next policy gate in
 [PLATFORM_TENANT_LIFECYCLE.md](PLATFORM_TENANT_LIFECYCLE.md).
+
+## M5 read-only preflight
+
+`GET /v1/platform/approvals/{proposal_id}/preflight` now checks immutable approval
+evidence under the same scoped visibility. It always reports overall BLOCKED and
+execution disabled; module obligations, offline recovery and rollout remain UNKNOWN.
+The detail panel shows observed readiness without an apply action. No M4 receipt or
+write semantics change. Contract, proposed module matrix, lock-order readiness and
+rollback gate: [PLATFORM_LIFECYCLE_PREFLIGHT.md](PLATFORM_LIFECYCLE_PREFLIGHT.md).

@@ -16,6 +16,7 @@ import (
 )
 
 type ApprovalBackend interface {
+	Preflight(context.Context, string, string) (PreflightReport, error)
 	Approvals(context.Context, string, ApprovalQuery) (ApprovalPage, error)
 	Propose(context.Context, string, ProposalRequest) (ApprovalReceipt, error)
 	Decide(context.Context, string, string, DecisionRequest) (ApprovalReceipt, error)
@@ -24,6 +25,7 @@ type ApprovalBackend interface {
 type ApprovalService struct{ Store ApprovalBackend }
 
 func (s ApprovalService) Register(mux *http.ServeMux) {
+	mux.HandleFunc("/v1/platform/approvals/{proposal}/preflight", s.serve)
 	mux.HandleFunc("/v1/platform/approvals", s.serve)
 	mux.HandleFunc("/v1/platform/approvals/{proposal}", s.serve)
 	mux.HandleFunc("/v1/platform/approvals/{proposal}/decisions", s.serve)
@@ -38,6 +40,7 @@ func (s ApprovalService) serve(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"code": code})
 	}
 	decision := strings.HasSuffix(r.URL.Path, "/decisions")
+	preflight := strings.HasSuffix(r.URL.Path, "/preflight")
 	receipt := r.PathValue("operation") != ""
 	detail := r.PathValue("proposal") != ""
 	allowed := r.Method == "GET" && !decision || r.Method == "POST" && !receipt && (!detail || decision)
@@ -76,7 +79,9 @@ func (s ApprovalService) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		if receipt {
+		if preflight {
+			result, e = s.Store.Preflight(ctx, token, r.PathValue("proposal"))
+		} else if receipt {
 			result, e = s.Store.ReadApprovalReceipt(ctx, token, r.PathValue("operation"))
 		} else {
 			q := ApprovalQuery{ID: r.PathValue("proposal"), BusinessID: values.Get("business_id"), Cursor: values.Get("cursor"), Limit: 25}
