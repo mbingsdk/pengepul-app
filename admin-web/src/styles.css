@@ -918,3 +918,84 @@ textarea {
     width: 43%;
   }
 }
+.invoice-print h2 {
+  overflow-wrap: anywhere;
+}
+.billing-surface {
+  min-width: 0;
+}
+.billing-toolbar {
+  flex-wrap: wrap;
+}
+.billing-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.billing-table {
+  min-width: 40rem;
+}
+.billing-table th:last-child {
+  width: 10rem;
+}
+.billing-table td:last-child .button {
+  white-space: nowrap;
+}
+.billing-surface > p,
+.billing-surface > .pagination {
+  padding: var(--space-4) var(--space-6);
+}
+@media print {
+  body {
+    overflow: visible !important;
+  }
+  body:has(.invoice-print) .admin-shell,
+  body:has(.invoice-print) .workspace,
+  body:has(.invoice-print) main,
+  body:has(.invoice-print) .billing-page {
+    display: block;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    height: auto;
+  }
+  body:has(.invoice-print) .sidebar,
+  body:has(.invoice-print) .topbar,
+  body:has(.invoice-print) .skip-link,
+  .billing-page > :not(dialog),
+  .side-panel:has(.invoice-print) .panel-header,
+  .side-panel:has(.invoice-print) .panel-footer,
+  .side-panel:has(.invoice-print)
+    .panel-scroll
+    > .stack
+    > :not(.invoice-print) {
+    display: none;
+  }
+  .side-panel:has(.invoice-print),
+  .side-panel:has(.invoice-print) .panel-layout,
+  .side-panel:has(.invoice-print) .panel-scroll {
+    position: static;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    display: block;
+    border: 0;
+    padding: 0;
+  }
+  .side-panel::backdrop {
+    background: none;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .invoice-print,
+  .invoice-print * {
+    visibility: visible;
+  }
+  .invoice-print {
+    position: static;
+    padding: var(--space-6);
+    background: var(--color-surface);
+  }
+}

@@ -200,6 +200,40 @@ type PlatformApprovalPrincipal struct {
 	IdentityEvidence string             `json:"identity_evidence"`
 }
 
+type PlatformBillingAudit struct {
+	ID          int64              `json:"id"`
+	Action      string             `json:"action"`
+	GrantID     pgtype.UUID        `json:"grant_id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	InvoiceID   pgtype.UUID        `json:"invoice_id"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	RecordedAt  pgtype.Timestamptz `json:"recorded_at"`
+	Reference   string             `json:"reference"`
+}
+
+type PlatformBillingGrant struct {
+	ID          pgtype.UUID        `json:"id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	Scope       string             `json:"scope"`
+	TokenHash   []byte             `json:"token_hash"`
+	IssuedAt    pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type PlatformBillingOperation struct {
+	OperationID pgtype.UUID        `json:"operation_id"`
+	Kind        string             `json:"kind"`
+	BusinessID  pgtype.UUID        `json:"business_id"`
+	InvoiceID   pgtype.UUID        `json:"invoice_id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	GrantID     pgtype.UUID        `json:"grant_id"`
+	Scope       string             `json:"scope"`
+	RequestHash []byte             `json:"request_hash"`
+	RecordedAt  pgtype.Timestamptz `json:"recorded_at"`
+}
+
 type PlatformCommercialAudit struct {
 	ID                int64              `json:"id"`
 	Action            string             `json:"action"`
@@ -344,6 +378,38 @@ type PlatformPlanVersion struct {
 	RequestHash     []byte             `json:"request_hash"`
 	SnapshotHash    []byte             `json:"snapshot_hash"`
 	RecordedAt      pgtype.Timestamptz `json:"recorded_at"`
+}
+
+type PlatformSaasInvoice struct {
+	ID             pgtype.UUID        `json:"id"`
+	BusinessID     pgtype.UUID        `json:"business_id"`
+	OperationID    pgtype.UUID        `json:"operation_id"`
+	SubscriptionID pgtype.UUID        `json:"subscription_id"`
+	PublicationID  pgtype.UUID        `json:"publication_id"`
+	PlanID         pgtype.UUID        `json:"plan_id"`
+	Version        int64              `json:"version"`
+	SnapshotHash   []byte             `json:"snapshot_hash"`
+	Reference      string             `json:"reference"`
+	BusinessName   string             `json:"business_name"`
+	PlanCode       string             `json:"plan_code"`
+	PlanName       string             `json:"plan_name"`
+	AmountRupiah   int64              `json:"amount_rupiah"`
+	PeriodUnit     string             `json:"period_unit"`
+	PeriodCount    int32              `json:"period_count"`
+	StartedAt      pgtype.Timestamptz `json:"started_at"`
+	EndsAt         pgtype.Timestamptz `json:"ends_at"`
+	Reason         string             `json:"reason"`
+}
+
+type PlatformSaasPayment struct {
+	OperationID              pgtype.UUID `json:"operation_id"`
+	BusinessID               pgtype.UUID `json:"business_id"`
+	InvoiceID                pgtype.UUID `json:"invoice_id"`
+	AmountRupiah             int64       `json:"amount_rupiah"`
+	Method                   string      `json:"method"`
+	EvidenceReference        string      `json:"evidence_reference"`
+	PaymentReceivedConfirmed bool        `json:"payment_received_confirmed"`
+	Reason                   string      `json:"reason"`
 }
 
 type PlatformTenantSubscription struct {

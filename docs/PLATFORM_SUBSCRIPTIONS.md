@@ -152,6 +152,10 @@ No production identity provider/MFA, commercial/legal approval, physical-device
 validation or production-scale performance claim follows from this pilot.
 Migration down is safe before use only; accepted evidence requires a forward fix.
 
+[M9](PLATFORM_BILLING.md) adds explicit initial invoicing and manually attested
+payments against this immutable assignment. It does not change M8 period, trial,
+lifecycle, entitlement or enforcement semantics.
+
 ## Actual local evidence
 
 - `commercial_test.go`: explicit commercial policy, exact integer boundaries and

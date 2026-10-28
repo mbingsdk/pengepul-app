@@ -283,3 +283,16 @@ no effective entitlement or operational enforcement is created by M7 or M8.
 See [PLATFORM_PLANS.md](PLATFORM_PLANS.md).
 M8 commercial validation, UTC period rules and independent scope contracts:
 [PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).
+
+## Platform SaaS billing (Phase 7 M9)
+
+One explicit immutable invoice per tenant subscription assignment pins published
+plan/version/hash, integer IDR price and original server interval. Tenant-composite
+identities bind invoice, assignment, operation and manual payments. Reference uses
+a globally unique technical UUID, not a legal tax-invoice number. Payment effects
+are append-only positive amounts with server acceptance time, method, external
+proof identity and authenticated recorder. A platform-wide case-insensitive proof
+key prevents duplicate allocation. Paid/outstanding/status derive from accepted
+payment effects; no mutable balance. Zero-price invoices have zero payments.
+SaaS billing is separate from supplier payable/customer receivable and grants no
+operational permission. See [PLATFORM_BILLING.md](PLATFORM_BILLING.md).

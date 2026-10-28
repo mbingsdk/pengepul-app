@@ -431,3 +431,23 @@ ACTIVE/EXPIRED describes the server interval only. No renewal, plan change,
 cancel, billing, usage enforcement, Android access, cutover or trial/lifecycle
 change follows. Contracts and pilot recovery limits:
 [PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).
+
+## D-035 - Explicit immutable SaaS invoice and manually attested payments
+
+**Status:** Implemented for Phase 7 M9 pilot.
+
+Exactly one initial invoice per assignment pins its published version/price and
+original interval; it never bills the latest draft or creates renewal. Technical
+UUID reference is globally unique and explicitly not tax-invoice numbering.
+Separate read/issue/payment grants use verified people and current authority.
+
+Accepted payments are positive integer IDR, append-only and server-timestamped,
+with explicit received confirmation, method, reason and namespaced external proof.
+One proof key is unique platform-wide (trimmed, case-insensitive), so split proof
+allocation is unsupported and new operation IDs cannot duplicate the same proof.
+No bank verification is claimed. Paid/remainder/status derive from immutable
+effects with checked arithmetic; invoice locks and PostgreSQL guards reject
+overpayment. Zero invoices are settled without synthetic payments. Receipt/replay
+is effect evidence, never current balance. No refunds/corrections, automatic tax,
+auto-charge, renewal, gateway or operational enforcement. Details and reconciliation
+limits: [PLATFORM_BILLING.md](PLATFORM_BILLING.md).

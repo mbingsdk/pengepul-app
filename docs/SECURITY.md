@@ -320,3 +320,21 @@ Accepted immutable publication/assignment survives later issuer revocation, whil
 future requests fail closed. One lifetime assignment cannot be replaced by retries,
 expiry or a new grant. All enforcement remains OFF. Provisioning, safe response-loss
 recovery and supervised pilot limits: [PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).
+
+## SaaS invoice and manual payment (Phase 7 M9)
+
+Separate `lame_billing_` credentials confer exactly one of `platform.invoices.read`,
+`platform.invoices.issue` or `platform.invoice_payments.record`. Existing platform
+and tenant grants inherit none. Writers gain no list/balance reads; only their own
+same-person/same-scope receipt recovery. Reads, issuance and payment acceptance
+check current expiry/revocation under locks; all accepted effects and audit commit
+atomically. Business/invoice locks and database guards prevent concurrent
+overpayment; one invoice per assignment and global external-proof uniqueness hold
+at PostgreSQL. Conflicts disclose no other tenant's proof or invoice identity.
+
+Payment is a manual assertion that funds were received, not bank verification.
+External evidence references must be namespaced and unique; M9 never fetches or
+trusts supplied URLs/files. A dishonest operator inventing a different proof cannot
+be detected without external reconciliation. No tenant enforcement, bank transfer,
+payment gateway or automatic tax is introduced. Private supervised provisioning,
+immutable recovery and browser memory limits: [PLATFORM_BILLING.md](PLATFORM_BILLING.md).

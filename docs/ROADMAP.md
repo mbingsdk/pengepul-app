@@ -188,6 +188,10 @@ M8 adds [Plan Publication & Tenant Subscription](PLATFORM_SUBSCRIPTIONS.md): two
 independently authenticated people approve an exact immutable offer, followed by
 one explicit initial tenant assignment with server period and receipt recovery.
 No operational enforcement, renewal, billing or automatic lifecycle/trial changes.
+M9 adds [SaaS Invoice & Manual Payment](PLATFORM_BILLING.md): explicit initial
+invoice per assignment, pinned published price, independent read/issue/payment
+grants, append-only partial/full payments and an internal print view. It adds no
+gateway, auto-charge, tax, renewal or tenant enforcement.
 The broader features below remain future scope.
 
 Build:

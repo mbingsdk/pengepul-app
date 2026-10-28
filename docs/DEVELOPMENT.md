@@ -1076,3 +1076,31 @@ From root use `npm run check:web`, `npm run check:generated`, `npm run check:sou
 Real Chrome/HTTP/PostgreSQL smoke must use disposable businesses/grants and preserve
 operation IDs after deliberately dropped responses. M8 screenshots are local under
 `.cache/platform-subscriptions/`. No Android or hosted CI execution is needed.
+
+## SaaS invoice and manual payment (Phase 7 M9)
+
+Migration 000022 creates empty invoice/payment/grant/audit foundations. Provision
+separate read, issue and payment capabilities with
+`go run ./cmd/provision-platform-billing`; explicit verified principal, expiry,
+private output and approved pilot maximum are required as described in
+[PLATFORM_BILLING.md](PLATFORM_BILLING.md). Credential issuance does not issue or pay
+an invoice. The `/invoices` Web Admin flow uses real assignment candidates and
+separate confirmation/credentials for each write.
+
+From `backend/`, with explicitly disposable `TEST_DATABASE_URL`:
+
+```text
+go test -tags=integration -count=1 -run TestBilling ./internal/platformadmin
+go test -tags=integration -count=1 ./internal/platformadmin
+go vet ./internal/platformadmin ./cmd/api ./cmd/provision-platform-billing
+go build ./cmd/api ./cmd/provision-platform-billing
+```
+
+The second command is the affected M1–M9 platform regression, not a reason to
+repeat previously passed checks. Tests own/remove isolated PostgreSQL schemas;
+never invoice a development/pilot business as a fixture. From root run
+`npm run check:web`, `npm run check:generated`, `npm run check:source` as needed.
+Browser fixtures must use disposable businesses and actual published subscriptions,
+drop responses only after successful POST to test same-ID recovery, and inspect
+1440/768/390 layouts. Local evidence lives in `.cache/platform-billing/`.
+No Android, real cutover or hosted CI execution is needed.

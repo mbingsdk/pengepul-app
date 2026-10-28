@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Approvals } from './approvals/Approvals';
 import { PlanCatalog } from './plans/PlanCatalog';
+import { Billing } from './billing/Billing';
 import {
   Link,
   NavLink,
@@ -29,6 +30,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
       <NavLink to="/plans" onClick={onNavigate}>
         <Icon name="business" />
         Paket SaaS
+      </NavLink>
+      <NavLink to="/invoices" onClick={onNavigate}>
+        <Icon name="business" />
+        Tagihan SaaS
       </NavLink>
     </nav>
   );
@@ -76,7 +81,9 @@ export function App() {
                 ? 'Persetujuan'
                 : location.pathname.startsWith('/plans')
                   ? 'Paket SaaS'
-                  : 'Direktori'}
+                  : location.pathname.startsWith('/invoices')
+                    ? 'Tagihan SaaS'
+                    : 'Direktori'}
             </span>
             <Link
               className="mobile-brand"
@@ -98,6 +105,7 @@ export function App() {
             <Route path="/tenants" element={<TenantDirectory />} />
             <Route path="/approvals" element={<Approvals />} />
             <Route path="/plans" element={<PlanCatalog />} />
+            <Route path="/invoices" element={<Billing />} />
             <Route
               path="*"
               element={
