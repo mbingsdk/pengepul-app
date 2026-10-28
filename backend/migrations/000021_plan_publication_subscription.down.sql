@@ -1,0 +1,4 @@
+DO $$ BEGIN IF EXISTS(SELECT 1 FROM platform_commercial_operations) OR EXISTS(SELECT 1 FROM platform_commercial_grants) OR EXISTS(SELECT 1 FROM platform_commercial_audit) THEN RAISE EXCEPTION 'commercial foundation in use; use a forward fix' USING ERRCODE='23514'; END IF; END $$;
+DROP TABLE platform_commercial_audit,platform_tenant_subscriptions,platform_plan_publications,platform_plan_publication_proposals,platform_commercial_operations,platform_commercial_grants;
+DROP FUNCTION platform_commercial_complete(),platform_commercial_evidence_guard(),platform_commercial_operation_guard(),platform_commercial_immutable(),platform_subscription_end(TIMESTAMPTZ,TEXT,INTEGER),platform_commercial_valid(platform_plan_versions,BOOLEAN);
+ALTER TABLE platform_plan_versions DROP CONSTRAINT plan_snapshot_identity;

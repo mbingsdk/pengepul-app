@@ -401,3 +401,33 @@ permits only DRAFT despite PUBLISHED/ARCHIVED vocabulary. No seeded names, price
 production limits, subscription or enforcement. M8 must pin a reviewed published
 version and preserve historical prices/entitlements. Contract and pending decisions:
 [PLATFORM_PLANS.md](PLATFORM_PLANS.md).
+
+## D-033 - Exact offer publication by two authenticated independent people
+
+**Status:** Implemented for Phase 7 M8 pilot, policy M8_V1.
+
+Immutable proposal and publication bind exact plan/version/snapshot digest.
+Separate propose/approve grants use verified principals; lifecycle approvals and
+two tokens belonging to one person do not suffice. Both grants and the proposal
+deadline must remain valid through acceptance. Both actors explicitly consent to
+zero IDR. Price/period must be specified, DAYS 1–3660 or MONTHS 1–120, user/device
+limits specified, at least one configured feature and all listed capacities
+specified. Bounds validate safe input and invent no commercial offer or default.
+Existing draft rows/receipts are never updated; PUBLISHED is a projection backed by
+immutable evidence. New drafts do not replace old offers. Accepted publication
+survives issuer revocation; withdrawal/archive needs a separate reviewed operation.
+
+## D-034 - One initial pinned subscription, operational enforcement OFF
+
+**Status:** Implemented for Phase 7 M8 pilot.
+
+One lifetime assignment per tenant, separately authorized, pins publication and
+exact `(plan_id, version, snapshot_digest)`. PostgreSQL acceptance supplies start;
+end is exclusive. DAYS is exact 24-hour UTC time; MONTHS is UTC calendar arithmetic
+clamping the original day once into the target month. Operation/evidence/audit and
+receipt are atomic, immutable and idempotent; renewed same-principal/same-scope
+authority can recover the original receipt without changing old request identity.
+ACTIVE/EXPIRED describes the server interval only. No renewal, plan change,
+cancel, billing, usage enforcement, Android access, cutover or trial/lifecycle
+change follows. Contracts and pilot recovery limits:
+[PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).

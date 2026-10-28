@@ -183,8 +183,11 @@ trial start, immutable server period/history and real Web Admin controls. Existi
 tenants have no automatic trial; expiry has no usage enforcement or lifecycle effect.
 M7 adds [SaaS Plan Catalog & Entitlement Model](PLATFORM_PLANS.md): separate read/write
 grants, real draft management, immutable versions and explicit feature/quantity
-semantics. The empty catalog has no seeded commercial offer; publication remains
-database-blocked pending approved policy. Subscription M8 is not implemented.
+semantics. The empty catalog has no seeded commercial offer.
+M8 adds [Plan Publication & Tenant Subscription](PLATFORM_SUBSCRIPTIONS.md): two
+independently authenticated people approve an exact immutable offer, followed by
+one explicit initial tenant assignment with server period and receipt recovery.
+No operational enforcement, renewal, billing or automatic lifecycle/trial changes.
 The broader features below remain future scope.
 
 Build:

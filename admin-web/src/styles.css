@@ -895,6 +895,15 @@ textarea {
   border-top: var(--stroke) solid var(--color-border);
   padding-top: var(--space-5);
 }
+.decision-form input[type='checkbox'] {
+  width: var(--space-5);
+  height: var(--space-5);
+  min-height: 0;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+  accent-color: var(--color-primary);
+  box-shadow: none;
+}
 .approval-table th:first-child {
   width: 38%;
 }

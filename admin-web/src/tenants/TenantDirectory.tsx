@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { LifecycleHistory } from './LifecycleHistory';
 import { TrialPanel } from '../trials/TrialPanel';
 import { trialWriter } from '../trials/writer';
+import { SubscriptionPanel } from '../commercial/SubscriptionPanel';
+import { commercialWriter } from '../commercial/writer';
 import { displayDate } from './format';
 import {
   useEffect,
@@ -41,7 +43,9 @@ function AuthorizedDirectory({
     selectedRef.current = selectedId;
   }, [selectedId]);
   const trial = useMemo(() => trialWriter(), []);
+  const commercial = useMemo(() => commercialWriter(), []);
   useEffect(() => () => trial.dispose(), [trial]);
+  useEffect(() => () => commercial.dispose(), [commercial]);
   const selectedTenant =
     state.kind === 'ready'
       ? state.page?.tenants.find((tenant) => tenant.id === selectedId)
@@ -215,6 +219,15 @@ function AuthorizedDirectory({
           onDismiss={() => setSelectedId(undefined)}
         >
           <TenantDetails tenant={selectedTenant} />
+          <SubscriptionPanel
+            readerToken={token}
+            businessId={selectedTenant.id}
+            writer={commercial}
+            onDenied={() => {
+              session.clear();
+              leave(true);
+            }}
+          />
           <TrialPanel
             readerToken={token}
             businessId={selectedTenant.id}

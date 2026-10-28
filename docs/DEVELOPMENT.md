@@ -1049,3 +1049,30 @@ from `backend/` with disposable `TEST_DATABASE_URL`; never seed commercial offer
 or tenants for QC. `npm run check:web`, `npm run generate` and
 `npm run check:generated` cover the web and model contract. No Android or hosted
 CI execution is needed. Browser fixtures must be disposable and clearly test-only.
+
+## Plan publication and initial subscription (Phase 7 M8)
+
+Migration 000021 adds immutable publication/assignment evidence; it seeds nothing.
+[PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md) defines M8_V1, separate
+`go run ./cmd/provision-platform-commercial` issue/revoke commands and private
+credential delivery. Use two separately registered people and explicit propose/
+approve scopes; assignment requires its own scope. Existing plan read and directory
+read access are entered separately. Never publish real offers or assign development/
+pilot tenants merely to run QC. All subscription enforcement remains OFF.
+
+From `backend/`, with an explicitly disposable `TEST_DATABASE_URL`:
+
+```text
+go test -tags=integration -count=1 -run TestCommercial ./internal/platformadmin
+go test -tags=integration -count=1 ./internal/platformadmin
+go vet ./internal/platformadmin ./cmd/api ./cmd/provision-platform-commercial
+go build ./cmd/api ./cmd/provision-platform-commercial
+```
+
+The first command targets M8; the second is the affected platform regression, not
+a reason to repeat already-passing QC. Fixtures own/remove test schemas and test
+migration up/down/reapply; rollback after accepted evidence is intentionally refused.
+From root use `npm run check:web`, `npm run check:generated`, `npm run check:source`.
+Real Chrome/HTTP/PostgreSQL smoke must use disposable businesses/grants and preserve
+operation IDs after deliberately dropped responses. M8 screenshots are local under
+`.cache/platform-subscriptions/`. No Android or hosted CI execution is needed.

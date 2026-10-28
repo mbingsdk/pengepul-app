@@ -27,7 +27,8 @@ export type Version = {
   version: string;
   operation_id: string;
   principal_id: string;
-  status: 'DRAFT';
+  status: 'DRAFT' | 'PUBLISHED';
+  publication?: { operation_id: string; recorded_at: string };
   draft: Draft;
   snapshot_digest: string;
   reason: string;
@@ -214,18 +215,33 @@ export function parseVersion(v: unknown): Version {
     !uuid(v.principal_id) ||
     !decimal(v.version) ||
     v.version === '0' ||
-    v.status !== 'DRAFT' ||
+    (v.status !== 'DRAFT' && v.status !== 'PUBLISHED') ||
     !hash(v.snapshot_digest) ||
     typeof v.reason !== 'string' ||
     !date(v.recorded_at)
   )
     throw new Error('INVALID_VERSION');
+  let publication: Version['publication'];
+  if (v.status === 'PUBLISHED') {
+    if (
+      !obj(v.publication) ||
+      !uuid(v.publication.operation_id) ||
+      !date(v.publication.recorded_at)
+    )
+      throw new Error('INVALID_PUBLICATION');
+    publication = {
+      operation_id: v.publication.operation_id,
+      recorded_at: v.publication.recorded_at,
+    };
+  } else if (v.publication !== undefined)
+    throw new Error('INVALID_PUBLICATION');
   return {
     plan_id: v.plan_id,
     version: v.version,
     operation_id: v.operation_id,
     principal_id: v.principal_id,
-    status: 'DRAFT',
+    status: v.status,
+    ...(publication ? { publication } : {}),
     draft: parseDraft(v.draft),
     snapshot_digest: v.snapshot_digest,
     reason: v.reason,

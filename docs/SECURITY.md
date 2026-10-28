@@ -298,7 +298,25 @@ registered platform principals. Directory, approval, trial and tenant grants
 confer no catalog capability. Write-only scope permits saves and own-principal
 receipt recovery; read scope permits catalog/version reads, never mutation.
 All success paths audit and check current expiry/revocation; version/audit writes
-commit atomically under locks. No grant can bypass the DRAFT-only publication
-constraint. Catalog fields are not tenant operational permission or usage
+commit atomically under locks. Plan read/write grants cannot publish; M8 adds
+separate immutable publication evidence while retaining DRAFT-only stored versions.
+Catalog fields are not tenant operational permission or usage
 enforcement. [PLATFORM_PLANS.md](PLATFORM_PLANS.md) records pilot provisioning,
-memory-only recovery and the future publication approval boundary.
+memory-only recovery and the publication approval boundary.
+
+## Plan publication and subscription (Phase 7 M8)
+
+Separate `lame_commercial_` grants confer exactly one of
+`platform.plan_publication.propose`, `platform.plan_publication.approve` or
+`platform.subscriptions.assign`. Verified principal identity, not token count,
+enforces independent approval. Both publication actors explicitly approve Rp0.
+Exact version/hash, source deadline and current source/approver grants are checked
+under locks and deferred database guards. Lifecycle approvals never authorize offers.
+
+Existing plan read grants inspect publication evidence; M1 directory read grants
+inspect tenant subscription metadata. Write-only grants inherit neither read scope;
+receipt recovery is limited to the same principal and commercial capability.
+Accepted immutable publication/assignment survives later issuer revocation, while
+future requests fail closed. One lifetime assignment cannot be replaced by retries,
+expiry or a new grant. All enforcement remains OFF. Provisioning, safe response-loss
+recovery and supervised pilot limits: [PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).

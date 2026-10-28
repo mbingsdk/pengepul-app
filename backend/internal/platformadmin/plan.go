@@ -136,15 +136,16 @@ func planSnapshotHash(d PlanDraft) []byte {
 }
 
 type PlanVersion struct {
-	PlanID         string    `json:"plan_id"`
-	Version        string    `json:"version"`
-	OperationID    string    `json:"operation_id"`
-	PrincipalID    string    `json:"principal_id"`
-	Status         string    `json:"status"`
-	Draft          PlanDraft `json:"draft"`
-	SnapshotDigest string    `json:"snapshot_digest"`
-	Reason         string    `json:"reason"`
-	RecordedAt     time.Time `json:"recorded_at"`
+	Publication    *PublicationRef `json:"publication,omitempty"`
+	PlanID         string          `json:"plan_id"`
+	Version        string          `json:"version"`
+	OperationID    string          `json:"operation_id"`
+	PrincipalID    string          `json:"principal_id"`
+	Status         string          `json:"status"`
+	Draft          PlanDraft       `json:"draft"`
+	SnapshotDigest string          `json:"snapshot_digest"`
+	Reason         string          `json:"reason"`
+	RecordedAt     time.Time       `json:"recorded_at"`
 }
 type PlanReceipt struct {
 	PlanVersion

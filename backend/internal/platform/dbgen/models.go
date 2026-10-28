@@ -200,6 +200,43 @@ type PlatformApprovalPrincipal struct {
 	IdentityEvidence string             `json:"identity_evidence"`
 }
 
+type PlatformCommercialAudit struct {
+	ID                int64              `json:"id"`
+	Action            string             `json:"action"`
+	CommercialGrantID pgtype.UUID        `json:"commercial_grant_id"`
+	PlanReadGrantID   pgtype.UUID        `json:"plan_read_grant_id"`
+	DirectoryGrantID  pgtype.UUID        `json:"directory_grant_id"`
+	PrincipalID       pgtype.UUID        `json:"principal_id"`
+	OperationID       pgtype.UUID        `json:"operation_id"`
+	BusinessID        pgtype.UUID        `json:"business_id"`
+	RecordedAt        pgtype.Timestamptz `json:"recorded_at"`
+	Reference         string             `json:"reference"`
+}
+
+type PlatformCommercialGrant struct {
+	ID          pgtype.UUID        `json:"id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	Scope       string             `json:"scope"`
+	TokenHash   []byte             `json:"token_hash"`
+	IssuedAt    pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type PlatformCommercialOperation struct {
+	OperationID  pgtype.UUID        `json:"operation_id"`
+	Kind         string             `json:"kind"`
+	PrincipalID  pgtype.UUID        `json:"principal_id"`
+	GrantID      pgtype.UUID        `json:"grant_id"`
+	Scope        string             `json:"scope"`
+	PlanID       pgtype.UUID        `json:"plan_id"`
+	Version      int64              `json:"version"`
+	SnapshotHash []byte             `json:"snapshot_hash"`
+	BusinessID   pgtype.UUID        `json:"business_id"`
+	RequestHash  []byte             `json:"request_hash"`
+	RecordedAt   pgtype.Timestamptz `json:"recorded_at"`
+}
+
 type PlatformDirectoryAudit struct {
 	ID                int64              `json:"id"`
 	GrantID           pgtype.UUID        `json:"grant_id"`
@@ -268,6 +305,25 @@ type PlatformPlanGrant struct {
 	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
 }
 
+type PlatformPlanPublication struct {
+	OperationID        pgtype.UUID `json:"operation_id"`
+	ProposalID         pgtype.UUID `json:"proposal_id"`
+	PlanID             pgtype.UUID `json:"plan_id"`
+	Version            int64       `json:"version"`
+	SnapshotHash       []byte      `json:"snapshot_hash"`
+	Policy             string      `json:"policy"`
+	ZeroPriceConfirmed bool        `json:"zero_price_confirmed"`
+	Reason             string      `json:"reason"`
+}
+
+type PlatformPlanPublicationProposal struct {
+	OperationID        pgtype.UUID        `json:"operation_id"`
+	ExpiresAt          pgtype.Timestamptz `json:"expires_at"`
+	Policy             string             `json:"policy"`
+	ZeroPriceConfirmed bool               `json:"zero_price_confirmed"`
+	Reason             string             `json:"reason"`
+}
+
 type PlatformPlanVersion struct {
 	PlanID          pgtype.UUID        `json:"plan_id"`
 	Version         int64              `json:"version"`
@@ -288,6 +344,17 @@ type PlatformPlanVersion struct {
 	RequestHash     []byte             `json:"request_hash"`
 	SnapshotHash    []byte             `json:"snapshot_hash"`
 	RecordedAt      pgtype.Timestamptz `json:"recorded_at"`
+}
+
+type PlatformTenantSubscription struct {
+	BusinessID    pgtype.UUID        `json:"business_id"`
+	OperationID   pgtype.UUID        `json:"operation_id"`
+	PublicationID pgtype.UUID        `json:"publication_id"`
+	PlanID        pgtype.UUID        `json:"plan_id"`
+	Version       int64              `json:"version"`
+	StartedAt     pgtype.Timestamptz `json:"started_at"`
+	EndsAt        pgtype.Timestamptz `json:"ends_at"`
+	Reason        string             `json:"reason"`
 }
 
 type PlatformTrialAudit struct {

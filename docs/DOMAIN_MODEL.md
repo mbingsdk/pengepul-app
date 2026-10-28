@@ -274,7 +274,12 @@ rows. Null price/period is unspecified; IDR price uses BIGINT and decimal-string
 transport. Feature availability is independent of UNSPECIFIED/CAPPED/UNLIMITED
 quantity limits for users, devices and explicit capacity units/windows.
 
-Current versions are DRAFT only; PUBLISHED/ARCHIVED await reviewed policy. Future
-subscriptions must pin an approved published version without retroactively editing
-old prices or limits. No subscription or effective entitlement is created by M7.
+Stored versions remain DRAFT; M8 projects PUBLISHED only with immutable publication
+evidence from two different authenticated principals. ARCHIVED is not implemented.
+One business-scoped initial subscription pins publication ID and exact
+`(plan_id, version, snapshot_digest)`, server start/end and immutable operation/audit.
+Later drafts never rewrite its price or limits. Status is derived from server time;
+no effective entitlement or operational enforcement is created by M7 or M8.
 See [PLATFORM_PLANS.md](PLATFORM_PLANS.md).
+M8 commercial validation, UTC period rules and independent scope contracts:
+[PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).

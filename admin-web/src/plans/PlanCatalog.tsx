@@ -12,6 +12,9 @@ import {
   type Draft,
 } from './api';
 import { PlanForm } from './PlanForm';
+import { PublicationPanel } from '../commercial/PublicationPanel';
+import { CommercialOutcome } from '../commercial/CommercialOutcome';
+import { commercialWriter } from '../commercial/writer';
 import { planWriter } from './writer';
 
 export function PlanEvidence({ version: v }: { version: Version }) {
@@ -22,7 +25,9 @@ export function PlanEvidence({ version: v }: { version: Version }) {
       <p className="mono">
         {v.draft.code} / versi {v.version}
       </p>
-      <span className="lifecycle-chip">Draft</span>
+      <span className="lifecycle-chip">
+        {v.status === 'PUBLISHED' ? 'Dipublikasikan' : 'Draft'}
+      </span>
       <p>{v.draft.description || 'Deskripsi belum diisi.'}</p>
       <dl>
         <dt>Harga IDR</dt>
@@ -90,10 +95,12 @@ function PlanDetail({
   id,
   onEdit,
   onDenied,
+  commercial,
 }: {
   token: string;
   id: string;
   onEdit: (v: Version) => void;
+  commercial: ReturnType<typeof commercialWriter>;
   onDenied: () => void;
 }) {
   const latest = useMemo(() => planSession(token, id), [token, id]),
@@ -137,8 +144,22 @@ function PlanDetail({
   return (
     <div className="stack">
       <PlanEvidence version={shown ?? v} />
+      <PublicationPanel
+        token={token}
+        version={shown ?? v}
+        writer={commercial}
+        onDenied={onDenied}
+        onRefresh={() => {
+          setShown(undefined);
+          void latest.load();
+          void history.load(cursor);
+        }}
+      />
       <button className="button" onClick={() => onEdit(v)}>
-        Edit draft terbaru (versi {v.version})
+        {v.status === 'PUBLISHED'
+          ? 'Buat draft berikutnya dari'
+          : 'Edit draft terbaru'}{' '}
+        (versi {v.version})
       </button>
       <section className="stack decision-form">
         <h3>Riwayat versi</h3>
@@ -201,9 +222,14 @@ function AuthorizedPlans({
   leave: (id?: string) => void;
 }) {
   const reader = useMemo(() => planSession(token), [token]),
-    writer = useMemo(() => planWriter(), []);
+    writer = useMemo(() => planWriter(), []),
+    commercial = useMemo(() => commercialWriter(), []);
   const state = useSyncExternalStore(reader.subscribe, reader.snapshot),
-    write = useSyncExternalStore(writer.subscribe, writer.snapshot);
+    write = useSyncExternalStore(writer.subscribe, writer.snapshot),
+    commercialState = useSyncExternalStore(
+      commercial.subscribe,
+      commercial.snapshot,
+    );
   const [cursors, setCursors] = useState(['']),
     [search, setSearch] = useState(''),
     [status, setStatus] = useState(''),
@@ -219,6 +245,7 @@ function AuthorizedPlans({
     return reader.clear;
   }, [reader, cursor, search, status]);
   useEffect(() => () => writer.dispose(), [writer]);
+  useEffect(() => () => commercial.dispose(), [commercial]);
   useEffect(() => {
     if (state.kind === 'denied') leave(write.intent?.operation_id);
   }, [state.kind, leave, write.intent]);
@@ -238,7 +265,12 @@ function AuthorizedPlans({
       refresh();
     };
     const timer = setInterval(() => {
-      if (!panel && writer.snapshot().kind === 'idle') refresh();
+      if (
+        !panel &&
+        writer.snapshot().kind === 'idle' &&
+        commercial.snapshot().kind === 'idle'
+      )
+        refresh();
     }, 30000);
     document.addEventListener('visibilitychange', visible);
     window.addEventListener('offline', clear);
@@ -249,7 +281,7 @@ function AuthorizedPlans({
       window.removeEventListener('offline', clear);
       window.removeEventListener('online', refresh);
     };
-  }, [reader, writer, cursor, search, status, panel]);
+  }, [reader, writer, commercial, cursor, search, status, panel]);
   const save = (credential: string, draft: Draft, reason: string) => {
     const initial = panel?.kind === 'edit' ? panel.version : undefined;
     writer.start(credential, () => ({
@@ -278,9 +310,15 @@ function AuthorizedPlans({
         </button>
       </div>
       <p className="detail-note approval-gate">
-        Publikasi menunggu kebijakan dan persetujuan. Katalog belum mengubah
-        akses usaha.
+        Publikasi memerlukan dua operator independen. Subscription dan katalog
+        belum mengubah akses operasional.
       </p>
+      {!panel && (
+        <CommercialOutcome
+          writer={commercial}
+          onDone={() => void reader.load(cursor, search, status)}
+        />
+      )}
       {write.kind !== 'idle' && (
         <section
           className="write-outcome stack"
@@ -405,7 +443,9 @@ function AuthorizedPlans({
           <div className="approval-new">
             <button
               className="button"
-              disabled={write.kind !== 'idle'}
+              disabled={
+                write.kind !== 'idle' || commercialState.kind !== 'idle'
+              }
               onClick={() => setPanel({ kind: 'new' })}
             >
               Tambah draft paket
@@ -454,7 +494,10 @@ function AuthorizedPlans({
                   </th>
                   <td>{priceLabel(p.draft.price_rupiah)}</td>
                   <td>
-                    <span className="lifecycle-chip">Draft / {p.version}</span>
+                    <span className="lifecycle-chip">
+                      {p.status === 'PUBLISHED' ? 'Dipublikasikan' : 'Draft'} /{' '}
+                      {p.version}
+                    </span>
                   </td>
                   <td>
                     <button
@@ -514,6 +557,7 @@ function AuthorizedPlans({
             <PlanDetail
               key={panel.id}
               token={token}
+              commercial={commercial}
               id={panel.id}
               onDenied={() => leave(write.intent?.operation_id)}
               onEdit={(v) => setPanel({ kind: 'edit', version: v })}

@@ -2,9 +2,11 @@
 
 The platform catalog stores real, explicitly entered **drafts** and immutable
 versions. Migration 000020 seeds no plans, commercial names, prices or quotas.
-There is no subscription attachment, billing, payment, renewal or usage enforcement.
+M7 itself adds no subscription attachment, billing, payment, renewal or usage enforcement.
 Catalog metadata does not change tenant lifecycle, trial periods, Android grants
-or Finance/Inventory/Sales cutovers.
+or Finance/Inventory/Sales cutovers. [M8 publication and subscription](PLATFORM_SUBSCRIPTIONS.md)
+now extends this foundation through separate authenticated operations; the M7
+draft-save and receipt contracts below remain unchanged.
 
 ## Model and publication boundary
 
@@ -17,10 +19,10 @@ or Finance/Inventory/Sales cutovers.
 - Snapshot includes code, name, description, optional period, optional integer
   Rupiah price and explicit entitlements. Current catalog view selects latest
   version; it is not a mutable commercial record or active entitlement assignment.
-- Vocabulary is DRAFT/PUBLISHED/ARCHIVED. **M7 permits only DRAFT** through the
-  named database `platform_plan_publication_gate`, in addition to having no publish
-  or archive endpoint/CLI/button. Filters for the other statuses return actual
-  empty results. Labels are not evidence that any publication happened.
+- Vocabulary is DRAFT/PUBLISHED/ARCHIVED. Stored catalog versions remain DRAFT
+  through `platform_plan_publication_gate`. M8 derives PUBLISHED on reads only
+  from a real immutable publication reference; it never updates the original row
+  or save receipt. ARCHIVED has no implemented transition and remains empty.
 - Publication needs approved commercial/pricing/period/entitlement policies and
   authenticated explicit approval of the exact immutable snapshot. M4 lifecycle
   approval receipts do not approve a plan. No operator grant in M7 can publish.
@@ -29,14 +31,15 @@ Draft price and period can be `null`: not yet specified. This is distinct from
 explicit price `"0"` or any selected duration. There is no default free price,
 monthly period, plan name or quota. Drafts can remain incomplete without inventing
 commercial policy. Explicit zero is representable for review, not an approved
-free tier. Publication must later define zero-price approval and other offer rules.
+free tier. M8 requires explicit zero-price approval from both independent people.
 
 Period is `{unit: DAYS | MONTHS, count: positive integer}` or null. Count is bounded
 by PostgreSQL INTEGER (2,147,483,647), a storage/input bound rather than a usable
 commercial duration. DAYS describes 24-hour days; MONTHS describes calendar months.
 M7 performs no activation/date arithmetic, proration or month-to-day conversion.
 Anchors, timezone, month-end/leap-year handling and acceptable commercial durations
-must be approved and validated before Subscription M8 uses them.
+are now defined by M8_V1: UTC days/months, bounded durations and target-month day
+clamping, without changing which incomplete drafts M7 can save.
 
 ## Entitlements: availability is separate from limits
 
@@ -64,8 +67,8 @@ User/device limits are counts. Usage LIFETIME means the future subscription's
 lifetime; PER_PERIOD means its defined subscription period. The model alone does
 not define which users/devices count, when counters reset or which operations
 consume capacity. Feature codes are catalog identifiers, not new API scopes or
-an executable policy engine. M8 must review mappings, counters and unknown-state
-handling before any effective entitlement can be derived.
+an executable policy engine. M8 records pinned entitlements without enforcement;
+mapping/counter/unknown-state policy still requires review before effective access.
 
 Features and usage each allow at most 64 rows as an input-size safeguard, not a
 production quota. Codes are unique lowercase `[a-z][a-z0-9_]{0,63}` within their
@@ -126,7 +129,7 @@ private bearer delivery are supervised, not production IdP/MFA.
 | Route | Contract |
 | --- | --- |
 | `GET /v1/platform/plans` | Read scope; `q`, `status`, `limit` (1–100, default 25), `cursor` |
-| `GET /v1/platform/plans/{plan_id}` | Latest immutable draft, one-item page envelope |
+| `GET /v1/platform/plans/{plan_id}` | Latest immutable version, one-item page envelope |
 | `GET /v1/platform/plans/{plan_id}/versions` | Ascending version history, limit/cursor |
 | `GET /v1/platform/plans/{plan_id}/versions/{version}` | Exact immutable version |
 | `POST /v1/platform/plans/{plan_id}/drafts` | Write scope; create/edit by expected version |
@@ -140,7 +143,7 @@ unknown query/body keys, noncanonical IDs/integers and duplicate keys at every
 nested level are rejected. Requests cannot supply status, actor or server time.
 
 Read page contains `plans`, optional `next_cursor`, `observed_at`, reader expiry
-and `publication_enabled: false`. Each snapshot identifies plan/version/operation,
+and `publication_enabled: false` (M7 credentials cannot publish). Each snapshot identifies plan/version/operation,
 status, draft, snapshot digest, actor, reason and server time. Receipt adds original
 grant and request digest, and also reports publication disabled. Recovery wraps
 the original receipt with current observation/access expiry. Receipt means draft
@@ -155,7 +158,8 @@ identities that sort before a cursor. History retains every accepted snapshot.
 Errors: 400 INVALID_REQUEST, 401/403 PLATFORM_PLAN_ACCESS_REQUIRED,
 404 PLAN_NOT_FOUND, 409 PLAN_OPERATION_CONFLICT / PLAN_VERSION_STALE / PLAN_CONFLICT,
 503 PLAN_UNAVAILABLE. All responses are no-store; errors expose no SQL or credential
-details. A missing/unregistered publish route is ordinary HTTP 404, not approval.
+details. M8 exposes publication only through its separate commercial API; an
+unregistered alternative publish route remains ordinary HTTP 404, not approval.
 
 ## Atomic save and recovery
 
@@ -176,7 +180,8 @@ one-way revoke. Migration down is permitted before use only; otherwise forward f
 
 The Web `/plans` uses memory-only read access and separately entered write access.
 It provides search/filter/pagination, latest detail, real version history, typed
-feature/limit/capacity forms and review before save. No fake data or publish action.
+feature/limit/capacity forms and review before save. M8 adds a separate authenticated
+publication panel; catalog read/write grants alone cannot use its write operations.
 One captured intent blocks double tap/new replacement until result is resolved;
 lost responses offer same-ID retry/GET recovery. Stale edits require refreshing and
 reviewing latest data, not overwrite. Failed/expired reads clear prior evidence.
@@ -184,15 +189,15 @@ Tokens/intents are not durable across tab loss/reload/navigation: retain the sho
 operation ID and reconcile before creating a replacement. This remains a pilot
 limit; no new offline repository or background sync engine is introduced.
 
-## M8 contract and remaining approvals
+## M8 extension and remaining approvals
 
 Subscription must reference an explicitly published immutable `(plan_id, version)`,
-not a mutable latest draft. M7 supplies the catalog/version/snapshot model, but no
-version is assignable yet. Later price/limit edits must not retroactively rewrite
-accepted subscriptions or historical snapshots. M8 must approve publication actors,
-independent approval evidence, zero-price/period rules, archiving semantics, counters
-and entitlement resolution before enabling those paths. Trial/lifecycle/module
-access remain independent. No payment, automatic renewal or Android enforcement.
+not a mutable latest draft. M8 supplies independent authenticated approval,
+M8_V1 zero-price/period validation and one initial tenant assignment. Later
+price/limit edits cannot rewrite accepted subscriptions or historical snapshots.
+Archiving/withdrawal, counters and entitlement enforcement still require separate
+review. Trial/lifecycle/module access remain independent. No payment, automatic
+renewal or Android enforcement. See [PLATFORM_SUBSCRIPTIONS.md](PLATFORM_SUBSCRIPTIONS.md).
 
 ## Verification
 
