@@ -278,3 +278,15 @@ proof against a malicious identity administrator. Recover receipts with renewed
 authority for the same principal/scope; never mint a replacement operation to guess
 an uncertain outcome. Memory-only Web Admin has no durable outbox. Full contract:
 [PLATFORM_APPROVALS.md](PLATFORM_APPROVALS.md).
+
+## Platform trial authorization (Phase 7 M6)
+
+`platform.trials.start` uses separately issued short-lived `lame_trial_` bearers
+and the existing verified-person registry. Directory/approval/tenant tokens cannot
+start trials. M1 directory readers may inspect only trial metadata/history; trial
+writers gain only start and own-principal receipt recovery. Authority is checked
+under locks through audit/commit; event/receipt and audit are immutable and atomic.
+Issuer revocation/expiry affects future API access, not the recorded trial period.
+No trial is operational permission, paid subscription, lifecycle activation or
+module cutover. Supervised provisioning and recovery limits are documented in
+[PLATFORM_TRIALS.md](PLATFORM_TRIALS.md).

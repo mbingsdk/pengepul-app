@@ -1023,3 +1023,15 @@ schema, tests migration up/down/reapply and never activates a tenant. Run
 `npm run check:web` and `npm run check:generated` from the repository root.
 Use real Go/API and separately enrolled disposable operators for browser smoke;
 response-loss simulation must retain the original operation ID for receipt recovery.
+
+## SaaS Trial pilot (Phase 7 M6)
+
+Migration 000019 adds trial grants, immutable periods and audit. See
+[PLATFORM_TRIALS.md](PLATFORM_TRIALS.md) for `provision-platform-trial` issuance/
+revocation and verified-person registration, API contracts and Web Admin confirmation.
+No grant issuance starts a trial, and no trial starts automatically after migration.
+Run the targeted `go test -tags=integration -run TestTrial ./internal/platformadmin`
+only with disposable `TEST_DATABASE_URL`, then affected platform regression as
+needed. `npm run check:web` covers the directory/trial UI. Browser fixtures must
+create disposable businesses and must never start trial on a development/pilot
+tenant merely to test the UI. No Android or hosted CI execution is required here.

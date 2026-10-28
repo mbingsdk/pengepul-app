@@ -1,7 +1,15 @@
 import { Link } from 'react-router-dom';
 import { LifecycleHistory } from './LifecycleHistory';
+import { TrialPanel } from '../trials/TrialPanel';
+import { trialWriter } from '../trials/writer';
 import { displayDate } from './format';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { LameCard } from '../design-system/components';
 import { Icon } from '../design-system/Icon';
 import { SidePanel } from '../design-system/SidePanel';
@@ -28,6 +36,12 @@ function AuthorizedDirectory({
   const [cursors, setCursors] = useState(['']);
   const cursor = cursors[cursors.length - 1];
   const [selectedId, setSelectedId] = useState<string>();
+  const selectedRef = useRef(selectedId);
+  useEffect(() => {
+    selectedRef.current = selectedId;
+  }, [selectedId]);
+  const trial = useMemo(() => trialWriter(), []);
+  useEffect(() => () => trial.dispose(), [trial]);
   const selectedTenant =
     state.kind === 'ready'
       ? state.page?.tenants.find((tenant) => tenant.id === selectedId)
@@ -44,7 +58,9 @@ function AuthorizedDirectory({
       refresh();
     };
     refresh();
-    const interval = setInterval(refresh, 30_000);
+    const interval = setInterval(() => {
+      if (!selectedRef.current) refresh();
+    }, 30_000);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('online', refresh);
     window.addEventListener('offline', session.clear);
@@ -191,7 +207,7 @@ function AuthorizedDirectory({
       </section>
       <p className="directory-note">
         <Icon name="shield" />
-        Hanya baca. Status belum mengubah akses modul.
+        Status usaha belum mengubah akses modul.
       </p>
       {selectedTenant && (
         <SidePanel
@@ -199,6 +215,15 @@ function AuthorizedDirectory({
           onDismiss={() => setSelectedId(undefined)}
         >
           <TenantDetails tenant={selectedTenant} />
+          <TrialPanel
+            readerToken={token}
+            businessId={selectedTenant.id}
+            writer={trial}
+            onDenied={() => {
+              session.clear();
+              leave(true);
+            }}
+          />
           <Link
             className="button button--secondary"
             to={`/approvals?business_id=${selectedTenant.id}&revision=${selectedTenant.lifecycle.revision}`}

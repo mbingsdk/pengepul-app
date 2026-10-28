@@ -252,7 +252,9 @@ func TestDirectoryAuthorizationPaginationAndAudit(t *testing.T) {
 	}
 }
 func TestPlatformMigrationRollbackReapplyAndGrantConstraints(t *testing.T) {
-	p := directoryDB(t)
+	// Test M1 rollback before trial audit adds a dependent FK in 000019.
+	// Newer migration rollback/reapply is verified in its own fixture.
+	p := directoryDB(t, "000018")
 	ctx := context.Background()
 	for _, suffix := range []string{"down", "up"} {
 		b, e := os.ReadFile("../../migrations/000015_platform_directory." + suffix + ".sql")

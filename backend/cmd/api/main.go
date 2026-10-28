@@ -44,7 +44,7 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 	server := &http.Server{
-		Addr: cfg.HTTPAddr, Handler: httpapi.New(pool, logger, weighing.Service{Pool: pool}.Register, purchase.Service{Pool: pool}.Register, supplierfinance.Service{Pool: pool}.Register, inventoryapi.Service{Pool: pool}.Register, salesapi.Service{Pool: pool}.Register, ownerops.Service{Store: ownerops.Store{Pool: pool}}.Register, documents.Service{Store: documents.Store{Pool: pool}}.Register, platformadmin.Service{Store: platformadmin.Store{Pool: pool}}.Register, platformadmin.ApprovalService{Store: platformadmin.Store{Pool: pool}}.Register),
+		Addr: cfg.HTTPAddr, Handler: httpapi.New(pool, logger, weighing.Service{Pool: pool}.Register, purchase.Service{Pool: pool}.Register, supplierfinance.Service{Pool: pool}.Register, inventoryapi.Service{Pool: pool}.Register, salesapi.Service{Pool: pool}.Register, ownerops.Service{Store: ownerops.Store{Pool: pool}}.Register, documents.Service{Store: documents.Store{Pool: pool}}.Register, platformadmin.Service{Store: platformadmin.Store{Pool: pool}}.Register, platformadmin.ApprovalService{Store: platformadmin.Store{Pool: pool}}.Register, platformadmin.TrialService{Store: platformadmin.Store{Pool: pool}}.Register),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 10 * time.Second, IdleTimeout: 60 * time.Second,
 		MaxHeaderBytes: 16 << 10,

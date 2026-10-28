@@ -366,3 +366,20 @@ not a reservation, grant or transferable approval. Future apply/posting ordering
 and safe rollback must be reviewed together; never roll an enforced tenant back
 to a server that ignores lifecycle. Contract and pending decisions:
 [PLATFORM_LIFECYCLE_PREFLIGHT.md](PLATFORM_LIFECYCLE_PREFLIGHT.md).
+
+## D-031 ? Explicit lifetime trial, independent from operational permission
+
+**Status:** Implemented for Phase 7 M6 pilot.
+
+One explicit STARTED event per business, permanently unique even after expiry.
+The operator chooses integer duration 1?90 days without a default; each day is
+exactly 24 hours from PostgreSQL acceptance time. Status is derived from server
+time and immutable period, not a mutable status or renewal job. The cap is a pilot
+input policy, not a commercial plan. Corrections/extensions require separate review.
+
+Fresh `platform.trials.start` grants use the registered-person identity and a
+distinct bearer/table; M1 directory grants can read trial metadata but cannot start
+trials. Original IDs/content/grant bind replay and immutable receipts; renewed
+same-person authority supports GET recovery only. Revoking the issuer grant does
+not invalidate an accepted period. No trial outcome changes UNSET, module grants,
+cutovers, subscription, billing or usage. Contract: [PLATFORM_TRIALS.md](PLATFORM_TRIALS.md).

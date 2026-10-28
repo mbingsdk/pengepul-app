@@ -240,6 +240,41 @@ type PlatformOperatorGrant struct {
 	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
 }
 
+type PlatformTrialAudit struct {
+	ID               int64              `json:"id"`
+	Action           string             `json:"action"`
+	BusinessID       pgtype.UUID        `json:"business_id"`
+	PrincipalID      pgtype.UUID        `json:"principal_id"`
+	GrantID          pgtype.UUID        `json:"grant_id"`
+	DirectoryGrantID pgtype.UUID        `json:"directory_grant_id"`
+	OperationID      pgtype.UUID        `json:"operation_id"`
+	RecordedAt       pgtype.Timestamptz `json:"recorded_at"`
+	Reference        string             `json:"reference"`
+}
+
+type PlatformTrialEvent struct {
+	BusinessID   pgtype.UUID        `json:"business_id"`
+	OperationID  pgtype.UUID        `json:"operation_id"`
+	PrincipalID  pgtype.UUID        `json:"principal_id"`
+	GrantID      pgtype.UUID        `json:"grant_id"`
+	Kind         string             `json:"kind"`
+	DurationDays int16              `json:"duration_days"`
+	Reason       string             `json:"reason"`
+	RequestHash  []byte             `json:"request_hash"`
+	StartedAt    pgtype.Timestamptz `json:"started_at"`
+	EndsAt       pgtype.Timestamptz `json:"ends_at"`
+}
+
+type PlatformTrialGrant struct {
+	ID          pgtype.UUID        `json:"id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	Scope       string             `json:"scope"`
+	TokenHash   []byte             `json:"token_hash"`
+	IssuedAt    pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
 type Purchase struct {
 	BusinessID         pgtype.UUID        `json:"business_id"`
 	ID                 pgtype.UUID        `json:"id"`

@@ -178,6 +178,9 @@ explicit policy approval.
 M5 adds [Lifecycle Preflight](PLATFORM_LIFECYCLE_PREFLIGHT.md): read-only approval
 checks and Web Admin readiness details. All reports remain BLOCKED; unknown
 policy/device/rollout readiness never becomes READY. Enforcement is not enabled.
+M6 adds [SaaS Trial Foundation](PLATFORM_TRIALS.md): explicit separately authorized
+trial start, immutable server period/history and real Web Admin controls. Existing
+tenants have no automatic trial; expiry has no usage enforcement or lifecycle effect.
 The broader features below remain future scope.
 
 Build:
