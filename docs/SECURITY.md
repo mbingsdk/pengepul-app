@@ -290,3 +290,15 @@ Issuer revocation/expiry affects future API access, not the recorded trial perio
 No trial is operational permission, paid subscription, lifecycle activation or
 module cutover. Supervised provisioning and recovery limits are documented in
 [PLATFORM_TRIALS.md](PLATFORM_TRIALS.md).
+
+## SaaS plan catalog (Phase 7 M7)
+
+Plan read/write grants are separately provisioned `lame_plan_` credentials for
+registered platform principals. Directory, approval, trial and tenant grants
+confer no catalog capability. Write-only scope permits saves and own-principal
+receipt recovery; read scope permits catalog/version reads, never mutation.
+All success paths audit and check current expiry/revocation; version/audit writes
+commit atomically under locks. No grant can bypass the DRAFT-only publication
+constraint. Catalog fields are not tenant operational permission or usage
+enforcement. [PLATFORM_PLANS.md](PLATFORM_PLANS.md) records pilot provisioning,
+memory-only recovery and the future publication approval boundary.

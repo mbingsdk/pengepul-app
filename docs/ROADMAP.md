@@ -181,6 +181,10 @@ policy/device/rollout readiness never becomes READY. Enforcement is not enabled.
 M6 adds [SaaS Trial Foundation](PLATFORM_TRIALS.md): explicit separately authorized
 trial start, immutable server period/history and real Web Admin controls. Existing
 tenants have no automatic trial; expiry has no usage enforcement or lifecycle effect.
+M7 adds [SaaS Plan Catalog & Entitlement Model](PLATFORM_PLANS.md): separate read/write
+grants, real draft management, immutable versions and explicit feature/quantity
+semantics. The empty catalog has no seeded commercial offer; publication remains
+database-blocked pending approved policy. Subscription M8 is not implemented.
 The broader features below remain future scope.
 
 Build:

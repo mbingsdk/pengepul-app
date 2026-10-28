@@ -1035,3 +1035,17 @@ only with disposable `TEST_DATABASE_URL`, then affected platform regression as
 needed. `npm run check:web` covers the directory/trial UI. Browser fixtures must
 create disposable businesses and must never start trial on a development/pilot
 tenant merely to test the UI. No Android or hosted CI execution is required here.
+
+## SaaS plan catalog (Phase 7 M7)
+
+Migration 000020 adds an empty, DRAFT-only platform catalog and separate plan
+grants. Use `go run ./cmd/provision-platform-plan` with explicit read/write scope,
+expiry, registered principal, custodian/evidence and new private output file.
+Issuance creates no package; see [PLATFORM_PLANS.md](PLATFORM_PLANS.md). Web Admin
+`/plans` accepts independent plan read access and separate write credentials.
+
+Targeted tests: `go test -tags=integration -run TestPlan ./internal/platformadmin`
+from `backend/` with disposable `TEST_DATABASE_URL`; never seed commercial offers
+or tenants for QC. `npm run check:web`, `npm run generate` and
+`npm run check:generated` cover the web and model contract. No Android or hosted
+CI execution is needed. Browser fixtures must be disposable and clearly test-only.

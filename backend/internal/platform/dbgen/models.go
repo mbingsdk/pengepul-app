@@ -240,6 +240,56 @@ type PlatformOperatorGrant struct {
 	RevokedAt         pgtype.Timestamptz `json:"revoked_at"`
 }
 
+type PlatformPlan struct {
+	ID        pgtype.UUID        `json:"id"`
+	Code      string             `json:"code"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
+type PlatformPlanAudit struct {
+	ID          int64              `json:"id"`
+	Action      string             `json:"action"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	GrantID     pgtype.UUID        `json:"grant_id"`
+	Scope       string             `json:"scope"`
+	PlanID      pgtype.UUID        `json:"plan_id"`
+	OperationID pgtype.UUID        `json:"operation_id"`
+	RecordedAt  pgtype.Timestamptz `json:"recorded_at"`
+	Reference   string             `json:"reference"`
+}
+
+type PlatformPlanGrant struct {
+	ID          pgtype.UUID        `json:"id"`
+	PrincipalID pgtype.UUID        `json:"principal_id"`
+	Scope       string             `json:"scope"`
+	TokenHash   []byte             `json:"token_hash"`
+	IssuedAt    pgtype.Timestamptz `json:"issued_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+}
+
+type PlatformPlanVersion struct {
+	PlanID          pgtype.UUID        `json:"plan_id"`
+	Version         int64              `json:"version"`
+	PreviousVersion int64              `json:"previous_version"`
+	OperationID     pgtype.UUID        `json:"operation_id"`
+	PrincipalID     pgtype.UUID        `json:"principal_id"`
+	GrantID         pgtype.UUID        `json:"grant_id"`
+	Scope           string             `json:"scope"`
+	Code            string             `json:"code"`
+	Name            string             `json:"name"`
+	Description     string             `json:"description"`
+	PeriodUnit      pgtype.Text        `json:"period_unit"`
+	PeriodCount     pgtype.Int4        `json:"period_count"`
+	PriceRupiah     pgtype.Int8        `json:"price_rupiah"`
+	Status          string             `json:"status"`
+	Entitlements    []byte             `json:"entitlements"`
+	Reason          string             `json:"reason"`
+	RequestHash     []byte             `json:"request_hash"`
+	SnapshotHash    []byte             `json:"snapshot_hash"`
+	RecordedAt      pgtype.Timestamptz `json:"recorded_at"`
+}
+
 type PlatformTrialAudit struct {
 	ID               int64              `json:"id"`
 	Action           string             `json:"action"`

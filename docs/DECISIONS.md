@@ -383,3 +383,21 @@ trials. Original IDs/content/grant bind replay and immutable receipts; renewed
 same-person authority supports GET recovery only. Revoking the issuer grant does
 not invalidate an accepted period. No trial outcome changes UNSET, module grants,
 cutovers, subscription, billing or usage. Contract: [PLATFORM_TRIALS.md](PLATFORM_TRIALS.md).
+
+## D-032 - Versioned draft catalog and explicit entitlement quantities
+
+**Status:** Implemented for Phase 7 M7; publication policy remains unapproved.
+
+Global plan identities have immutable codes and append-only commercial versions.
+Create/edit uses expected revision, operation-bound receipts, audit and independent
+`platform.plans.read` / `platform.plans.write` grants. Price is nullable BIGINT IDR;
+new browser transport uses canonical decimal strings for money/quantities and
+versions. Null price/period is unspecified, never an assumed free/monthly offer.
+
+Feature boolean availability is independent of user/device/usage limits. Quantity
+mode distinguishes UNSPECIFIED, CAPPED (including zero) and explicit UNLIMITED.
+No catalog identifier grants tenant permissions or starts counters. Database gate
+permits only DRAFT despite PUBLISHED/ARCHIVED vocabulary. No seeded names, prices,
+production limits, subscription or enforcement. M8 must pin a reviewed published
+version and preserve historical prices/entitlements. Contract and pending decisions:
+[PLATFORM_PLANS.md](PLATFORM_PLANS.md).

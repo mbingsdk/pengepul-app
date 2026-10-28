@@ -265,3 +265,16 @@ Do not fabricate detailed historic transactions from incomplete books.
 - Money persisted in integer Rupiah.
 - Weight persisted in integer grams.
 - UI may display kg with decimal fraction.
+
+## SaaS plan catalog (Phase 7 M7)
+
+The global platform catalog owns stable plan codes and immutable `(plan_id, version)`
+commercial/entitlement snapshots. It is separate from tenant-owned operational
+rows. Null price/period is unspecified; IDR price uses BIGINT and decimal-string
+transport. Feature availability is independent of UNSPECIFIED/CAPPED/UNLIMITED
+quantity limits for users, devices and explicit capacity units/windows.
+
+Current versions are DRAFT only; PUBLISHED/ARCHIVED await reviewed policy. Future
+subscriptions must pin an approved published version without retroactively editing
+old prices or limits. No subscription or effective entitlement is created by M7.
+See [PLATFORM_PLANS.md](PLATFORM_PLANS.md).
