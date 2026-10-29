@@ -19,6 +19,10 @@ class OwnerRepository(private val db: AppDatabase, private val transport: OwnerT
     private val mutex = Mutex()
     suspend fun identities() = access.all().filter { it.remaining(clock()) > 0 }.map { it.identity }.distinct()
     private suspend fun grants(i: OwnerIdentity) = ownerGrants(access.all(),i,clock())
+    suspend fun permittedSections(i: OwnerIdentity): Set<String> {
+        val gs = grants(i)
+        return ownerSections.filter { section -> gs.any { it.permits(section) } }.toSet()
+    }
     suspend fun cached(i: OwnerIdentity): OwnerView = db.withTransaction {
         val gs = grants(i); val row = db.ownerDao().get(i.business,i.actor)
         if(gs.isEmpty()) return@withTransaction OwnerView(knowledge="ACCESS_REQUIRED")

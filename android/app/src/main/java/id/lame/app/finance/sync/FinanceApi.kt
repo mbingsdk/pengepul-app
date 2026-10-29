@@ -42,7 +42,8 @@ class HttpFinanceTransport(private val api: FinanceApi, private val authorizatio
                 if (row.businessId != business || !seen.add(row.id)) throw FinanceFault("INVALID_CATALOG")
                 if (row.kind == "SUPPLIER") result.add(id.lame.app.finance.data.FinanceSupplier(business, row.id, row.name, row.active))
             }
-            after = if (page.size == 100) page.last().id else null
+            // The shared weighing catalog endpoint returns up to 200 rows.
+            after = if (page.size == 200) page.last().id else null
             if (seen.size > 100000) throw FinanceFault("CATALOG_LIMIT")
         } while (after != null)
         return result

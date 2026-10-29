@@ -46,6 +46,36 @@ internal class OwnerFixture {
 }
 class OwnerPersistenceTest {
     private val context get()=ApplicationProvider.getApplicationContext<Context>()
+    @Test fun openModuleSurvivesMetadataRefreshButNotScopeLossRevocationExpiryOrIdentityChange()=runBlocking<Unit> {
+        val name="owner-route-${UUID.randomUUID()}.db";val db=openFinanceDb(context,name);val f=OwnerFixture()
+        val store=androidx.lifecycle.ViewModelStore();var now=System.currentTimeMillis()
+        lateinit var model:OwnerViewModel
+        try {
+            f.seed(db,now);val repo=OwnerRepository(db,f.transport){now}
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { model=OwnerViewModel(repo);store.put("owner",model) }
+            withTimeout(5000){model.state.first { it.view.overview!=null && "supplier_finance" in it.permittedSections }}
+            assertTrue(model.canOpen("supplier_finance"));assertTrue(model.canRemain("supplier_finance",f.identity))
+            assertFalse(model.canRemain("supplier_finance",f.identity.copy(actor=UUID.randomUUID().toString())))
+            assertFalse(model.canRemain("supplier_finance",f.identity.copy(business=UUID.randomUUID().toString())))
+            val a=db.financeDao().access(f.identity.business)!!
+            now+=50;db.financeDao().saveAccess(a.copy(serverTime=now,fetchedAt=now))
+            withTimeout(5000){model.state.first { it.view.overview==null }}
+            assertFalse(model.canOpen("supplier_finance")) // New navigation still needs a valid snapshot.
+            assertTrue(model.canRemain("supplier_finance",f.identity)) // Existing route retains live read permission.
+            db.financeDao().saveAccess(a.copy(scopes="[\"payment.record\"]"))
+            withTimeout(5000){model.state.first { "supplier_finance" !in it.permittedSections }}
+            assertFalse(model.canRemain("supplier_finance",f.identity))
+            db.inventoryDao().block(f.identity.business)
+            withTimeout(5000){model.state.first { "inventory" !in it.permittedSections }}
+            assertFalse(model.canRemain("inventory",f.identity))
+            now+=3600001;db.purchaseDao().blockAccess(f.identity.business)
+            withTimeout(5000){model.state.first { it.permittedSections.isEmpty() }}
+            assertFalse(model.canRemain("sales",f.identity))
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { store.clear() }
+            db.close();context.deleteDatabase(name)
+        }
+    }
     @Test fun atomicSnapshotOfflineRestartExpiryRevocationAndNoCrossActorCache()=runBlocking<Unit> {
         val name="owner-${UUID.randomUUID()}.db";var db=openFinanceDb(context,name);val f=OwnerFixture();var now=System.currentTimeMillis()
         try {

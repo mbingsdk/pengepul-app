@@ -27,7 +27,6 @@ import id.lame.app.ui.designsystem.*
     val keyboard = LocalSoftwareKeyboardController.current
     val s by model.state.collectAsStateWithLifecycle()
     var showDaily by rememberSaveable { mutableStateOf(false) }
-    var fromDaily by rememberSaveable { mutableStateOf(false) }
     val daily: DailyViewModel? = s.identity?.let { identity -> viewModel(key="daily-${identity.business}-${identity.actor}",factory=viewModelFactory { initializer { DailyViewModel(container.dailyRepository,identity,createSavedStateHandle()) } }) }
     val dailyState = daily?.state?.collectAsStateWithLifecycle()?.value
     var destination by rememberSaveable { mutableStateOf<String?>(null) }
@@ -39,9 +38,9 @@ import id.lame.app.ui.designsystem.*
         val w=container.database.weighingDao().workspace()
         canWeigh=w!=null && w.businessId==s.identity?.business && w.userId==s.identity?.actor
     }
-    fun home() { showDaily=false;fromDaily=false;destination=null;reference=null;routeBusiness=null;routeActor=null }
+    fun home() { showDaily=false;destination=null;reference=null;routeBusiness=null;routeActor=null }
     fun open(section: String, row: OwnerRow?) {
-        if(model.canOpen(section,row)) { fromDaily=false;destination=section;reference=row?.id;routeBusiness=s.identity?.business;routeActor=s.identity?.actor }
+        if(model.canOpen(section,row)) { destination=section;reference=row?.id;routeBusiness=s.identity?.business;routeActor=s.identity?.actor }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.resume() }
     LaunchedEffect(destination) { keyboard?.hide(); if(destination==null) model.resume() }
@@ -49,15 +48,15 @@ import id.lame.app.ui.designsystem.*
         BackHandler {home()}
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { daily.date(daily.state.value.date) }
         DailyScreen(dailyState,daily::date,daily::refresh,daily::closing,::home) { section,row ->
-            if(daily.canOpen(section,row)) {showDaily=false;fromDaily=true;destination=section;reference=row.id;routeBusiness=s.identity?.business;routeActor=s.identity?.actor}
+            if(daily.canOpen(section,row)) {showDaily=false;destination=section;reference=row.id;routeBusiness=s.identity?.business;routeActor=s.identity?.actor}
         }
         return
     }
     val target=destination
-    val dailyAllowed=fromDaily && routeBusiness==s.identity?.business && routeActor==s.identity?.actor &&
-        dailyState?.view?.report?.let { r -> r.sections[target]?.status=="AVAILABLE" &&
-            (r.sections[target]!!.events.any {it.reference.id==reference} || r.attention.any {it.id==reference}) }==true
-    if(target==null || !(dailyAllowed || !fromDaily && model.canOpen(target,identity=OwnerIdentity(routeBusiness.orEmpty(),routeActor.orEmpty()))) || s.identity==null) {
+    // Initial navigation above validates the original overview/report reference.
+    // Keep that module mounted through harmless metadata refreshes, while live
+    // actor/tenant/scope/expiry/revocation checks still gate the route.
+    if(target==null || !model.canRemain(target,OwnerIdentity(routeBusiness.orEmpty(),routeActor.orEmpty())) || s.identity==null) {
         OwnerScreen(s,model::refresh,model::filter,{home();model.select(it)},
             report={showDaily=true},open=::open)
     } else {
