@@ -58,15 +58,15 @@ import id.lame.app.ui.designsystem.*
         dailyState?.view?.report?.let { r -> r.sections[target]?.status=="AVAILABLE" &&
             (r.sections[target]!!.events.any {it.reference.id==reference} || r.attention.any {it.id==reference}) }==true
     if(target==null || !(dailyAllowed || !fromDaily && model.canOpen(target,identity=OwnerIdentity(routeBusiness.orEmpty(),routeActor.orEmpty()))) || s.identity==null) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            if(s.identity!=null) LameSecondaryButton("Laporan Harian",{showDaily=true},Modifier.fillMaxWidth().padding(horizontal=LameSpacing.medium))
-            Box(Modifier.weight(1f)) { OwnerScreen(s,model::refresh,model::filter,{home();model.select(it)},::open) }
-        }
+        OwnerScreen(s,model::refresh,model::filter,{home();model.select(it)},
+            report={showDaily=true},open=::open)
     } else {
         BackHandler { home() }
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal=LameSpacing.medium)) {
-                LameSecondaryButton("Kembali ke Beranda",::home,Modifier.fillMaxWidth())
+        Column(Modifier.fillMaxSize()) {
+            // FieldApp keeps its A1 header/navigation; retain a direct owner return.
+            if(target == "weighing") LameSecondaryButton("Kembali ke Beranda",::home,
+                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal=LameSpacing.medium))
+            if(reference != null) Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal=LameSpacing.medium)) {
                 reference?.let { Text("Rujukan transaksi: $it",style=LameTypography.caption)
                     Text("Pilih ID ini di modul; muat saat online jika belum tersimpan.",style=LameTypography.caption) }
             }

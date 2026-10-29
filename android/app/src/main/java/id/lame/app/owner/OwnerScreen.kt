@@ -1,11 +1,17 @@
 package id.lame.app.owner
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import id.lame.app.inventory.inventoryKg
 import id.lame.app.ui.designsystem.*
 import java.text.DateFormat
@@ -16,26 +22,55 @@ import id.lame.app.purchase.sync.timestampMillis
 
 val ownerTitles = linkedMapOf("weighing" to "Timbang", "purchases" to "Pembelian", "sales" to "Penjualan", "supplier_finance" to "Keuangan Pemasok", "inventory" to "Stok", "customer_receivables" to "Piutang Pelanggan")
 private fun money(n: Long) = "Rp " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(n)
-private fun observed(s: String) = DateFormat.getDateTimeInstance().format(Date(timestampMillis(s)))
+private fun observed(s: String) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT,Locale.forLanguageTag("id-ID")).format(Date(timestampMillis(s)))
 fun ownerProblem(code: String?) = when(code) {
     "OFFLINE" -> "Belum terhubung. Data tersimpan hanya tersedia selama akses lokal masih berlaku."
     "INVALID_RESPONSE" -> "Ringkasan belum dapat diverifikasi. Coba perbarui kembali."
     else -> "Ringkasan belum tersedia. Coba perbarui kembali."
 }
 @Composable fun OwnerScreen(s: OwnerUiState, refresh: ()->Unit, filter: (String?,String?)->Unit,
-    select: (OwnerIdentity)->Unit, open: (String,OwnerRow?)->Unit) {
+    select: (OwnerIdentity)->Unit, report: (() -> Unit)? = null, open: (String,OwnerRow?)->Unit) {
     var about by remember { mutableStateOf(false) }
-    if(about) AlertDialog(onDismissRequest={about=false},title={Text("Lame")},
-        text={Text("Beranda menampilkan catatan server sesuai akses modul. Data terakhir diketahui bukan posisi real-time.")},
-        confirmButton={TextButton({about=false}){Text("Tutup")}})
-    Scaffold(containerColor=LameColors.canvas,topBar={LameTopBar { about=true }}) { insets ->
+    var filters by remember(s.identity) { mutableStateOf(false) }
+    var tab by rememberSaveable(s.identity?.business, s.identity?.actor) { mutableStateOf("home") }
+    val listState = rememberLazyListState()
+    LaunchedEffect(tab, s.identity) { listState.scrollToItem(0) }
+    BackHandler(tab != "home") { tab = "home" }
+    if (about) LameInfoDialog("Tentang ringkasan", { about = false }) {
+        Text("Catatan server sesuai akses modul. Data terakhir diketahui bukan posisi real-time.")
+        Text("Operasi yang belum terkirim, termasuk dari HP lain, belum tercakup.")
+        Text("Usaha ${s.identity?.business.orEmpty()}\nPengguna ${s.identity?.actor.orEmpty()}", style = LameTypography.caption)
+    }
+    if(filters && s.view.overview != null) LameInfoDialog("Filter pemeriksaan", { filters=false }) {
+        LameActionRow("Semua sumber yang diizinkan",{filter(null,null);filters=false})
+        ownerCodes.filterKeys { code -> s.view.overview.attention.any { it.code==code } }.forEach { (code,label) ->
+            LameActionRow(label,{filter(null,code);filters=false})
+        }
+    }
+    Scaffold(containerColor=LameColors.canvas,topBar={LameTopBar { about=true }}, bottomBar = {
+        LameBottomNavigation(listOf(
+            LameNavigationItem("home", "Beranda", LameIcons.home),
+            LameNavigationItem("transactions", "Transaksi", LameIcons.receipt),
+            LameNavigationItem("balances", "Saldo", LameIcons.wallet),
+            LameNavigationItem("stock", "Stok", LameIcons.stock),
+            LameNavigationItem("reports", "Laporan", LameIcons.report),
+        ), tab, scrollable=LocalDensity.current.fontScale > 1.3f) { tab = it }
+    }) { insets ->
         LazyColumn(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),
-            contentPadding=PaddingValues(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)) {
-            item { Text("Beranda Pemilik",style=LameTypography.titleLarge)
-                s.identity?.let { Text("Usaha ${it.business.takeLast(8)} · Pengguna ${it.actor.takeLast(8)}",style=LameTypography.caption) }
+            state=listState,contentPadding=PaddingValues(LameSpacing.comfortable),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)) {
+            item { Text(when(tab) { "transactions" -> "Transaksi"; "balances" -> "Saldo & kasbon"; "stock" -> "Stok"; "reports" -> "Laporan"; else -> "Beranda Pemilik" },style=LameTypography.titleLarge)
+                s.identity?.let { Text("Usaha ${it.business.takeLast(8)}",style=LameTypography.caption,color=LameColors.textSecondary) }
             }
             if(s.identities.size > 1) items(s.identities) { i -> LameSecondaryButton("Usaha ${i.business.takeLast(8)} · Pengguna ${i.actor.takeLast(8)}",{select(i)},Modifier.fillMaxWidth(),!s.busy) }
-            item { LameButton("Perbarui ringkasan",refresh,Modifier.fillMaxWidth(),!s.busy && s.identity != null)
+            if(tab == "reports") {
+                item { LameCard(Modifier.fillMaxWidth()) {
+                    LameSectionHeading("Aktivitas harian")
+                    Text("Pembelian, penjualan, pembayaran dan stok dari kejadian server.")
+                    if(report != null) LameButton("Laporan Harian", report, Modifier.fillMaxWidth(), s.identity != null)
+                    Text("Memerlukan koneksi. Pemeriksaan akhir hari bukan penutupan kas.", style = LameTypography.caption)
+                } }
+            } else {
+            item { LameSecondaryButton("Perbarui ringkasan",refresh,Modifier.fillMaxWidth(),!s.busy && s.identity != null)
                 if(!s.ready || s.busy) Text("Memuat ringkasan...")
                 s.view.problem?.let { Text(ownerProblem(it),color=LameColors.warningText) }
             }
@@ -43,52 +78,80 @@ fun ownerProblem(code: String?) = when(code) {
             if(o==null) item { Text(if(s.view.knowledge=="ACCESS_REQUIRED" || s.ready && s.identity==null) "Akses diperlukan" else "Ringkasan belum tersedia",style=LameTypography.titleMedium)
                 Text("Gunakan akses modul pemilik/admin yang masih berlaku. Beranda tidak memberikan izin tambahan.") }
             else {
-                item { Text(if(s.view.knowledge=="LAST_KNOWN") "Data terakhir diperbarui: ${observed(o.observed)}" else "Diamati: ${observed(o.observed)}",style=LameTypography.caption)
-                    Text("Angka adalah hasil pengamatan server, bukan posisi real-time. Operasi yang belum terkirim tidak termasuk.",style=LameTypography.caption)
-                    Text("Perlu Diperiksa",style=LameTypography.titleMedium)
-                }
-                item { Column(verticalArrangement=Arrangement.spacedBy(LameSpacing.small)) {
-                    LameSecondaryButton("Semua sumber yang diizinkan",{filter(null,null)},Modifier.fillMaxWidth())
-                    if(o.sections.getValue("purchases").status=="AVAILABLE") LameSecondaryButton("Periksa Pembelian",{filter("PURCHASE",null)},Modifier.fillMaxWidth())
-                    if(o.sections.getValue("sales").status=="AVAILABLE") LameSecondaryButton("Periksa Penjualan",{filter("SALE",null)},Modifier.fillMaxWidth())
-                    ownerCodes.filterKeys { code -> o.attention.any { it.code==code } }.forEach { (code,label) ->
-                        LameSecondaryButton(label,{filter(null,code)},Modifier.fillMaxWidth())
-                    }
+                item { Column(verticalArrangement=Arrangement.spacedBy(LameSpacing.small)) { Text(if(s.view.knowledge=="LAST_KNOWN") "Data terakhir diperbarui: ${observed(o.observed)}" else "Diamati: ${observed(o.observed)}",style=LameTypography.caption)
+                    LameStatusChip(if(s.view.knowledge=="LAST_KNOWN") "Data terakhir diketahui" else "Catatan server",status=if(s.view.knowledge=="LAST_KNOWN") LameStatus.Warning else LameStatus.Info)
+                    Text("Belum termasuk antrean offline perangkat.",style=LameTypography.caption)
+                    if(tab == "home") LameSectionHeading("Perlu Diperiksa")
+                } }
+                if(tab == "home") {
+                item { FlowRow(horizontalArrangement=Arrangement.spacedBy(LameSpacing.small)) {
+                    FilterChip(s.source == null && s.code == null,{filter(null,null)},{Text("Semua")})
+                    if(o.sections.getValue("purchases").status=="AVAILABLE") FilterChip(s.source == "PURCHASE",{filter("PURCHASE",null)},{Text("Pembelian")},modifier=Modifier.semantics { contentDescription="Periksa Pembelian" })
+                    if(o.sections.getValue("sales").status=="AVAILABLE") FilterChip(s.source == "SALE",{filter("SALE",null)},{Text("Penjualan")},modifier=Modifier.semantics { contentDescription="Periksa Penjualan" })
+                    TextButton({filters=true}) { Text("Filter") }
                 } }
                 val attention=o.attention(s.source,s.code)
                 if(attention.isEmpty()) item { Text("Tidak ada item pada filter dan sumber yang dapat diakses. Sumber tersembunyi dan pekerjaan di perangkat lain belum tercakup.") }
                 items(attention,key={"attention-${it.kind}-${it.id}"}) { a ->
                     Column(verticalArrangement=Arrangement.spacedBy(LameSpacing.small)) {
                         Text(ownerCodes.getValue(a.code!!),style=LameTypography.label,color=LameColors.warningText)
-                        Text("${if(a.kind=="PURCHASE") "Pembelian" else "Penjualan"} ${a.id}",style=LameTypography.body)
-                        a.source?.let { Text("${if(a.kind=="PURCHASE") "Sesi timbang" else "Pelanggan"}: $it",style=LameTypography.caption) }
+                        Text("${if(a.kind=="PURCHASE") "Pembelian" else "Penjualan"} ${a.id.takeLast(8)}",style=LameTypography.label)
+                        a.source?.let { Text("${if(a.kind=="PURCHASE") "Sesi timbang" else "Pelanggan"}: ${it.takeLast(8)}",style=LameTypography.caption) }
                         Text(observed(a.recorded!!),style=LameTypography.caption)
-                        LameSecondaryButton("Buka transaksi",{open(if(a.kind=="PURCHASE") "purchases" else "sales",a)},Modifier.fillMaxWidth())
+                        LameActionRow("Buka transaksi",{open(if(a.kind=="PURCHASE") "purchases" else "sales",a)})
                         HorizontalDivider(color=LameColors.border)
                     }
                 }
                 item { Text("Ringkasan Operasional",style=LameTypography.titleMedium) }
-                ownerTitles.forEach { (key,title) ->
+                }
+                ownerTitles.filterKeys { key -> when(tab) {
+                    "transactions" -> key in setOf("weighing", "purchases", "sales")
+                    "balances" -> key in setOf("supplier_finance", "customer_receivables")
+                    "stock" -> key == "inventory"
+                    else -> true
+                } }.forEach { (key,title) ->
                     val section=o.sections.getValue(key)
-                    item { HorizontalDivider(color=LameColors.border); Text(title,style=LameTypography.titleMedium)
-                        Text(when(section.status) { "INACTIVE" -> "Belum diaktifkan"; "ACCESS_REQUIRED" -> "Akses diperlukan"; else -> if(s.view.knowledge=="LAST_KNOWN") "Data terakhir diketahui" else "Tersedia pada waktu observasi" })
-                    }
-                    if(section.status=="AVAILABLE") {
-                        val rows=section.rows!!
-                        if(rows.isEmpty()) item { Text("Belum ada catatan pada snapshot ini.") }
-                        // Compact preview; the full validated snapshot stays in Room.
-                        items(rows.take(3),key={"$key-${it.id}-${it.grade}"}) { row ->
-                            Text(when(key) {
-                                "supplier_finance" -> "Pemasok ${row.id.takeLast(8)}\nUtang ${money(row.numbers.getValue("payable_rupiah"))} · Kasbon ${money(row.numbers.getValue("advance_rupiah"))}\nPosisi bersih ${money(row.numbers.getValue("net_rupiah"))}"
-                                "inventory" -> "Komoditas ${row.id.takeLast(8)} · Grade ${row.grade?.takeLast(8)}\n${inventoryKg(row.numbers.getValue("grams"))}"
-                                "customer_receivables" -> "Pelanggan ${row.id.takeLast(8)} · ${money(row.numbers.getValue("rupiah"))}"
-                                else -> "${row.id.takeLast(8)} · ${when(row.state) { "FINALIZED" -> "Final"; "REVIEW" -> "Dalam review"; "CANCELED" -> "Dibatalkan"; else -> "Belum final" }}"
-                            },style=LameTypography.body)
+                    item {
+                    val content: @Composable ColumnScope.() -> Unit = {
+                        LameSectionHeading(title)
+                        if(section.status != "AVAILABLE") LameStatusChip(
+                            if(section.status == "INACTIVE") "Belum diaktifkan" else "Akses diperlukan", status=LameStatus.Warning)
+                        else {
+                            val rows=section.rows!!
+                            if(rows.isEmpty()) Text("Belum ada catatan pada snapshot ini.", style=LameTypography.caption)
+                            rows.take(3).forEach { row -> OwnerPreview(key,row) }
+                            if(rows.size>3) Text("Menampilkan 3 dari ${rows.size} catatan yang dapat diakses.",style=LameTypography.caption)
+                            LameActionRow("Lihat detail $title",{open(key,null)})
                         }
-                        item { if(rows.size>3) Text("Menampilkan 3 dari ${rows.size} catatan yang dapat diakses.",style=LameTypography.caption)
-                            LameSecondaryButton("Lihat detail $title",{open(key,null)},Modifier.fillMaxWidth()) }
+                    }
+                    if(key in setOf("supplier_finance","customer_receivables","inventory")) LameCard(Modifier.fillMaxWidth(),content)
+                    else Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium),content=content)
                     }
                 }
+            }
+            }
+        }
+    }
+}
+
+@Composable private fun OwnerPreview(key: String, row: OwnerRow) {
+    Column(verticalArrangement=Arrangement.spacedBy(LameSpacing.small)) {
+        when(key) {
+            "supplier_finance" -> {
+                Text("Pemasok ${row.id.takeLast(8)}",style=LameTypography.label)
+                LameValue("Utang pemasok",money(row.numbers.getValue("payable_rupiah")))
+                LameListRow("Kasbon tersedia",money(row.numbers.getValue("advance_rupiah")))
+                LameValue("Posisi bersih pemasok",money(row.numbers.getValue("net_rupiah")))
+            }
+            "inventory" -> {
+                Text("Komoditas ${row.id.takeLast(8)} · Grade ${row.grade?.takeLast(8)}",style=LameTypography.label)
+                LameValue("Stok terakhir diketahui","${inventoryKg(row.numbers.getValue("grams"))}")
+            }
+            "customer_receivables" -> LameValue("Pelanggan ${row.id.takeLast(8)}",money(row.numbers.getValue("rupiah")))
+            else -> {
+                Text(row.id.takeLast(8),style=LameTypography.label)
+                Text(when(row.state) { "FINALIZED" -> "Final"; "REVIEW" -> "Dalam review"; "CANCELED" -> "Dibatalkan"; else -> "Belum final" },style=LameTypography.caption)
+                row.numbers["final_rupiah"]?.let { LameValue("Nilai final diterima",money(it)) }
             }
         }
     }

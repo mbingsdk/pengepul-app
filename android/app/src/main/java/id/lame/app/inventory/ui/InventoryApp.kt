@@ -36,7 +36,7 @@ import java.util.Date
 @Composable fun InventoryScreen(model:InventoryViewModel,offline:Boolean,onExit:()->Unit){
  val s by model.state.collectAsStateWithLifecycle();val keyboard=LocalSoftwareKeyboardController.current
  BackHandler{keyboard?.hide();if(s.route=="home")onExit() else model.navigate("home")}
- Scaffold(containerColor=LameColors.canvas,topBar={LameTopBar{model.navigate("access")}}){insets ->
+ Scaffold(containerColor=LameColors.canvas,topBar={LameModuleBar("Stok", {keyboard?.hide();if(s.route=="home")onExit()else model.navigate("home")},{model.navigate("access")})}){insets ->
   Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()){
    LameOfflineIndicator(offline,message="Offline. Draf dan antrean tersimpan di perangkat.")
    key(s.route,s.grade,s.form?.operationId){Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
@@ -65,16 +65,15 @@ import java.util.Date
         LameSecondaryButton("Perbarui stok dan katalog",model::refresh,Modifier.fillMaxWidth(),!s.busy)
         if("inventory.read" in w.scopes){
          Text("Stok terakhir diketahui",style=LameTypography.label)
-         Text("Operasi pending tidak mengubah angka ini. Server memeriksa ketersediaan saat menerima operasi.")
+         Text("Belum termasuk antrean yang menunggu server.",style=LameTypography.caption)
          w.snapshot?.let{Text("Diperbarui ${DateFormat.getDateTimeInstance().format(Date(it.fetchedAt))}",style=LameTypography.caption)} ?: Text("Stok belum diunduh; tidak dianggap nol.")
          val grades=w.catalog.filter{it.kind=="GRADE" && (s.route!="detail" || it.id==s.grade)}
          for(g in grades){
           val name=w.catalog.find{it.id==g.parentId}?.name.orEmpty()
-          LameSecondaryButton("$name · ${g.name}",{model.open(g.id)},Modifier.fillMaxWidth())
           val stock=w.stocks.find{it.gradeId==g.id && it.commodityId==g.parentId}
-          Text(if(w.snapshot==null)"Belum diketahui" else inventoryKg(stock?.grams ?: 0),style=LameTypography.numericTable)
+          LameActionRow("$name · ${g.name}",{model.open(g.id)}, value=if(w.snapshot==null)"Belum diketahui" else "${inventoryKg(stock?.grams ?: 0)}")
          }
-         if(s.route=="detail"){Text("Riwayat perubahan stok",style=LameTypography.titleMedium);w.history.filter{it.gradeId==s.grade}.forEach{m->Text("${inventoryMovementLabel(m.kind)} · ${inventoryKg(m.quantityGrams)}");Text(m.reason);Text("${m.postedAt} · ${m.sourceId}",style=LameTypography.caption);HorizontalDivider(color=LameColors.border)}}
+         if(s.route=="detail"){LameSectionHeading("Riwayat perubahan stok");w.history.filter{it.gradeId==s.grade}.forEach{m->Text("${inventoryMovementLabel(m.kind)} · ${inventoryKg(m.quantityGrams)}");Text(m.reason);Text("${m.postedAt} · ${m.sourceId}",style=LameTypography.caption);HorizontalDivider(color=LameColors.border)}}
         }
         val active=!s.busy && w.access.cutover=="ACTIVE"
         if("inventory.sort" in w.scopes)LameButton("Catat sortir",{model.begin("SORT")},Modifier.fillMaxWidth(),active)
@@ -86,7 +85,6 @@ import java.util.Date
      }
     }
     if(s.route!="home")LameSecondaryButton("Daftar stok",{keyboard?.hide();model.navigate("home")},Modifier.fillMaxWidth(),!s.busy)
-    LameSecondaryButton("Kembali ke pembelian",onExit,Modifier.fillMaxWidth(),!s.busy)
    }}
   }
  }
@@ -110,7 +108,7 @@ import java.util.Date
   Text("Masuk / hilang: ${inventoryKg(parseKg(d.inputKg))}")
   outputs.forEach{Text("${w.catalog.find{g->g.id==it.gradeId}?.name}: ${inventoryKg(parseKg(it.kilograms))}")}
   if(d.kind=="SORT")Text("Susut proses: ${inventoryKg(parseKg(d.lossKg,true))}")
-  Text(d.reason);Text("Hanya receipt yang cocok membuktikan penerimaan server. Tidak ada perubahan stok optimistis.")
+  Text(d.reason);Text("Stok tetap terakhir diketahui sampai diperbarui dari server.",style=LameTypography.caption)
   LameButton("Konfirmasi dan simpan",{keyboard?.hide();model.confirm()},Modifier.fillMaxWidth(),enabled)
   LameSecondaryButton("Ubah draf",{model.edit(d.copy(stage="EDIT"))},Modifier.fillMaxWidth(),enabled)
  }else{
@@ -134,7 +132,7 @@ import java.util.Date
 }
 @Composable private fun InventoryOperationRow(s:InventoryStatus){
  Text("${if(s.intent.kind=="SORT")"Sortir" else "Susut"} · ${inventoryKg(s.intent.inputGrams)}",style=LameTypography.label)
- Text(inventoryStatus(s.outbox.state));if(s.outbox.errorCode.isNotEmpty())Text(inventoryProblem(s.outbox.errorCode),color=LameColors.warningText)
+ LameStatusChip(inventoryStatus(s.outbox.state),status=when(s.outbox.state){"ACKNOWLEDGED"->LameStatus.Success;"CONFLICT","ACCESS_REQUIRED"->LameStatus.Danger;else->LameStatus.Warning});if(s.outbox.errorCode.isNotEmpty())Text(inventoryProblem(s.outbox.errorCode),color=LameColors.warningText)
  Text("Operasi ${s.intent.operationId}",style=LameTypography.caption)
  s.receipt?.let{Text("Receipt ${it.acceptedAt}");Text("Sumber ${it.operation.sourceId} · pelaku ${it.actorId}",style=LameTypography.caption);Text(it.operation.reason)
   Text("Susut ${inventoryKg(it.operation.shrinkageGrams)}");it.operation.outputs.forEach{o->Text("${o.gradeId}: ${inventoryKg(o.quantityGrams)}")}}

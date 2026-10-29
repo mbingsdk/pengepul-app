@@ -32,9 +32,9 @@ private fun eventTitle(kind:String)=when(kind){
 @Composable fun DailyScreen(s:DailyUiState,date:(String)->Unit,refresh:()->Unit,closing:()->Unit,back:()->Unit,open:(String,OwnerRow)->Unit){
     val context=LocalContext.current;val keyboard=LocalSoftwareKeyboardController.current
     var expanded by remember(s.view.report?.snapshot,s.date){mutableStateOf<String?>(null)}
-    Scaffold(containerColor=LameColors.canvas,topBar={LameTopBar {}}){insets ->
+    Scaffold(containerColor=LameColors.canvas,topBar={LameModuleBar("Laporan Harian",back)}){insets ->
         LazyColumn(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),contentPadding=PaddingValues(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
-            item {LameSecondaryButton("Kembali ke Beranda",back,Modifier.fillMaxWidth());Text(if(s.closing)"Pemeriksaan Akhir Hari" else "Laporan Harian",style=LameTypography.titleLarge)}
+            item {Text(if(s.closing)"Pemeriksaan Akhir Hari" else "Laporan Harian",style=LameTypography.titleLarge)}
             item {LameTextField(s.date,date,"Tanggal (YYYY-MM-DD)",Modifier.fillMaxWidth(),error=if(validDailyDate(s.date))null else "Tanggal tidak valid")
                 LameSecondaryButton("Pilih tanggal",{
                     keyboard?.hide();val cal=Calendar.getInstance();val parts=s.date.split("-")
@@ -48,7 +48,7 @@ private fun eventTitle(kind:String)=when(kind){
             }
             val report=s.view.report
             if(report!=null){
-                item {Text("Laporan berhasil dimuat",style=LameTypography.titleMedium)
+                item {LameStatusChip("Laporan berhasil dimuat",status=LameStatus.Success)
                     Text("${report.date} | ${report.timezone}");Text("Diamati: ${report.observed}",style=LameTypography.caption)
                     Text("Rekonstruksi kejadian server, bukan saldo historis akhir hari. Hari belum ditutup.")
                     Text("Antrean offline dari HP lain mungkin belum tercatat server.",color=LameColors.warningText)
@@ -57,7 +57,7 @@ private fun eventTitle(kind:String)=when(kind){
                 }
                 ownerTitles.forEach { (key,title)->
                     val section=report.sections.getValue(key)
-                    item {HorizontalDivider(color=LameColors.border);Text(title,style=LameTypography.titleMedium)
+                    item {HorizontalDivider(color=LameColors.border);LameSectionHeading(title)
                         Text(when(section.status){"AVAILABLE"->"Akses tersedia pada pengamatan";"INACTIVE"->"Belum diaktifkan";else->"Akses diperlukan"})}
                     if(section.status=="AVAILABLE"){
                         if(section.events.isEmpty()) item {Text("Tidak ada kejadian server pada tanggal ini.")}
@@ -65,7 +65,7 @@ private fun eventTitle(kind:String)=when(kind){
                             Column {Text(eventTitle(t.event),style=LameTypography.label)
                                 Text("${t.count} ${if(key=="inventory")"movement" else "kejadian"}")
                                 t.rupiah?.let{Text(dailyMoney(it),style=LameTypography.numericTable)}
-                                t.grams?.let{Text("${inventoryKg(it)} kg",style=LameTypography.numericTable)}
+                                t.grams?.let{Text("${inventoryKg(it)}",style=LameTypography.numericTable)}
                                 t.commodity?.let{Text("Komoditas $it | Grade ${t.grade}",style=LameTypography.caption)}
                             }
                         }
@@ -73,7 +73,7 @@ private fun eventTitle(kind:String)=when(kind){
                         if(expanded==key)items(section.events){e ->
                             Column(verticalArrangement=Arrangement.spacedBy(LameSpacing.small)){
                                 Text(eventTitle(e.event));Text("Diterima/posting: ${e.posted}",style=LameTypography.caption)
-                                e.rupiah?.let{Text(dailyMoney(it))};e.grams?.let{Text("${inventoryKg(it)} kg")}
+                                e.rupiah?.let{Text(dailyMoney(it))};e.grams?.let{Text("${inventoryKg(it)}")}
                                 Text("Transaksi: ${e.reference.id}",style=LameTypography.caption)
                                 Text("Aktor: ${e.actor}",style=LameTypography.caption)
                                 Text("Sumber: ${e.reference.source.orEmpty()}",style=LameTypography.caption)

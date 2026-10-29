@@ -39,7 +39,7 @@ import java.util.Date
 @Composable fun SalesScreen(model:SalesViewModel,offline:Boolean,onExit:()->Unit){
  val s by model.state.collectAsStateWithLifecycle();val keyboard=LocalSoftwareKeyboardController.current
  BackHandler{keyboard?.hide();if(s.route=="home")onExit()else model.navigate("home")}
- Scaffold(containerColor=LameColors.canvas,topBar={LameTopBar{model.navigate("access")}}){insets->
+ Scaffold(containerColor=LameColors.canvas,topBar={LameModuleBar("Penjualan & piutang",{keyboard?.hide();if(s.route=="home")onExit()else model.navigate("home")},{model.navigate("access")})}){insets->
   Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()){
    LameOfflineIndicator(offline,message="Offline. Draf dan antrean tersimpan di perangkat.")
    key(s.route,s.selected,s.form?.operationId){Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
@@ -68,7 +68,7 @@ import java.util.Date
        "receivable"->{
         val id=s.selected.orEmpty();Text(w.customers.find{it.id==id}?.name?:"Pelanggan $id",style=LameTypography.titleMedium)
         if("receivable.read" in w.scopes){val p=w.positions.find{it.customerId==id};Text("Saldo terakhir diketahui")
-         p?.let{MoneyText(it.rupiah);Text("Diperbarui ${DateFormat.getDateTimeInstance().format(Date(it.fetchedAt))}")}?:Text("Belum ada snapshot saldo.")
+         p?.let{LameCard(Modifier.fillMaxWidth()){LameValue("Piutang pelanggan",formatMoney(it.rupiah));Text("Diperbarui ${DateFormat.getDateTimeInstance().format(Date(it.fetchedAt))}",style=LameTypography.caption)}}?:Text("Belum ada snapshot saldo.")
          Text("Pembayaran pending tidak mengubah saldo. Histori dan saldo diambil pada waktu terpisah.")
          LameSecondaryButton("Perbarui piutang",{model.loadReceivable(id)},Modifier.fillMaxWidth(),!s.busy)
          if("customer.payment" in w.scopes)LameButton("Catat pembayaran",{model.payment(id)},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")
@@ -80,7 +80,6 @@ import java.util.Date
       if(s.route!="home")LameSecondaryButton("Kembali ke Penjualan",{keyboard?.hide();model.navigate("home")},Modifier.fillMaxWidth(),!s.busy)
      }
     }
-    LameSecondaryButton("Kembali ke pembelian",onExit,Modifier.fillMaxWidth(),!s.busy)
    }}
   }
  }
@@ -88,9 +87,9 @@ import java.util.Date
 @Composable private fun SalesHome(s:SalesUiState,m:SalesViewModel){val w=s.workspace?:return
  if(s.businesses.size>1)s.businesses.forEach{b->LameSecondaryButton("Usaha ${b.takeLast(8)}",{m.selectBusiness(b)},Modifier.fillMaxWidth(),!s.busy)}
  LameSecondaryButton("Perbarui pelanggan dan saldo",m::refresh,Modifier.fillMaxWidth(),!s.busy)
- if("customer.write" in w.scopes)LameButton("Tambah pelanggan",{m.customer()},Modifier.fillMaxWidth(),!s.busy)
+ if("customer.write" in w.scopes)LameSecondaryButton("Tambah pelanggan",{m.customer()},Modifier.fillMaxWidth(),!s.busy)
  if("sales.write" in w.scopes)LameButton("Buat draf penjualan",{m.sale()},Modifier.fillMaxWidth(),!s.busy)
- if("customer.payment" in w.scopes)LameButton("Catat pembayaran pelanggan",{m.payment()},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")
+ if("customer.payment" in w.scopes)LameSecondaryButton("Catat pembayaran pelanggan",{m.payment()},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")
  if(w.form!=null)LameSecondaryButton("Lanjutkan formulir tersimpan",m::resume,Modifier.fillMaxWidth(),!s.busy)
  LameSecondaryButton("Status operasi dan receipt",{m.navigate("operations")},Modifier.fillMaxWidth(),!s.busy)
  if("sales.read" in w.scopes){
@@ -105,9 +104,9 @@ import java.util.Date
    if("receivable.read" in w.scopes){w.positions.find{it.customerId==c.id}?.let{Text("Saldo terakhir diketahui");MoneyText(it.rupiah)};LameSecondaryButton("Piutang ${c.name}",{m.openReceivable(c.id)},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")}
    HorizontalDivider(color=LameColors.border)
   }
-  Text("Penjualan di perangkat",style=LameTypography.titleMedium)
+  LameSectionHeading("Penjualan di perangkat")
   val ids=(w.details.map{it.draft.id}+w.operations.filter{it.intent.kind in setOf("DRAFT","REVIEW","FINALIZE")}.map{it.intent.entityId}).distinct()
-  ids.forEach{id->LameSecondaryButton("Penjualan ${id.takeLast(8)}",{m.openSale(id)},Modifier.fillMaxWidth(),!s.busy)}
+  ids.forEach{id->LameActionRow("Penjualan ${id.takeLast(8)}",{m.openSale(id)},enabled=!s.busy)}
   var saleId by remember{mutableStateOf("")};LameTextField(saleId,{saleId=it},"ID penjualan dari pengelola")
   LameSecondaryButton("Muat penjualan",{m.loadSale(saleId)},Modifier.fillMaxWidth(),!s.busy&&saleId.isNotBlank())
  }

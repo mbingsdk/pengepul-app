@@ -79,6 +79,7 @@ object LameSize {
     val indicator = 3.dp
     val wordmark = 220.dp
     val headerBrand = 104.dp
+    val navigationItem = 104.dp // Minimum labeled width in scrollable large-font navigation.
     val content = 560.dp
 }
 

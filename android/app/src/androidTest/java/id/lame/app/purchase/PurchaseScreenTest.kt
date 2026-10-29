@@ -40,6 +40,7 @@ class PurchaseScreenTest {
     @Test fun provisionalPriceBlocksReviewWithoutHidingReason() {
         val w = workspace(true)
         compose.setContent { LameTheme { PurchasePage { PurchaseReviewScreen(w, false, { fail("provisional review") }, { fail("provisional finalization") }) } } }
+        compose.waitForIdle(); id.lame.app.owner.captureA2("purchase-review")
         compose.onNodeWithText(purchaseProblem("PROVISIONAL_PRICE")).assertExists()
         compose.onNodeWithText("Periksa dan simpan tinjauan").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Finalkan pembelian").assertDoesNotExist()
@@ -55,6 +56,7 @@ class PurchaseScreenTest {
         compose.setContent { LameTheme { PurchasePage { PriceEditor(w, w.lines[0].segment.id, false) { _, _, _, _ -> } } } }
         compose.onNodeWithContentDescription("Harga Rupiah per kg").performScrollTo().performTextReplacement("0")
         compose.onNodeWithText("Saya menyetujui harga nol untuk segmen ini").performScrollTo().assertIsDisplayed()
+        compose.waitForIdle(); id.lame.app.owner.captureA2("purchase-price-zero")
         compose.onNodeWithText("Riwayat harga segmen").performScrollTo().assertIsDisplayed()
     }
     @Test fun largeTextSmallWidthKeepsActionsReachable() {

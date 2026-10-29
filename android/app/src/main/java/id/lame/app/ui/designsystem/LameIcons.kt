@@ -26,4 +26,8 @@ object LameIcons {
     val supplier = outline("Supplier", "M16,7 A4,4 0,1 1,8,7 A4,4 0,1 1,16,7 M4,21 L4,18 Q4,13 12,13 Q20,13 20,18 L20,21")
     val lock = outline("Lock", "M7,10 L7,7 A5,5 0,0 1,17,7 L17,10 M5,10 L19,10 L19,21 L5,21 Z M12,14 L12,17")
     val undo = outline("Undo", "M8,4 L3,9 L8,14 M3,9 L14,9 Q21,9 21,15 Q21,21 14,21")
+    val receipt = outline("Receipt", "M5,3 L19,3 L19,21 L15,19 L12,21 L9,19 L5,21 Z M8,7 L16,7 M8,11 L16,11 M8,15 L13,15")
+    val wallet = outline("Wallet", "M3,6 L19,6 L19,20 L3,20 Z M3,6 L3,4 L17,4 M15,10 L21,10 L21,16 L15,16 Z M17,13 L17,13.1")
+    val stock = outline("Stock", "M3,7 L12,3 L21,7 L21,18 L12,22 L3,18 Z M3,7 L12,11 L21,7 M12,11 L12,22 M7,5 L16,9")
+    val report = outline("Report", "M5,3 L16,3 L20,7 L20,21 L5,21 Z M16,3 L16,7 L20,7 M8,17 L8,13 M12,17 L12,9 M16,17 L16,12")
 }

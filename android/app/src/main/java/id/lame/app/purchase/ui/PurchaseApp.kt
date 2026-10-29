@@ -45,7 +45,7 @@ fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onInventory
     fun home() { route = "home"; purchaseId = ""; model.home() }
     fun back() { if (route in setOf("price", "assign", "review", "history", "adjust", "source", "cancel")) route = "workspace" else home() }
     BackHandler { if (route == "home") onField() else back() }
-    Scaffold(containerColor = LameColors.canvas, topBar = { LameTopBar { route = "about" } }) { insets ->
+    Scaffold(containerColor = LameColors.canvas, topBar = { LameModuleBar("Pembelian", { if(route == "home") onField() else back() }, { route = "about" }) }) { insets ->
         Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()) {
             key(route, purchaseId) {
             PurchasePage {
@@ -53,9 +53,9 @@ fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onInventory
                 state.error?.let { Text(it, color = LameColors.danger, modifier = Modifier.testTag("purchase-error")); LameSecondaryButton("Tutup pesan", model::dismiss) }
                 state.message?.let { Text(it, color = LameColors.info); LameSecondaryButton("Tutup pemberitahuan", model::dismiss) }
                 if (!state.ready) { Text("Menyiapkan data di HP…"); return@PurchasePage }
-                if (route == "home") LameSecondaryButton("Penjualan dan Piutang", onSales, Modifier.fillMaxWidth(), !state.busy)
-                if (route == "home") LameSecondaryButton("Stok", onInventory, Modifier.fillMaxWidth(), !state.busy)
-                if (route == "home") LameSecondaryButton("Keuangan pemasok", onFinance, Modifier.fillMaxWidth(), !state.busy)
+                if (route == "home") LameActionRow("Penjualan dan Piutang", onSales, enabled = !state.busy, icon = LameIcons.receipt)
+                if (route == "home") LameActionRow("Stok", onInventory, enabled = !state.busy, icon = LameIcons.stock)
+                if (route == "home") LameActionRow("Keuangan pemasok", onFinance, enabled = !state.busy, icon = LameIcons.wallet)
                 if (state.business == null || state.accessRequired || reconnect) {
                     OwnerEnrollment(state.busy, state.accessRequired, { token -> model.enroll(token); reconnect = false }, onField)
                     return@PurchasePage
@@ -184,7 +184,7 @@ private fun Workspace(w: PurchaseWorkspace, busy: Boolean, model: PurchaseViewMo
     Text(w.supplier, style = LameTypography.titleMedium)
     Text("Sesi ${w.source.sessionId.take(8)} · revisi sumber ${w.source.revision} · ${w.entries.size} kemasan")
     WeightText(w.net)
-    Text(purchaseStatus(w.purchase.state, w.purchase.syncState), style = LameTypography.label)
+    LameStatusChip(purchaseStatus(w.purchase.state, w.purchase.syncState), status = when(w.purchase.syncState) { "SYNCED" -> LameStatus.Success; "CONFLICT", "ACCESS_REQUIRED" -> LameStatus.Danger; else -> LameStatus.Warning })
     if (w.purchase.syncState != "SYNCED") Text("Tersimpan di HP. Penerimaan server masih memerlukan pemeriksaan akses dan sumber.")
     LameSecondaryButton("Kirim ulang antrean", model::retry, Modifier.fillMaxWidth(), !busy)
     w.blocker?.let { Text(purchaseProblem(it), color = LameColors.warningText) }
@@ -219,7 +219,7 @@ private fun Workspace(w: PurchaseWorkspace, busy: Boolean, model: PurchaseViewMo
         }
         LameButton("Tinjau pembelian", { navigate("review") }, Modifier.fillMaxWidth(), !busy)
     }
-    w.total?.let { Text(if (w.finalized) "Total pembelian saat ini" else "Subtotal / total usulan", style = LameTypography.label); MoneyText(it) }
+    w.total?.let { LameCard(Modifier.fillMaxWidth()) { LameValue(if (w.finalized) "Total pembelian saat ini" else "Subtotal / total usulan", formatMoney(it)) } }
     LameSecondaryButton("Riwayat pembelian", { navigate("history") }, Modifier.fillMaxWidth(), !busy)
     if (w.finalized) LameButton("Buat penyesuaian", { navigate("adjust") }, Modifier.fillMaxWidth(), !busy && w.writable)
     if ((!w.finalized || w.adjustment != null) && w.writable) LameSecondaryButton(if (w.purchase.state == "CANCELED") "Buka kembali draf" else "Batalkan draf atau usulan", { navigate("cancel") }, Modifier.fillMaxWidth(), !busy)

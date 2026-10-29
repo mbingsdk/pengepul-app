@@ -40,7 +40,7 @@ class OwnerUiTest {
             assertEquals("owner",ownerStartMode(true));assertEquals("field",ownerStartMode(false))
             assertFalse(model.canOpen("sales",identity=f.identity.copy(actor="other")))
             assertFalse(model.canOpen("sales",identity=f.identity.copy(business="other")))
-            scroll("Periksa Penjualan");compose.onNodeWithText("Periksa Penjualan").performClick();compose.waitForIdle()
+            compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription("Periksa Penjualan"));compose.onNodeWithContentDescription("Periksa Penjualan").performClick();compose.waitForIdle()
             assertEquals("SALE",model.state.value.source)
             scroll("Buka transaksi");compose.onNodeWithText("Buka transaksi").assertIsDisplayed().performClick()
             assertEquals("sales",opened!!.first);assertEquals(decodeOwner(f.raw,f.identity.business).attention.last().id,opened!!.second!!.id)
@@ -59,7 +59,7 @@ class OwnerUiTest {
         val f=OwnerFixture();val raw=f.hidden("purchases","sales","supplier_finance","inventory","customer_receivables",status="INACTIVE")
         var s by mutableStateOf(OwnerUiState(ready=true,identity=f.identity,identities=listOf(f.identity),view=OwnerView(decodeOwner(raw,f.identity.business),"LAST_KNOWN")))
         compose.setContent { CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,1.6f)) {
-            LameTheme { Box(Modifier.width(360.dp).fillMaxHeight()){OwnerScreen(s,{}, { _,_-> },{}, { _,_-> })} }
+            LameTheme { Box(Modifier.width(360.dp).fillMaxHeight()){OwnerScreen(s,{}, { _,_-> },{}, open={ _,_-> })} }
         } }
         scroll("Perlu Diperiksa");compose.onNodeWithText("Perlu Diperiksa").assertIsDisplayed()
         scroll("Tidak ada item pada filter dan sumber yang dapat diakses. Sumber tersembunyi dan pekerjaan di perangkat lain belum tercakup.")

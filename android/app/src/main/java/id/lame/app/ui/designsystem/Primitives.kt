@@ -3,6 +3,8 @@ package id.lame.app.ui.designsystem
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -147,15 +149,16 @@ fun LameTopBar(onAbout: () -> Unit) {
 data class LameNavigationItem(val route: String, val label: String, val icon: ImageVector)
 
 @Composable
-fun LameBottomNavigation(items: List<LameNavigationItem>, selected: String?, onSelect: (String) -> Unit) {
+fun LameBottomNavigation(items: List<LameNavigationItem>, selected: String?, scrollable: Boolean = false, onSelect: (String) -> Unit) {
     Surface(color = LameColors.canvas) {
         Column {
             HorizontalDivider(color = LameColors.border)
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()
+                .then(if (scrollable) Modifier.horizontalScroll(rememberScrollState()) else Modifier)) {
                 items.forEach { item ->
                     val active = selected == item.route
                     Column(
-                        Modifier.weight(1f).heightIn(min = LameSize.touch)
+                        Modifier.then(if (scrollable) Modifier.widthIn(min = LameSize.navigationItem) else Modifier.weight(1f)).heightIn(min = LameSize.touch)
                             .selectable(active, onClick = { onSelect(item.route) }, role = Role.Tab)
                             .padding(horizontal = LameSpacing.xs, vertical = LameSpacing.small),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -165,7 +168,8 @@ fun LameBottomNavigation(items: List<LameNavigationItem>, selected: String?, onS
                             .padding(horizontal = LameSpacing.large, vertical = LameSpacing.small)) {
                             Icon(item.icon, null, Modifier.size(LameSize.icon), tint = if (active) LameColors.brand else LameColors.textSecondary)
                         }
-                        Text(item.label, style = LameTypography.label, color = if (active) LameColors.brand else LameColors.textSecondary)
+                        Text(item.label, style = LameTypography.label, softWrap = !scrollable,
+                            color = if (active) LameColors.brand else LameColors.textSecondary)
                     }
                 }
             }
