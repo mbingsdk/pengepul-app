@@ -39,18 +39,24 @@ class PhysicalSalesPilotTest {
     private val dao get() = container.database.salesDao()
     private lateinit var activity: MainActivity
     private lateinit var model: SalesViewModel
-    private fun arg(key: String) = requireNotNull(args.getString("a27.$key"))
+    private val phase get() = if(args.getString("a3.physical")=="true") "a3" else "a27"
+    private val opening get() = if(phase=="a3") 0L else 700L
+    private val remaining get() = if(phase=="a3") 300L else 1000L
+    private val expectedGrams get() = if(phase=="a3") 503L else 1003L
+    private fun label(text:String) = text.replace("A27",phase.uppercase())
+    private fun arg(key: String) = requireNotNull(args.getString("$phase.$key"))
     private fun isolated(): String {
-        assumeTrue(args.getString("a27.physical") == "true")
-        check(context.packageName in setOf("id.lame.app.a27.debug","id.lame.app.a27b.debug")) { "Separate A27 UID required" }
+        assumeTrue(args.getString("$phase.physical") == "true")
+        check(if(phase=="a3") context.packageName=="id.lame.app.a3owner.debug" else context.packageName in setOf("id.lame.app.a27.debug","id.lame.app.a27b.debug")) { "Separate A27 UID required" }
         check(Build.HARDWARE !in setOf("ranchu", "goldfish") && !Build.FINGERPRINT.contains("generic"))
         return arg("business").also { check(java.util.UUID.fromString(it).toString() == it) }
     }
     private fun evidence(name: String, value: JSONObject) {
-        File(context.filesDir, "a27-evidence").also { it.mkdirs() }.resolve("$name.json").writeText(value.toString(2))
+        File(context.filesDir, "$phase-evidence").also { it.mkdirs() }.resolve("$name.json").writeText(value.toString(2))
     }
-    private fun shot(name: String) { compose.waitForIdle(); captureA2("a27-$name") }
-    private fun waitText(text: String) {
+    private fun shot(name: String) { compose.waitForIdle(); captureA2("$phase-$name") }
+    private fun waitText(value: String) {
+        val text=label(value)
         if (runCatching { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }.getOrDefault(false)) {
             runCatching { compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)) }
         }
@@ -61,13 +67,14 @@ class PhysicalSalesPilotTest {
         }
     }
     private fun settled() { compose.waitForIdle(); compose.waitUntil(20_000) { !model.state.value.busy }; compose.waitForIdle() }
-    private fun click(text: String) {
+    private fun click(value: String) {
+        val text=label(value)
         waitText(text)
         compose.onNodeWithText(text).let { if (!it.isDisplayed()) it.performScrollTo(); it.assertIsEnabled().performClick() }
         settled()
     }
     private fun input(label: String, value: String) {
-        compose.onNodeWithContentDescription(label).performScrollTo().performClick().performTextReplacement(value); settled()
+        compose.onNodeWithContentDescription(label).performScrollTo().performClick().performTextReplacement(this.label(value)); settled()
     }
     private fun back() {
         check(instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
@@ -136,7 +143,7 @@ class PhysicalSalesPilotTest {
     private suspend fun customer(b: String) = dao.operations(b).single { it.kind=="CUSTOMER" }.entityId
     private suspend fun sale(b: String) = dao.operations(b).single { it.kind=="DRAFT" }.entityId
     private suspend fun awaitNetwork(name: String) {
-        val allow=File(context.filesDir,"a27-control-$name")
+        val allow=File(context.filesDir,"$phase-control-$name")
         check(!allow.exists()) { "Do not reuse a completed fault stage" }
         evidence("$name-ready",JSONObject().put("ready",true))
         withTimeout(60_000) { while(!allow.exists()) delay(100) }
@@ -160,16 +167,25 @@ class PhysicalSalesPilotTest {
         compose.onNodeWithText("Catat pembayaran pelanggan").performScrollTo().assertIsNotEnabled()
         shot("inactive-sales-only");primeOwnerSnapshot()
     }
+    @Test fun prepareIntegratedSalesOffline() = runBlocking {
+        assumeTrue(phase=="a3");val b=isolated();launchSales(b)
+        click("Perbarui pelanggan dan saldo")
+        check(model.state.value.workspace!!.positions.isEmpty())
+        check(repo.access.require(b).inventoryState=="ACTIVE" && repo.access.require(b).receivableState=="ACTIVE")
+        // Bind the last-known overview to the current independently refreshed
+        // module grants before disconnecting; never bypass cache invalidation.
+        primeOwnerSnapshot();shot("prepared-empty-customers")
+    }
     @Test fun offlineCustomerAndMultiSegmentDraftThroughCompose() = runBlocking {
         val b=isolated();check(dao.operations(b).isEmpty());launchSales(b)
         click("Tambah pelanggan");input("Nama pelanggan","Pelanggan A27 Uji");input("Alamat","Alamat disposable A27")
         input("Alasan","Pelanggan pengujian A27");confirmDouble()
         check(dao.operations(b).size==1);click("Selesai melihat catatan")
         click("Siapkan penjualan Pelanggan A27 Uji")
-        listOf(Triple("A","0,001","500"),Triple("A","0,001","1500"),Triple("B","1,001","1001")).forEachIndexed { n,v ->
+        (if(phase=="a3") listOf(Triple("A","0,001","500"),Triple("A","0,001","1500"),Triple("A","0,501","2000")) else listOf(Triple("A","0,001","500"),Triple("A","0,001","1500"),Triple("B","1,001","1001"))).forEachIndexed { n,v ->
             if(n>0)click("Tambah segmen")
-            compose.onAllNodesWithText("Komoditas A27 ${v.first}").onLast().performScrollTo().performClick();settled()
-            compose.onAllNodesWithText("Grade A27 ${v.first}").onLast().performScrollTo().performClick();settled()
+            compose.onAllNodesWithText(label("Komoditas A27 ${v.first}")).onLast().performScrollTo().performClick();settled()
+            compose.onAllNodesWithText(label("Grade A27 ${v.first}")).onLast().performScrollTo().performClick();settled()
             input("Berat segmen ${n+1} (kg)",v.second);input("Harga segmen ${n+1} (Rp/kg)",v.third)
         }
         input("Alasan","Penjualan tiga segmen A27")
@@ -177,7 +193,7 @@ class PhysicalSalesPilotTest {
         confirmDouble()
         val rows=dao.operations(b);check(rows.size==2 && dao.outbox(b).all { it.state=="PENDING" })
         val draft=rows.single { it.kind=="DRAFT" };val c=salesJson.decodeFromString<SalesCommand>(draft.payload)
-        check(c.draft!!.total()==1005L && c.draft.segments.sumOf { it.grams }==1003L)
+        check(c.draft!!.total()==1005L && c.draft.segments.sumOf { it.grams }==expectedGrams)
         check(salesJson.decodeFromString<List<SalesDependency>>(draft.dependencies)==listOf(SalesDependency("CUSTOMER",rows.single { it.kind=="CUSTOMER" }.operationId)))
         check(rows.none { dao.receipt(b,it.kind,it.operationId)!=null })
         shot("offline-draft-saved");dump("offline-draft",b)
@@ -197,13 +213,13 @@ class PhysicalSalesPilotTest {
     }
     @Test fun refreshActivatedFixtureWithoutFinalizing() = runBlocking {
         val b=isolated();launchSales(b);click("Lanjutkan formulir tersimpan");click("Selesai melihat catatan");click("Perbarui pelanggan dan saldo")
-        check(position(b)==700L && repo.access.require(b).inventoryState=="ACTIVE" && repo.access.require(b).receivableState=="ACTIVE")
+        check(position(b)==opening && repo.access.require(b).inventoryState=="ACTIVE" && repo.access.require(b).receivableState=="ACTIVE")
         check(dao.operations(b).none { it.kind=="FINALIZE" });shot("opening-last-known");primeOwnerSnapshot()
     }
     @Test fun offlineFinalConfirmationThroughCompose() = runBlocking {
         val b=isolated();launchSales(b);click("Penjualan ${sale(b).takeLast(8)}")
         click("Siapkan finalisasi");confirmDouble()
-        check(position(b)==700L && dao.operations(b).count { it.kind=="FINALIZE" }==1)
+        check(position(b)==opening && dao.operations(b).count { it.kind=="FINALIZE" }==1)
         check(dao.outbox(b).single { it.kind=="FINALIZE" }.state=="PENDING")
         shot("offline-final-intent");dump("offline-final",b)
     }
@@ -213,7 +229,7 @@ class PhysicalSalesPilotTest {
         container.salesSync.flush()
         check(dao.outbox(b).single { it.kind=="FINALIZE" }.state=="UNKNOWN")
         check(dao.receipt(b,"FINALIZE",dao.operations(b).single { it.kind=="FINALIZE" }.operationId)==null)
-        check(position(b)==700L);waitText("Menunggu kepastian server");shot("final-unknown");dump("final-response-lost",b)
+        check(position(b)==opening);waitText("Menunggu kepastian server");shot("final-unknown");dump("final-response-lost",b)
     }
     private suspend fun recover(b: String, kind: String, cached: Long, name: String) {
         val before=dao.operations(b);val old=dao.history(b,customer(b));
@@ -227,38 +243,38 @@ class PhysicalSalesPilotTest {
         dump(name,b)
     }
     @Test fun recoverOriginalFinalAndConcurrentReplay() = runBlocking {
-        val b=isolated();recover(b,"FINALIZE",700,"final-recovered")
+        val b=isolated();recover(b,"FINALIZE",opening,"final-recovered")
         click("Selesai melihat catatan");click("Piutang Pelanggan A27 Uji");click("Perbarui piutang")
-        check(position(b)==1705L && dao.history(b,customer(b)).size==2)
+        check(position(b)==opening+1005L && dao.history(b,customer(b)).size==(if(phase=="a3") 1 else 2))
         shot("receivable-1705");primeOwnerSnapshot()
     }
     @Test fun offlinePartialPaymentThroughCompose() = runBlocking {
         val b=isolated();launchSales(b);click("Catat pembayaran pelanggan");click("Pelanggan A27 Uji")
         input("Nominal pembayaran (Rp)","705");input("Alasan","Pembayaran sebagian diterima A27")
         compose.onNode(isToggleable()).performScrollTo().performClick();settled();confirmDouble()
-        check(position(b)==1705L && dao.operations(b).count { it.kind=="PAYMENT" }==1)
+        check(position(b)==opening+1005L && dao.operations(b).count { it.kind=="PAYMENT" }==1)
         check(dao.outbox(b).single { it.kind=="PAYMENT" }.state=="PENDING")
         shot("partial-offline");dump("partial-offline",b)
     }
     @Test fun committedPaymentResponseLostShowsUnknown() = runBlocking {
         val b=isolated();launchSales(b);click("Lanjutkan formulir tersimpan");awaitNetwork("payment-loss");container.salesSync.flush()
         check(dao.outbox(b).single { it.kind=="PAYMENT" }.state=="UNKNOWN")
-        check(position(b)==1705L);waitText("Menunggu kepastian server");shot("payment-unknown");dump("payment-response-lost",b)
+        check(position(b)==opening+1005L);waitText("Menunggu kepastian server");shot("payment-unknown");dump("payment-response-lost",b)
     }
     @Test fun recoverOriginalPartialAndRefreshBalance() = runBlocking {
-        val b=isolated();recover(b,"PAYMENT",1705,"payment-recovered")
+        val b=isolated();recover(b,"PAYMENT",opening+1005L,"payment-recovered")
         click("Selesai melihat catatan");click("Piutang Pelanggan A27 Uji");click("Perbarui piutang")
-        check(position(b)==1000L && dao.history(b,customer(b)).size==3)
+        check(position(b)==remaining && dao.history(b,customer(b)).size==(if(phase=="a3") 2 else 3))
         shot("partial-balance-1000");primeOwnerSnapshot()
     }
     @Test fun overpaymentRejectedAndFullPaymentThroughCompose() = runBlocking {
         val b=isolated();launchSales(b);val before=dao.operations(b)
-        click("Catat pembayaran pelanggan");click("Pelanggan A27 Uji");input("Nominal pembayaran (Rp)","1001")
+        click("Catat pembayaran pelanggan");click("Pelanggan A27 Uji");input("Nominal pembayaran (Rp)",(remaining+1L).toString())
         input("Alasan","Probe penolakan kelebihan A27");compose.onNode(isToggleable()).performScrollTo().performClick();settled()
         click("Review catatan");click("Konfirmasi dan simpan")
         check(model.state.value.error==salesProblem("INSUFFICIENT_OUTSTANDING") && before==dao.operations(b))
         val excessive=SalesCommand(b,repo.access.require(b).deviceId,salesId(),"Rejected excess payment probe A27",
-            payment=SalesPayment(salesId(),customer(b),1001,salesNow()))
+            payment=SalesPayment(salesId(),customer(b),remaining+1L,salesNow()))
         try { container.salesTransport.send(b,"PAYMENT",excessive.wire());error("Server accepted excess payment") }
         catch(e:retrofit2.HttpException) { check(e.code()==409 && e.response()?.errorBody()?.string().orEmpty().contains("INSUFFICIENT_OUTSTANDING")) }
         shot("overpayment-blocked");hideIme();back();compose.waitUntil(10_000) { model.state.value.route=="home" }
@@ -266,10 +282,10 @@ class PhysicalSalesPilotTest {
         click("Lanjutkan formulir tersimpan");click("Ubah formulir")
         click("Gunakan nominal pelunasan terakhir");input("Alasan","Pelunasan benar-benar diterima A27")
         compose.onNode(isToggleable()).performScrollTo().performClick();settled();confirmDouble()
-        container.salesSync.flush();check(position(b)==1000L)
+        container.salesSync.flush();check(position(b)==remaining)
         check(dao.operations(b).count { it.kind=="PAYMENT" }==2 && dao.outbox(b).all { it.state=="ACKNOWLEDGED" })
         click("Selesai melihat catatan");click("Piutang Pelanggan A27 Uji");click("Perbarui piutang")
-        check(position(b)==0L && dao.history(b,customer(b)).size==4)
+        check(position(b)==0L && dao.history(b,customer(b)).size==(if(phase=="a3") 3 else 4))
         val history=dao.history(b,customer(b));check(repo.history(b,customer(b)).sumOf { it.amountRupiah }==0L)
         for(i in dao.operations(b)) {
             val receipt=salesJson.decodeFromString<SalesReceipt>(dao.receipt(b,i.kind,i.operationId)!!.payload)

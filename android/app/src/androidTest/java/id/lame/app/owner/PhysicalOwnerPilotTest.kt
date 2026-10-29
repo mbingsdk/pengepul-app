@@ -30,10 +30,20 @@ import java.security.MessageDigest
 class PhysicalOwnerPilotTest {
     @get:Rule val compose = createEmptyComposeRule()
     @get:Rule val testName = TestName()
-    private val phase get() = if (args.getString("a26.physical") == "true") "a26" else "a25"
+    private val phase get() = if (args.getString("a3.physical") == "true") "a3" else if (args.getString("a26.physical") == "true") "a26" else "a25"
+    private val pilotPackage get() = if (phase=="a3") "id.lame.app.a3owner.debug" else "id.lame.app.$phase.debug"
+    private val initialPayable get() = if(phase=="a3") 1004L else 1000L
     private fun argument(key: String) = args.getString("$phase.$key")
     private fun label(value: String) = value.replace("A25", phase.uppercase())
     @Before fun restrictA26ToAuthorizedStages() {
+        if (phase == "a3") check(testName.methodName in setOf(
+            "enrollIndependentDisposableOwnerGrants", "purchaseFromAcceptedWeighingThroughRealCompose",
+            "recoverOriginalPurchaseAfterRestartAndReplay", "financeIntentThroughRealComposeWhileOffline",
+            "committedPaymentWithResponseLostRemainsUnacknowledged", "recoverOriginalFinanceOperationAfterRestart",
+            "advanceAndApplicationThroughRealCompose", "foreignTenantRejectedByRealApi",
+            "integratedOwnerOverviewAndDailyThroughCompose", "largeFontPopupBackAndNavigation",
+            "offlineDailyNeverClaimsLoadedOrClosed", "primeIntegratedFinanceAndOwnerCache"
+        )) { "A3 stage not authorized" }
         if (phase == "a26") check(testName.methodName in setOf(
             "enrollA26ReadAndPurchaseGrants", "weighingSourceThroughRealOwnerCompose",
             "resumeExistingWeighingThroughCompose", "purchaseFromAcceptedWeighingThroughRealCompose",
@@ -52,7 +62,7 @@ class PhysicalOwnerPilotTest {
     }
     private fun isolated(): String {
         physical()
-        check(context.packageName == "id.lame.app.$phase.debug") { "Separate disposable UID required" }
+        check(context.packageName == pilotPackage) { "Separate disposable UID required" }
         return requireNotNull(argument("business")).also { check(it.length == 36) }
     }
     private fun evidence(name: String, result: JSONObject) {
@@ -156,7 +166,7 @@ class PhysicalOwnerPilotTest {
         }
         try { compose.waitUntil(30_000) { runCatching { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false) } }
         catch(e: Throwable) {
-            if(context.packageName == "id.lame.app.$phase.debug") {
+            if(context.packageName == pilotPackage) {
                 evidence("ui-timeout",JSONObject().put("expected",text).put("semantics",compose.onRoot(useUnmergedTree=true).printToString()))
                 shot("timeout")
             }
@@ -164,7 +174,7 @@ class PhysicalOwnerPilotTest {
         }
     }
     private fun click(text: String) {
-        if(context.packageName == "id.lame.app.$phase.debug") evidence("ui-step",JSONObject().put("click",text))
+        if(context.packageName == pilotPackage) evidence("ui-step",JSONObject().put("click",text))
         waitText(text)
         compose.onNodeWithText(text).let { if (!it.isDisplayed()) it.performScrollTo(); it.assertIsEnabled().performClick() }
         compose.waitForIdle()
@@ -268,16 +278,16 @@ class PhysicalOwnerPilotTest {
         val q = container.database.financeDao().outbox(b).single()
         check(q.state != "ACKNOWLEDGED")
         check(container.database.financeDao().receipt(b, q.operationId) == null)
-        check(container.financeRepository.position(b, rows.single().supplierId)!!.payable == 1000L)
+        check(container.financeRepository.position(b, rows.single().supplierId)!!.payable == initialPayable)
         evidence("offline-payment", JSONObject().put("operation_id",rows.single().operationId)
             .put("source_id",rows.single().sourceId).put("amount",200).put("state",q.state)
-            .put("receipt_present",false).put("last_known_payable",1000))
+            .put("receipt_present",false).put("last_known_payable",initialPayable))
     }
     @Test fun recoverOriginalFinanceOperationAfterRestart() = runBlocking {
         val b = isolated()
         val dao = container.database.financeDao()
         val original = dao.operations(b).single()
-        val saved = JSONObject(File(context.filesDir,"a25-evidence/offline-payment.json").readText())
+        val saved = JSONObject(File(context.filesDir,"$phase-evidence/offline-payment.json").readText())
         check(saved.getString("operation_id") == original.operationId && saved.getString("source_id") == original.sourceId)
         kotlinx.coroutines.coroutineScope {
             val first=asyncFlush(); val second=asyncFlush();first.await();second.await()
@@ -287,9 +297,9 @@ class PhysicalOwnerPilotTest {
         check(dao.outbox(b).single().state == "ACKNOWLEDGED")
         check(dao.receipt(b,original.operationId) != null)
         container.financeRepository.refresh(b,original.supplierId,container.financeTransport)
-        check(container.financeRepository.position(b,original.supplierId)!!.payable == 800L)
+        check(container.financeRepository.position(b,original.supplierId)!!.payable == initialPayable-200L)
         evidence("recovered-payment",JSONObject().put("operation_id",original.operationId)
-            .put("source_id",original.sourceId).put("same_intent",true).put("receipt_present",true).put("payable",800))
+            .put("source_id",original.sourceId).put("same_intent",true).put("receipt_present",true).put("payable",initialPayable-200L))
     }
     private fun kotlinx.coroutines.CoroutineScope.asyncFlush() = async { container.financeSync.flush() }
     @Test fun committedPaymentWithResponseLostRemainsUnacknowledged() = runBlocking {
@@ -299,9 +309,9 @@ class PhysicalOwnerPilotTest {
         val original = dao.operations(b).single()
         check(dao.outbox(b).single().state != "ACKNOWLEDGED")
         check(dao.receipt(b,original.operationId) == null)
-        check(container.financeRepository.position(b,original.supplierId)!!.payable == 1000L)
+        check(container.financeRepository.position(b,original.supplierId)!!.payable == initialPayable)
         evidence("response-lost",JSONObject().put("operation_id",original.operationId)
-            .put("receipt_present",false).put("cached_payable",1000))
+            .put("receipt_present",false).put("cached_payable",initialPayable))
     }
     @Test fun advanceAndApplicationThroughRealCompose() = runBlocking {
         val b=isolated();launch();waitText("Ringkasan Operasional");nav("Saldo")
@@ -334,9 +344,9 @@ class PhysicalOwnerPilotTest {
         check(rows.size==3 && dao.outbox(b).all{it.state=="ACKNOWLEDGED"})
         container.financeRepository.refresh(b,rows.first().supplierId,container.financeTransport)
         val position=container.financeRepository.position(b,rows.first().supplierId)!!
-        check(position.payable==700L && position.advance==50L && position.net==650L)
+        check(position.payable==initialPayable-300L && position.advance==50L && position.net==initialPayable-350L)
         shot("advance-accepted")
-        evidence("advance-application",JSONObject().put("operations",3).put("payable",700).put("advance",50).put("net",650))
+        evidence("advance-application",JSONObject().put("operations",3).put("payable",initialPayable-300L).put("advance",50).put("net",initialPayable-350L))
     }
     @Test fun shrinkageThroughRealCompose() = runBlocking {
         val b=isolated();launch();waitText("Ringkasan Operasional");nav("Stok")
@@ -446,7 +456,7 @@ class PhysicalOwnerPilotTest {
         shot("purchase-review");click("Finalkan pembelian")
         compose.waitUntil(15_000){!model.state.value.busy && model.state.value.workspace!!.finalized}
         container.purchaseSync.flush()
-        if (phase == "a26" && argument("expect_post_loss") == "true") {
+        if (phase in setOf("a26","a3") && argument("expect_post_loss") == "true") {
             val dao=container.database.purchaseDao()
             val w=model.state.value.workspace!!
             val final=dao.outbox(b).single { JSONObject(it.payload).getString("kind")=="purchase.finalize" }
@@ -470,7 +480,7 @@ class PhysicalOwnerPilotTest {
             .put("grams",1003).put("total_rupiah",1004).put("accepted_revision",w.purchase.acceptedRevision))
     }
     @Test fun recoverOriginalPurchaseAfterRestartAndReplay() = runBlocking {
-        assumeTrue(phase=="a26")
+        assumeTrue(phase in setOf("a26","a3"))
         val b=isolated();val dao=container.database.purchaseDao()
         val saved=JSONObject(File(context.filesDir,"$phase-evidence/purchase-response-lost.json").readText())
         val original=dao.operation(b,saved.getString("operation_id"))!!
@@ -551,4 +561,75 @@ class PhysicalOwnerPilotTest {
         evidence("expired-access",JSONObject().put("expired_independent_grants",4)
             .put("owner_identities",0).put("cached_financial_overview_shown",false).put("server_expiry_retested",false))
     }
+    @Test fun primeIntegratedFinanceAndOwnerCache() = runBlocking {
+        assumeTrue(phase=="a3"); val b=isolated()
+        container.financeRepository.refreshSuppliers(b,container.financeTransport)
+        container.financeRepository.refresh(b,requireNotNull(argument("supplier")),container.financeTransport)
+        check(container.financeRepository.position(b,requireNotNull(argument("supplier")))!!.payable==1004L)
+        launch();nav("Saldo");click("Lihat detail Keuangan Pemasok");waitText("Keuangan pemasok")
+        click(label("Pemasok A25 Uji"));waitText("Posisi bersih");shot("base-purchase-payable")
+    }
+    @Test fun integratedOwnerOverviewAndDailyThroughCompose() = runBlocking {
+        assumeTrue(phase=="a3");val b=isolated();launch()
+        val owner=androidx.lifecycle.ViewModelProvider(activity)[OwnerViewModel::class.java]
+        val before=owner.state.value.view.overview!!.observed
+        click("Perbarui ringkasan")
+        // Room invalidation may immediately relabel a successfully fetched
+        // snapshot LAST_KNOWN. Prove a new server observation instead of
+        // depending on the transient AVAILABLE presentation state.
+        compose.waitUntil(30_000){!owner.state.value.busy && owner.state.value.view.overview?.observed?.let{
+            id.lame.app.purchase.sync.timestampMillis(it)>id.lame.app.purchase.sync.timestampMillis(before)
+        }==true}
+        val view=owner.state.value.view.overview!!
+        check(view.business==b && view.sections.values.all{it.status=="AVAILABLE"} && view.attention.isEmpty())
+        check(view.sections.getValue("supplier_finance").rows!!.single().numbers==mapOf("payable_rupiah" to 704L,"advance_rupiah" to 50L,"net_rupiah" to 654L))
+        check(view.sections.getValue("inventory").rows!!.single().numbers.getValue("grams")==500L)
+        check(view.sections.getValue("customer_receivables").rows!!.single().numbers.getValue("rupiah")==0L)
+        check(view.sections.getValue("purchases").rows!!.single().numbers.getValue("final_rupiah")==1004L)
+        check(view.sections.getValue("sales").rows!!.single().numbers.getValue("final_rupiah")==1005L)
+        shot("integrated-owner-overview");nav("Saldo");shot("integrated-owner-balances")
+        nav("Stok");shot("integrated-owner-stock")
+        click("Lihat detail Stok");waitText("Perbarui stok dan katalog")
+        val inventory=androidx.lifecycle.ViewModelProvider(activity)["inventory-$b",id.lame.app.inventory.ui.InventoryViewModel::class.java]
+        compose.waitUntil(15_000){!inventory.state.value.busy}
+        click("Perbarui stok dan katalog")
+        compose.waitUntil(30_000){!inventory.state.value.busy && inventory.state.value.workspace?.snapshot!=null}
+        val stock=inventory.state.value.workspace!!
+        check(stock.stocks.single().grams==500L)
+        check(stock.history.associate{it.kind to it.quantityGrams}==mapOf("PURCHASE_IN" to 1003L,"SALE_OUT" to -503L))
+        check(stock.scopes==setOf("inventory.read") && stock.operations.isEmpty())
+        click("Komoditas A3 A · Grade A3 A");waitText("Riwayat perubahan stok");shot("integrated-inventory-negative-sale-out")
+        repeat(2){instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);compose.waitForIdle()}
+        nav("Transaksi");shot("integrated-owner-transactions")
+        nav("Laporan");click("Laporan Harian")
+        compose.onNodeWithContentDescription("Tanggal (YYYY-MM-DD)").performScrollTo().performTextReplacement(requireNotNull(argument("date")))
+        click("Muat laporan");waitText("Laporan berhasil dimuat")
+        val identity=container.ownerRepository.identities().single()
+        val daily=androidx.lifecycle.ViewModelProvider(activity)["daily-${identity.business}-${identity.actor}",DailyViewModel::class.java]
+        val report=requireNotNull(daily.state.value.view.report)
+        check(report.business==b && report.timezone=="Asia/Makassar" && report.date==argument("date"))
+        check(report.sections.values.all{it.status=="AVAILABLE"} && report.attention.isEmpty())
+        fun total(section:String,event:String,amount:Long?,grams:Long?,count:Long=1){
+            val t=report.sections.getValue(section).totals.single{it.event==event}
+            check(t.rupiah==amount && t.grams==grams && t.count==count){"Unexpected $section/$event: $t"}
+        }
+        total("purchases","BASE_FINAL",1004,null);total("sales","FINAL",1005,null)
+        total("supplier_finance","PAYMENT",200,null);total("supplier_finance","ADVANCE",150,null)
+        total("supplier_finance","ADVANCE_APPLICATION",100,null);total("customer_receivables","PAYMENT",1005,null,2)
+        total("inventory","PURCHASE_IN",null,1003);total("inventory","SALE_OUT",null,-503)
+        check(report.sections.getValue("weighing").events.size==7)
+        check(report.sections.getValue("purchases").events.size==6)
+        check(report.sections.getValue("inventory").events.size==2)
+        check(report.sections.values.flatMap{it.events}.all{it.reference.id.length==36 && it.actor.length==36})
+        shot("integrated-daily");click("Pemeriksaan Akhir Hari");waitText("Kembali ke laporan")
+        check(daily.state.value.closing && daily.state.value.view.report==report)
+        shot("integrated-closing-readonly")
+        evidence("integrated-report",JSONObject().put("business",b).put("date",report.date).put("observed_at",report.observed)
+            .put("snapshot",report.snapshot).put("overview_observed_at",view.observed).put("overview_snapshot",view.snapshot)
+            .put("supplier_payable",704).put("advance",50).put("net_not_cash",654).put("stock_grams",500).put("customer_receivable",0)
+            .put("sections",JSONArray().also{list->report.sections.forEach{(key,v)->list.put(JSONObject().put("module",key).put("status",v.status)
+                .put("events",JSONArray().also{ev->v.events.forEach{e->ev.put(JSONObject().put("id",e.reference.id).put("source",e.reference.source).put("operation",e.reference.operation).put("actor",e.actor).put("posted",e.posted).put("kind",e.event).put("rupiah",e.rupiah).put("grams",e.grams))}}))}})
+            .put("closing_read_only",true).put("offline_other_devices_may_be_missing",true))
+    }
+
 }
