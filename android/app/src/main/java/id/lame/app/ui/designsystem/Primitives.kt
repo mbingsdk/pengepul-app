@@ -37,7 +37,7 @@ fun LameWordmark(modifier: Modifier = Modifier) {
 
 @Composable
 fun LameButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick, modifier.heightIn(min = LameSize.touch), enabled = enabled,
+    Button(onClick, modifier.heightIn(min = LameSize.primaryTouch).lameRaised(LameRadius.small), enabled = enabled,
         shape = RoundedCornerShape(LameRadius.small),
         colors = ButtonDefaults.buttonColors(containerColor = LameColors.brand, contentColor = LameColors.onBrand),
     ) { Text(label) }
@@ -45,9 +45,9 @@ fun LameButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 @Composable
 fun LameSecondaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(onClick, modifier.heightIn(min = LameSize.touch), enabled = enabled,
-        shape = RoundedCornerShape(LameRadius.small), border = BorderStroke(LameSize.stroke, LameColors.controlBorder),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = LameColors.textPrimary),
+    OutlinedButton(onClick, modifier.heightIn(min = LameSize.touch).lameRaised(LameRadius.small), enabled = enabled,
+        shape = RoundedCornerShape(LameRadius.small), border = BorderStroke(LameSize.stroke, LameColors.border),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = LameColors.canvas, contentColor = LameColors.textPrimary),
     ) { Text(label) }
 }
 
@@ -65,8 +65,8 @@ fun LameDangerButton(label: String, onClick: () -> Unit, modifier: Modifier = Mo
 
 @Composable
 fun LameCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier, shape = RoundedCornerShape(LameRadius.medium), color = LameColors.surface,
-        border = BorderStroke(LameSize.stroke, LameColors.border), shadowElevation = LameElevation.low) {
+    Surface(modifier.lameRaised(), shape = RoundedCornerShape(LameRadius.medium), color = LameColors.canvas,
+        border = BorderStroke(LameSize.stroke, LameColors.highlight)) {
         Column(Modifier.padding(LameSpacing.large), verticalArrangement = Arrangement.spacedBy(LameSpacing.medium), content = content)
     }
 }
@@ -82,15 +82,15 @@ fun LameTextField(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
         Text(label, style = LameTypography.label)
-        OutlinedTextField(value, onValueChange, inputModifier.fillMaxWidth().heightIn(min = LameSize.touch).semantics { contentDescription = label },
+        OutlinedTextField(value, onValueChange, inputModifier.fillMaxWidth().heightIn(min = LameSize.touch).lameInset().semantics { contentDescription = label },
             enabled = enabled, singleLine = true, isError = error != null, keyboardOptions = keyboardOptions, textStyle = textStyle, visualTransformation = visualTransformation,
             shape = RoundedCornerShape(LameRadius.small),
             // The visible label stays above the boundary; semantics name the editable node.
             placeholder = { Text(placeholder) },
             supportingText = error?.let { message -> { Text(message, color = LameColors.danger) } },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = LameColors.brand, unfocusedBorderColor = LameColors.controlBorder,
-                focusedContainerColor = LameColors.surface, unfocusedContainerColor = LameColors.surface,
+                focusedBorderColor = LameColors.brand, unfocusedBorderColor = LameColors.border,
+                focusedContainerColor = LameColors.canvas, unfocusedContainerColor = LameColors.canvas,
                 cursorColor = LameColors.textPrimary,
             ),
         )
@@ -132,7 +132,7 @@ fun LameStatusChip(label: String, modifier: Modifier = Modifier, status: LameSta
 
 @Composable
 fun LameTopBar(onAbout: () -> Unit) {
-    Surface(color = LameColors.surface) {
+    Surface(color = LameColors.canvas) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = LameSpacing.large, vertical = LameSpacing.small),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             LameWordmark(Modifier.width(LameSize.headerBrand))
@@ -148,7 +148,7 @@ data class LameNavigationItem(val route: String, val label: String, val icon: Im
 
 @Composable
 fun LameBottomNavigation(items: List<LameNavigationItem>, selected: String?, onSelect: (String) -> Unit) {
-    Surface(color = LameColors.surface) {
+    Surface(color = LameColors.canvas) {
         Column {
             HorizontalDivider(color = LameColors.border)
             Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup()) {
@@ -161,10 +161,11 @@ fun LameBottomNavigation(items: List<LameNavigationItem>, selected: String?, onS
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(LameSpacing.xs),
                     ) {
-                        Box(Modifier.width(LameSize.icon).height(LameSize.indicator)
-                            .background(if (active) LameColors.brand else Color.Transparent))
-                        Icon(item.icon, null, Modifier.size(LameSize.icon), tint = LameColors.textPrimary)
-                        Text(item.label, style = LameTypography.label, color = LameColors.textPrimary)
+                        Box(Modifier.then(if (active) Modifier.lameInset() else Modifier)
+                            .padding(horizontal = LameSpacing.large, vertical = LameSpacing.small)) {
+                            Icon(item.icon, null, Modifier.size(LameSize.icon), tint = if (active) LameColors.brand else LameColors.textSecondary)
+                        }
+                        Text(item.label, style = LameTypography.label, color = if (active) LameColors.brand else LameColors.textSecondary)
                     }
                 }
             }

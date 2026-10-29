@@ -83,7 +83,7 @@ class PurchaseUiAcceptanceTest {
             return
         }
         if (stage == "field-offline") {
-            fieldClick("Atur komoditas dan wadah")
+            fieldClick("Data komoditas dan wadah")
             for (name in listOf(commodity, "Komoditas kedua")) {
                 fieldClick("Tambah komoditas"); input("Nama komoditas", name); fieldClick("Simpan komoditas")
             }
@@ -95,7 +95,7 @@ class PurchaseUiAcceptanceTest {
             fieldClick("Kembali"); fieldClick("Mulai sesi baru"); fieldClick("Tambah pemasok")
             input("Nama pemasok", supplier); fieldClick("Simpan pemasok")
             waitText("Pilih pemasok"); fieldClick(supplier)
-            choice("Pilih Komoditas", commodity); choice("Pilih Kategori", mainGrade); choice("Tanpa wadah / tara", "Karung UI")
+            choice("Pilih Komoditas", commodity); choice("Pilih Grade", mainGrade); choice("Tanpa wadah / tara", "Karung UI")
             input("Perkiraan jumlah kemasan (opsional)", "23"); fieldClick("Mulai timbang")
             for (n in 1..23) {
                 if (n in listOf(21, 22, 23)) {
@@ -103,23 +103,23 @@ class PurchaseUiAcceptanceTest {
                     fieldClick("${field.state.value.name(s.selectedCommodityId)} · ${field.state.value.name(s.selectedGradeId)} · Ganti")
                     when (n) {
                         21 -> choice(mainGrade, "Grade kedua")
-                        22 -> { choice(commodity, "Komoditas kedua"); choice("Pilih Kategori", "Grade lain") }
+                        22 -> { choice(commodity, "Komoditas kedua"); choice("Pilih Grade", "Grade lain") }
                         23 -> {
-                            choice("Komoditas kedua", commodity); choice("Pilih Kategori", mainGrade)
+                            choice("Komoditas kedua", commodity); choice("Pilih Grade", mainGrade)
                             choice("Karung UI", "Tanpa wadah / tara")
                         }
                     }
                     fieldClick("Gunakan pilihan")
                 }
                 input("Kemasan #$n · Bruto (kg)", if (n == 23) "1" else if (n == 1) "52,4" else "51,4")
-                fieldClick("SIMPAN")
+                fieldClick("Simpan")
                 compose.waitUntil(10_000) { field.state.value.entries.size == n }
             }
-            fieldClick("Periksa sesi"); fieldClick("Koreksi #1")
+            fieldClick("Review"); fieldClick("Koreksi #1")
             input("Bruto baru (kg)", "51,4"); input("Alasan koreksi", "Salah baca timbangan awal")
             fieldClick("Simpan koreksi")
             // A correction invalidates the previous weighing review.
-            fieldClick("Lanjutkan timbang"); fieldClick("Periksa sesi"); fieldClick("Selesaikan timbang")
+            fieldClick("Lanjutkan timbang"); fieldClick("Review"); fieldClick("Selesaikan timbang")
             // Dialog actions have no scroll parent.
             compose.onNodeWithText("Ya, selesai").performClick(); fieldSettled()
             compose.waitUntil(10_000) { field.state.value.sessions.single().state == "FINALIZED" }
@@ -127,7 +127,7 @@ class PurchaseUiAcceptanceTest {
             assertEquals(1, field.state.value.corrections.size)
             assertTrue(field.state.value.outbox.all { it.state == "PENDING" })
         } else {
-            fieldClick("Kirim saat ada jaringan")
+            fieldClick("Coba kirim ulang")
             compose.waitUntil(150_000) { field.state.value.outbox.isNotEmpty() && field.state.value.outbox.all { it.state == "ACKNOWLEDGED" } }
         }
         val state = field.state.value

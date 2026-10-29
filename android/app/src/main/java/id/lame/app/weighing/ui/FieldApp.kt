@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import id.lame.app.core.network.ConnectivityObserver
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -33,15 +35,18 @@ fun FieldApp(container: AppContainer, connectOwner: () -> Unit = {}) {
     val state by model.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val connectivity = remember(context) { ConnectivityObserver(context) }
+    val offline by connectivity.offline.collectAsStateWithLifecycle(initialValue = true)
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
     val items = listOf(LameNavigationItem("home", "Beranda", LameIcons.home), LameNavigationItem("weigh", "Timbang", LameIcons.weigh), LameNavigationItem("history", "Riwayat", LameIcons.history))
     if (!state.ready) { Page { Text("Menyiapkan data di HP…") }; return }
-    Scaffold(containerColor = LameColors.canvas, topBar = { LameTopBar { nav.navigate("about") { launchSingleTop = true } } },
+    Scaffold(containerColor = LameColors.canvas, topBar = { if (route?.startsWith("session/") != true) LameTopBar { nav.navigate("about") { launchSingleTop = true } } },
         bottomBar = { if (state.workspace != null && route in listOf("home", "weigh", "history")) LameBottomNavigation(items, route) { nav.navigate(it) { popUpTo("home"); launchSingleTop = true } } },
     ) { insets ->
-        Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()) {
+        Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).statusBarsPadding().imePadding()) {
             if (error != null) {
                 Surface(color = LameColors.dangerSoft, contentColor = LameColors.danger) {
                     Column(Modifier.fillMaxWidth().padding(LameSpacing.medium)) {
@@ -50,21 +55,12 @@ fun FieldApp(container: AppContainer, connectOwner: () -> Unit = {}) {
                     }
                 }
             }
-            NavHost(nav, startDestination = if (state.workspace == null) "enroll" else "home") {
+            NavHost(nav, startDestination = if (state.workspace == null) "enroll" else "home", modifier = Modifier.weight(1f)) {
                 composable("enroll") { Enrollment(model, busy) { nav.navigate("home") { popUpTo("enroll") { inclusive = true } } } }
                 composable("home") {
-                    Page {
-                        Title("Beranda")
-                        SyncStatus(state, model)
-                        val ongoing = state.sessions.filter { it.state !in listOf("FINALIZED", "CANCELED") }
-                        if (ongoing.isEmpty()) Text("Mulai sesi untuk mencatat kemasan dari pemasok.")
-                        ongoing.forEach { session ->
-                            LameListRow(state.name(session.supplierId), "${totals(state.entries(session.id)).count} kemasan · ${statusLabel(session.state)}")
-                            LameSecondaryButton("Lanjutkan ${state.name(session.supplierId)}", { nav.navigate(if (session.state == "REVIEW") "review/${session.id}" else "session/${session.id}") })
-                        }
-                        LameButton("Mulai sesi baru", { nav.navigate("supplier") }, Modifier.fillMaxWidth())
-                        LameSecondaryButton("Atur komoditas dan wadah", { nav.navigate("catalog") }, Modifier.fillMaxWidth())
-                    }
+                    FieldHome(state, offline, { nav.navigate("supplier") }, { session ->
+                        nav.navigate(if (session.state in listOf("REVIEW", "FINALIZED", "CANCELED")) "review/${session.id}" else "session/${session.id}")
+                    }, { nav.navigate("catalog") }, { nav.navigate("history") })
                 }
                 composable("weigh") {
                     Page {
@@ -82,23 +78,15 @@ fun FieldApp(container: AppContainer, connectOwner: () -> Unit = {}) {
                 composable("catalog") { CatalogScreen(state, { nav.navigate("catalog/$it") }, { nav.popBackStack() }) }
                 composable("catalog/{kind}") { entry -> CatalogForm(state, model, busy, entry.arguments!!.getString("kind")!!) { nav.popBackStack() } }
                 composable("session/{id}") { entry ->
-                    ActiveSession(state, model, busy, entry.arguments!!.getString("id")!!, { id -> nav.navigate("review/$id") { popUpTo("session/$id") { inclusive = true } } }, { nav.navigate("context/$it") }, { nav.navigate("home") { popUpTo("home") { inclusive = true } } })
+                    ActiveSession(state, model, busy, offline, entry.arguments!!.getString("id")!!, { id -> nav.navigate("review/$id") { popUpTo("session/$id") { inclusive = true } } }, { nav.navigate("context/$it") }, { nav.navigate("home") { popUpTo("home") { inclusive = true } } })
                 }
                 composable("context/{id}") { entry -> ContextScreen(state, model, busy, entry.arguments!!.getString("id")!!) { nav.popBackStack() } }
                 composable("review/{id}") { entry ->
-                    Review(state, model, busy, entry.arguments!!.getString("id")!!, { id -> nav.navigate("session/$id") { popUpTo("home") } }, { id, e -> nav.navigate("correct/$id/$e") }, { nav.navigate("home") { popUpTo("home") { inclusive = true } } })
+                    Review(state, model, busy, offline, entry.arguments!!.getString("id")!!, { id -> nav.navigate("session/$id") { popUpTo("home") } }, { id, e -> nav.navigate("correct/$id/$e") }, { nav.navigate("home") { popUpTo("home") { inclusive = true } } })
                 }
                 composable("correct/{id}/{entry}") { entry -> Correction(state, model, busy, entry.arguments!!.getString("id")!!, entry.arguments!!.getString("entry")!!) { nav.popBackStack() } }
                 composable("history") {
-                    Page {
-                        Title("Riwayat timbang"); SyncStatus(state, model)
-                        if (state.sessions.isEmpty()) LameEmptyState("Belum ada sesi", "Sesi yang Anda catat akan tampil di sini.", LameIcons.history)
-                        state.sessions.forEach { session ->
-                            val total = totals(state.entries(session.id))
-                            LameListRow(state.name(session.supplierId), "${statusLabel(session.state)} · ${total.count} kemasan · ${formatWeight(total.net)}")
-                            LameSecondaryButton("Lihat sesi ${session.startedAt.take(10)}", { nav.navigate("review/${session.id}") }, Modifier.fillMaxWidth())
-                        }
-                    }
+                    FieldHistory(state, offline) { nav.navigate("review/${it.id}") }
                 }
                 composable("about") {
                     Page {
@@ -150,51 +138,18 @@ private fun Enrollment(model: WeighingViewModel, busy: Boolean, done: () -> Unit
 }
 
 @Composable
-private fun SupplierPicker(state: FieldState, select: (String) -> Unit, create: () -> Unit, back: () -> Unit) {
-    var search by rememberSaveable { mutableStateOf("") }
-    Page {
-        Title("Pilih pemasok")
-        LameTextField(search, { search = it }, "Cari nama pemasok")
-        val matches = state.options("SUPPLIER").filter { it.name.contains(search, ignoreCase = true) }
-        if (matches.isEmpty()) Text("Belum ada pemasok yang cocok. Cukup isi nama untuk menambahkan.")
-        matches.take(30).forEach { LameSecondaryButton(it.name, { select(it.id) }, Modifier.fillMaxWidth()) }
-        if (matches.size > 30) Text("Ketik nama untuk mempersempit pencarian.")
-        LameButton("Tambah pemasok", create, Modifier.fillMaxWidth())
-        LameSecondaryButton("Kembali", back)
-    }
-}
+private fun SupplierPicker(state: FieldState, select: (String) -> Unit, create: () -> Unit, back: () -> Unit) =
+    FieldSupplierPicker(state, select, create, back)
 
 @Composable
-private fun Choice(label: String, options: List<CatalogItem>, selected: String?, choose: (String?) -> Unit, optional: Boolean = false) {
-    var open by remember { mutableStateOf(false) }
-    Column {
-        Text(label, style = LameTypography.label)
-        Box {
-            LameSecondaryButton(options.find { it.id == selected }?.name ?: if (optional) "Tanpa wadah / tara" else "Pilih $label", { open = true }, Modifier.fillMaxWidth())
-            DropdownMenu(open, { open = false }, Modifier.heightIn(max = LameSize.content)) {
-                if (optional) DropdownMenuItem(text = { Text("Tanpa wadah / tara") }, onClick = { choose(null); open = false })
-                options.forEach { item -> DropdownMenuItem(text = { Text(item.name) }, onClick = { choose(item.id); open = false }, modifier = Modifier.heightIn(min = LameSize.touch)) }
-            }
-        }
-    }
-}
+private fun Choice(label: String, options: List<CatalogItem>, selected: String?, choose: (String?) -> Unit, optional: Boolean = false) =
+    FieldChoice(label, options, selected, choose, optional)
 
 @Composable
 private fun Setup(state: FieldState, model: WeighingViewModel, busy: Boolean, supplier: String, catalog: () -> Unit, back: () -> Unit, done: (String) -> Unit) {
-    var commodity by rememberSaveable { mutableStateOf<String?>(null) }
-    var grade by rememberSaveable { mutableStateOf<String?>(null) }
-    var preset by rememberSaveable { mutableStateOf<String?>(null) }
-    var expected by rememberSaveable { mutableStateOf("") }
-    Page {
-        Title(state.name(supplier))
-        Choice("Komoditas", state.options("COMMODITY"), commodity, { commodity = it; grade = null })
-        Choice("Kategori", state.options("GRADE", commodity), grade, { grade = it })
-        Choice("Wadah", state.options("PRESET"), preset, { preset = it }, true)
-        LameTextField(expected, { expected = it }, "Perkiraan jumlah kemasan (opsional)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-        LameButton("Mulai timbang", { model.start(supplier, commodity!!, grade!!, preset, expected, done) }, Modifier.fillMaxWidth(), !busy && commodity != null && grade != null)
-        LameSecondaryButton("Tambah komoditas, kategori, atau wadah", catalog, Modifier.fillMaxWidth())
-        LameSecondaryButton("Kembali", back)
-    }
+    FieldSetup(state, supplier, busy, { commodity, grade, preset, expected ->
+        model.start(supplier, commodity, grade, preset, expected, done)
+    }, catalog, back)
 }
 
 @Composable
@@ -233,40 +188,12 @@ private fun CatalogForm(state: FieldState, model: WeighingViewModel, busy: Boole
 }
 
 @Composable
-private fun ActiveSession(state: FieldState, model: WeighingViewModel, busy: Boolean, id: String, review: (String) -> Unit, context: (String) -> Unit, home: () -> Unit) {
-    val session = state.sessions.find { it.id == id } ?: return
-    val entries = state.entries(id); val total = totals(entries)
-    var weight by rememberSaveable(id) { mutableStateOf("") }; var operation by rememberSaveable(id) { mutableStateOf(newId()) }
-    val saved by model.savedVersion.collectAsStateWithLifecycle(); val message by model.message.collectAsStateWithLifecycle()
-    val focus = remember { FocusRequester() }; val keyboard = LocalSoftwareKeyboardController.current; val focusManager = LocalFocusManager.current
-    var lastSaved by rememberSaveable(id) { mutableIntStateOf(saved) }
-    LaunchedEffect(saved, busy) {
-        if (!busy) {
-            if (saved != lastSaved) { weight = ""; operation = newId(); lastSaved = saved }
-            focus.requestFocus(); keyboard?.show()
-        }
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal = LameSpacing.medium)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
-            Text(state.name(session.supplierId), style = LameTypography.titleMedium)
-            LameSecondaryButton("${state.name(session.selectedCommodityId)} · ${state.name(session.selectedGradeId)} · Ganti", { focusManager.clearFocus(); context(id) }, Modifier.fillMaxWidth(), !busy)
-            LameNumericInput(weight, { weight = it; operation = newId() }, "Kemasan #${(entries.maxOfOrNull { it.original.sequenceNumber } ?: 0) + 1} · Bruto (kg)", inputModifier = Modifier.focusRequester(focus), enabled = !busy)
-            val tare = state.catalog.find { it.id == session.selectedPresetId }?.tareWeightGrams ?: 0L
-            Text("${state.name(session.selectedPresetId)} · Tara ${formatWeight(tare)}", style = LameTypography.caption)
-            val parsed = runCatching { parseKilograms(weight) }.getOrNull()
-            if (parsed != null && unusualWeight(parsed)) Text("Berat di luar kisaran umum. Periksa angkanya.", color = LameColors.warningText, style = LameTypography.caption)
-            if (parsed != null && entries.lastOrNull { !it.canceled }?.gross == parsed) Text("Berat sama dengan sebelumnya. Tetap boleh disimpan.", style = LameTypography.caption)
-            LameSecondaryButton("Urungkan terakhir", { model.undo(id) }, Modifier.fillMaxWidth(), !busy && total.count > 0)
-            LameSecondaryButton("Periksa sesi", { focusManager.clearFocus(); model.changeState(id, "session.review") { review(id) } }, Modifier.fillMaxWidth(), !busy && total.count > 0)
-            LameSecondaryButton("Simpan sesi dan kembali", { focusManager.clearFocus(); home() }, Modifier.fillMaxWidth(), !busy)
-        }
-        // The routine action and totals remain reachable above the numeric keyboard.
-        Column(Modifier.fillMaxWidth().padding(vertical = LameSpacing.small), verticalArrangement = Arrangement.spacedBy(LameSpacing.xs)) {
-            Text("${total.count}${session.expectedCount?.let { " / $it" } ?: ""} kemasan · ${formatWeight(total.net)}", style = LameTypography.titleMedium)
-            LameButton(if (busy) "Menyimpan…" else "SIMPAN", { model.save(id, weight, operation) }, Modifier.fillMaxWidth(), !busy && weight.isNotBlank())
-            Text(message ?: "Data disimpan di HP terlebih dahulu", style = LameTypography.caption, color = LameColors.textSecondary)
-        }
-    }
+private fun ActiveSession(state: FieldState, model: WeighingViewModel, busy: Boolean, offline: Boolean, id: String, review: (String) -> Unit, context: (String) -> Unit, home: () -> Unit) {
+    val saved by model.savedVersion.collectAsStateWithLifecycle()
+    val message by model.message.collectAsStateWithLifecycle()
+    ActiveWeighingScreen(state, id, busy, saved, message, offline,
+        { weight, operation -> model.save(id, weight, operation) }, { model.undo(id) },
+        { model.changeState(id, "session.review") { review(id) } }, { context(id) }, home)
 }
 
 @Composable
@@ -275,9 +202,10 @@ private fun ContextScreen(state: FieldState, model: WeighingViewModel, busy: Boo
     var commodity by rememberSaveable { mutableStateOf(session.selectedCommodityId) }; var grade by rememberSaveable { mutableStateOf(session.selectedGradeId) }
     var preset by rememberSaveable { mutableStateOf(session.selectedPresetId) }
     Page {
-        Title("Pilihan berikutnya")
+        FieldHeading("Pilihan berikutnya", back = back)
+        FieldSupplierLock(state.name(session.supplierId))
         Choice("Komoditas", state.options("COMMODITY"), commodity, { commodity = it; grade = null })
-        Choice("Kategori", state.options("GRADE", commodity), grade, { grade = it })
+        Choice("Grade", state.options("GRADE", commodity), grade, { grade = it })
         Choice("Wadah", state.options("PRESET"), preset, { preset = it }, true)
         LameButton("Gunakan pilihan", { model.context(id, commodity!!, grade!!, preset, back) }, Modifier.fillMaxWidth(), !busy && commodity != null && grade != null)
         Text("Kemasan yang sudah disimpan tetap memakai pilihan dan tara sebelumnya.")
@@ -286,40 +214,11 @@ private fun ContextScreen(state: FieldState, model: WeighingViewModel, busy: Boo
 }
 
 @Composable
-private fun Review(state: FieldState, model: WeighingViewModel, busy: Boolean, id: String, resume: (String) -> Unit, correct: (String, String) -> Unit, home: () -> Unit) {
-    val session = state.sessions.find { it.id == id } ?: return
-    val entries = state.entries(id); val total = totals(entries)
-    var confirm by remember { mutableStateOf(false) }
-    Page {
-        Title("Periksa timbang"); Text(state.name(session.supplierId)); LameStatusChip(statusLabel(session.state))
-        reviewGroups(entries).entries.groupBy { it.key.first }.forEach { (commodity, groups) ->
-            Text(state.name(commodity), style = LameTypography.titleMedium)
-            groups.forEach { (group, groupTotal) -> LameListRow(state.name(group.second), "${groupTotal.count} kemasan · ${formatWeight(groupTotal.net)}") }
-        }
-        Text("${total.count} kemasan", style = LameTypography.titleMedium)
-        Text("Bruto ${formatWeight(total.gross)}\nTara ${formatWeight(total.tare)}\nBersih ${formatWeight(total.net)}", style = LameTypography.numericTable)
-        if (session.expectedCount != null && session.expectedCount != total.count) Text("Perkiraan ${session.expectedCount} kemasan, tercatat ${total.count}. Periksa selisih sebelum menyelesaikan.", color = LameColors.warningText)
-        if (session.state !in listOf("FINALIZED", "CANCELED")) {
-            LameButton("Selesaikan timbang", { confirm = true }, Modifier.fillMaxWidth(), !busy && session.state == "REVIEW" && total.count > 0)
-            LameSecondaryButton("Lanjutkan timbang", { if (session.state == "REVIEW") model.changeState(id, "session.resume") { resume(id) } else resume(id) }, Modifier.fillMaxWidth(), !busy)
-        }
-        Text("Rincian kemasan", style = LameTypography.titleMedium)
-        entries.forEach { entry ->
-            LameListRow("#${entry.original.sequenceNumber} · ${state.name(entry.commodityId)} · ${state.name(entry.gradeId)}",
-                "${formatWeight(entry.net)}${if (entry.canceled) " · Dibatalkan" else ""}")
-            if (entry.correction != null) Text("Awal ${formatWeight(entry.original.netWeightGrams)} · ${entry.correction.reason}", style = LameTypography.caption)
-            state.corrections.filter { it.entryId == entry.original.id }.forEach { c ->
-                Text("${c.capturedAt} · ${c.reason} · ${formatWeight(c.netWeightGrams)} · ${if (c.userId == state.workspace?.userId) "Anda" else c.userId}", style = LameTypography.caption)
-            }
-            if (session.state != "CANCELED") LameSecondaryButton(if (session.state == "FINALIZED") "Buat koreksi #${entry.original.sequenceNumber}" else "Koreksi #${entry.original.sequenceNumber}", { correct(id, entry.original.id) }, Modifier.fillMaxWidth(), !busy)
-        }
-        SyncStatus(state, model)
-        LameSecondaryButton("Kembali ke beranda", home, Modifier.fillMaxWidth())
-    }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text("Selesaikan sesi?") },
-        text = { Text("${total.count} kemasan · ${formatWeight(total.net)}. Setelah selesai, perubahan dicatat sebagai koreksi terpisah.") },
-        confirmButton = { LameButton("Ya, selesai", { confirm = false; model.changeState(id, "session.finalize") }, enabled = !busy) },
-        dismissButton = { LameSecondaryButton("Periksa lagi", { confirm = false }) })
+private fun Review(state: FieldState, model: WeighingViewModel, busy: Boolean, offline: Boolean, id: String, resume: (String) -> Unit, correct: (String, String) -> Unit, home: () -> Unit) {
+    FieldReview(state, id, busy, offline,
+        onFinish = { model.changeState(id, "session.finalize") },
+        onResume = { if (state.sessions.find { it.id == id }?.state == "REVIEW") model.changeState(id, "session.resume") { resume(id) } else resume(id) },
+        onCorrect = { correct(id, it) }, onHome = home, retry = model::retrySync)
 }
 
 @Composable
@@ -337,7 +236,7 @@ private fun Correction(state: FieldState, model: WeighingViewModel, busy: Boolea
         LameTextField(tare, { tare = it }, "Tara baru (kg)", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
         LameTextField(reason, { reason = it }, "Alasan koreksi")
         Choice("Komoditas", state.options("COMMODITY"), commodity, { commodity = it; grade = null })
-        Choice("Kategori", state.options("GRADE", commodity), grade, { grade = it })
+        Choice("Grade", state.options("GRADE", commodity), grade, { grade = it })
         Choice("Wadah", state.options("PRESET"), preset, { preset = it }, true)
         Text("Tara di atas adalah nilai koreksi; mengganti wadah tidak mengubahnya otomatis.", style = LameTypography.caption)
         LameButton("Simpan koreksi", { model.correct(id, entryId, gross, tare, reason, false, back, commodity, grade, preset) }, Modifier.fillMaxWidth(), !busy && reason.isNotBlank() && commodity != null && grade != null)

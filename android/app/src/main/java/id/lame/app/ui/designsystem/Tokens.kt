@@ -19,10 +19,11 @@ object LameColors {
     val controlBorder = textSecondary
     val shadowSoft = Color(0xFFD1D9E6)
     val highlight = surface
-    val brand = Color(0xFFEB5757)
-    val brandPressed = Color(0xFFD94B4B)
-    val brandSoft = Color(0xFFFDECEC)
-    val onBrand = Color(0xFF101010)
+    val brand = Color(0xFFBF3D3D)
+    val accent = Color(0xFFEB5757)
+    val brandPressed = Color(0xFFAD3535)
+    val brandSoft = Color(0xFFF9E6E6)
+    val onBrand = Color.White
     val success = Color(0xFF2E7D5B)
     val successText = Color(0xFF246447)
     val successSoft = Color(0xFFE8F5EF)
@@ -49,9 +50,9 @@ object LameSpacing {
 
 object LameRadius {
     const val pillPercent = 50
-    val small = 10.dp
-    val medium = 14.dp
-    val large = 20.dp
+    val small = 16.dp
+    val medium = 20.dp
+    val large = 24.dp
 }
 
 object LameMotion {
@@ -65,10 +66,13 @@ object LameElevation {
     val low = 1.dp
     val soft = 2.dp
     val overlay = 6.dp
+    val blur = 8.dp
+    val offset = 3.dp
 }
 
 object LameSize {
     val touch = 48.dp
+    val primaryTouch = 56.dp
     val icon = 24.dp
     val stroke = 1.dp
     val focusStroke = 2.dp
@@ -86,7 +90,7 @@ object LameTypography {
     val body = style(16, 24)
     val label = style(14, 20, FontWeight.Medium)
     val caption = style(12, 18)
-    val numericHero = style(40, 48, FontWeight.Bold).copy(fontFeatureSettings = "tnum")
+    val numericHero = style(48, 56, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
     val numericTable = body.copy(fontFeatureSettings = "tnum")
     val monoMeta = caption.copy(fontFamily = FontFamily.Monospace)
     val material = Typography(

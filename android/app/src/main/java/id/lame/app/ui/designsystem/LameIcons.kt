@@ -21,4 +21,9 @@ object LameIcons {
     val info = outline("Info", "M21,12 A9,9 0,1 1,3,12 A9,9 0,1 1,21,12 M12,11 L12,17 M12,7 L12,7.1")
     val offline = outline("Offline", "M3,3 L21,21 M2,8 Q4,6 7,5 M10,4 Q17,3 22,8 M5,12 Q8,9 11,10 M15,10 Q17,10 19,12 M8,16 Q12,13 16,16 M12,20 L12,20.1")
     val warning = outline("Warning", "M12,3 L22,21 L2,21 Z M12,9 L12,14 M12,17 L12,17.1")
+    val back = outline("Back", "M14,5 L7,12 L14,19 M7,12 L21,12")
+    val next = outline("Next", "M9,5 L16,12 L9,19")
+    val supplier = outline("Supplier", "M16,7 A4,4 0,1 1,8,7 A4,4 0,1 1,16,7 M4,21 L4,18 Q4,13 12,13 Q20,13 20,18 L20,21")
+    val lock = outline("Lock", "M7,10 L7,7 A5,5 0,0 1,17,7 L17,10 M5,10 L19,10 L19,21 L5,21 Z M12,14 L12,17")
+    val undo = outline("Undo", "M8,4 L3,9 L8,14 M3,9 L14,9 Q21,9 21,15 Q21,21 14,21")
 }
