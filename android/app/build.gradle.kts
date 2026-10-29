@@ -31,7 +31,11 @@ android {
             applicationIdSuffix = ".debug"
             val port = providers.environmentVariable("ANDROID_API_PORT").orElse("8080").get().toInt()
             require(port in 1..65535) { "ANDROID_API_PORT must be a valid TCP port" }
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:$port/\"")
+            // Physical pilot: -PandroidApiHost=127.0.0.1 + adb reverse.
+            // Only the existing debug network-security allowlist is supported.
+            val host = providers.gradleProperty("androidApiHost").orElse("10.0.2.2").get()
+            require(host in setOf("10.0.2.2", "127.0.0.1", "localhost")) { "androidApiHost must be a local debug host" }
+            buildConfigField("String", "API_BASE_URL", "\"http://$host:$port/\"")
         }
         release {
             // Intentionally unusable until a deployment is configured. No production API exists in Phase 0.
