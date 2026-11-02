@@ -18,7 +18,7 @@ import { TenantDirectory } from './tenants/TenantDirectory';
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="main-navigation" aria-label="Navigasi utama">
-      <p className="eyebrow">Ruang kerja</p>
+      <p className="eyebrow">Usaha</p>
       <NavLink to="/tenants" onClick={onNavigate}>
         <Icon name="business" />
         Daftar Usaha
@@ -27,12 +27,13 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         <Icon name="shield" />
         Persetujuan
       </NavLink>
+      <p className="eyebrow navigation-group">Layanan SaaS</p>
       <NavLink to="/plans" onClick={onNavigate}>
-        <Icon name="business" />
+        <Icon name="catalog" />
         Paket SaaS
       </NavLink>
       <NavLink to="/invoices" onClick={onNavigate}>
-        <Icon name="business" />
+        <Icon name="receipt" />
         Tagihan SaaS
       </NavLink>
     </nav>
@@ -55,13 +56,14 @@ export function App() {
         >
           <LameBrand compact />
         </Link>
+        <p className="sidebar-caption">Administrasi platform</p>
         <Navigation />
         <div className="sidebar-footer">
-          <span className="status-dot" />
+          <Icon name="shield" />
           <span>
-            Admin platform
+            Ruang operator
             <br />
-            <small>Direktori usaha</small>
+            <small>Akses sesuai izin</small>
           </span>
         </div>
       </aside>

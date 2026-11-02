@@ -106,6 +106,12 @@ class FieldRedesignAcceptanceTest {
         assertEquals(supplier, session.supplierId)
         compose.onNodeWithText("Pilih pemasok").assertDoesNotExist()
         val input = compose.onNodeWithContentDescription("Berat bruto (kg)")
+        // Native keypad edits the same text field; it must not summon the IME.
+        click("1"); click(","); click("2"); click("Hapus"); click("3")
+        input.assertTextEquals("1,3")
+        assertFalse(compose.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true)
+        screenshot("weigh-keypad")
+        compose.onNodeWithContentDescription("Gunakan keyboard HP").performScrollTo().performClick()
         input.performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true }
         input.performTextReplacement("12,345")
@@ -132,7 +138,7 @@ class FieldRedesignAcceptanceTest {
         assertEquals(19, totals(model.state.value.entries(session.id)).count)
         compose.onNodeWithText("Kemasan #21").performScrollTo().assertIsDisplayed()
         screenshot("undo")
-        click("Ubah pilihan kemasan berikutnya")
+        click("Grade 40 uji")
         compose.onNodeWithText("Pemasok Uji A1").assertHasNoClickAction()
         compose.onNodeWithText("Pilih pemasok").assertDoesNotExist()
         select("Grade 40 uji", "Grade 01 uji"); click("Gunakan pilihan")

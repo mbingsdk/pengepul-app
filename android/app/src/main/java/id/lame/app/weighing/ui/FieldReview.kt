@@ -5,6 +5,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import id.lame.app.ui.designsystem.*
 import id.lame.app.weighing.domain.*
 
@@ -20,14 +21,27 @@ fun FieldReview(state: FieldState, id: String, busy: Boolean, offline: Boolean,
         FieldSupplierLock(state.name(session.supplierId))
         LameStatusChip(fieldSessionLabel(session.state))
         LameCard(Modifier.fillMaxWidth()) {
-            Text(formatWeight(total.net), style = LameTypography.titleLarge)
+            Text(if (session.state == "FINALIZED") "HASIL TIMBANG" else "RINGKASAN SESI", style = LameTypography.caption, color = LameColors.textSecondary)
+            Text(formatWeight(total.net), style = LameTypography.numericHero)
             Text("Berat bersih · ${total.count} kemasan", style = LameTypography.label)
+            HorizontalDivider(color = LameColors.border)
             Text("Bruto ${formatWeight(total.gross)} · Tara ${formatWeight(total.tare)}", style = LameTypography.numericTable)
+            if (entries.any { it.canceled }) Text("${entries.count { it.canceled }} kemasan dibatalkan · tidak dihitung", style = LameTypography.caption)
         }
         Text("Per komoditas dan grade", style = LameTypography.titleMedium)
         reviewGroups(entries).entries.groupBy { it.key.first }.forEach { (commodity, groups) ->
             Text(state.name(commodity), style = LameTypography.label)
-            groups.forEach { (group, t) -> LameListRow(state.name(group.second), "${t.count} kemasan · ${formatWeight(t.net)}") }
+            groups.forEach { (group, t) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = LameSpacing.small), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(state.name(group.second), style = LameTypography.label)
+                        Text("${t.count} kemasan", style = LameTypography.caption, color = LameColors.textSecondary)
+                    }
+                    Text(formatWeight(t.net), style = LameTypography.numericTable)
+                }
+                HorizontalDivider(color = LameColors.border)
+            }
         }
         if (session.expectedCount != null && session.expectedCount != total.count)
             Text("Perkiraan ${session.expectedCount} kemasan, tercatat ${total.count}. Periksa selisihnya.", color = LameColors.warningText)
