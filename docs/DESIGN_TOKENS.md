@@ -24,9 +24,16 @@ Raw values may evolve. Semantic names should remain stable.
 
 | Token | Value |
 | --- | --- |
-| `color.brand` | `#EB5757` |
-| `color.brandPressed` | `#D94B4B` |
-| `color.brandSoft` | `#FDECEC` |
+| `color.brand` | `#BF3D3D` |
+| `color.accent` | `#EB5757` |
+| `color.brandPressed` | `#AD3535` |
+| `color.brandSoft` | `#F9E6E6` |
+
+V1 aligns native and Web actions with local Design v2; Web `primary` aliases
+these brand values. See [UX_REBASELINE.md](UX_REBASELINE.md). Native controls use
+16dp radius and cards 20dp; Web control/card aliases use 16/20px. Existing compact
+Web chips retain 10px radius. Critical weight display is flat, 60/68sp tabular
+(`weighingDisplay`), and supports editable text plus a 48dp native keypad.
 
 ### Semantic
 
@@ -158,7 +165,7 @@ readable at normal sizes. They are part of the shared contract, not per-screen o
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `onBrand` | `#101010` | Text on `brand` and `brandPressed`; white does not meet 4.5:1 |
+| `onBrand` | `#FFFFFF` | Text on V1 `brand` and `brandPressed`; contrast tested |
 | `controlBorder` | `#5F6670` | Input/secondary-button boundaries; `border` is for noncritical separators |
 | `successText` | `#246447` | Text/icons on `successSoft` |
 | `warningText` | `#805500` | Text/icons on `warningSoft`, including offline notices |

@@ -1,5 +1,7 @@
 export type IconName =
   | 'business'
+  | 'catalog'
+  | 'receipt'
   | 'menu'
   | 'close'
   | 'search'
@@ -9,6 +11,8 @@ export type IconName =
   | 'shield'
   | 'logout';
 const paths: Record<IconName, string> = {
+  catalog: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  receipt: 'M5 3h14v18l-4-2-3 2-3-2-4 2V3Zm3 4h8M8 11h8M8 15h5',
   business:
     'M4 21V5l8-2v18M12 9h8v12M2 21h20M7 7h2M7 11h2M7 15h2M7 19h2M15 13h2M15 17h2',
   menu: 'M4 6h16M4 12h16M4 18h16',

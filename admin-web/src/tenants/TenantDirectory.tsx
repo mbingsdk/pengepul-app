@@ -220,43 +220,58 @@ function AuthorizedDirectory({
           onDismiss={() => setSelectedId(undefined)}
         >
           <TenantDetails tenant={selectedTenant} />
-          <EntitlementPanel
-            key={selectedTenant.id}
-            businessId={selectedTenant.id}
-          />
-          <SubscriptionPanel
-            readerToken={token}
-            businessId={selectedTenant.id}
-            writer={commercial}
-            onDenied={() => {
-              session.clear();
-              leave(true);
-            }}
-          />
-          <TrialPanel
-            readerToken={token}
-            businessId={selectedTenant.id}
-            writer={trial}
-            onDenied={() => {
-              session.clear();
-              leave(true);
-            }}
-          />
-          <Link
-            className="button button--secondary"
-            to={`/approvals?business_id=${selectedTenant.id}&revision=${selectedTenant.lifecycle.revision}`}
-          >
-            Usulkan lifecycle
-          </Link>
-          <LifecycleHistory
-            key={selectedTenant.id}
-            token={token}
-            businessId={selectedTenant.id}
-            onDenied={() => {
-              session.clear();
-              leave(true);
-            }}
-          />
+          <details className="detail-disclosure">
+            <summary>
+              Entitlement & langganan<span>Periode dan hak paket</span>
+            </summary>
+            <EntitlementPanel
+              key={selectedTenant.id}
+              businessId={selectedTenant.id}
+            />
+            <SubscriptionPanel
+              readerToken={token}
+              businessId={selectedTenant.id}
+              writer={commercial}
+              onDenied={() => {
+                session.clear();
+                leave(true);
+              }}
+            />
+          </details>
+          <details className="detail-disclosure">
+            <summary>
+              Trial<span>Periode uji coba</span>
+            </summary>
+            <TrialPanel
+              readerToken={token}
+              businessId={selectedTenant.id}
+              writer={trial}
+              onDenied={() => {
+                session.clear();
+                leave(true);
+              }}
+            />
+          </details>
+          <details className="detail-disclosure">
+            <summary>
+              Riwayat & persetujuan<span>Catatan administratif usaha</span>
+            </summary>
+            <Link
+              className="button button--secondary"
+              to={`/approvals?business_id=${selectedTenant.id}&revision=${selectedTenant.lifecycle.revision}`}
+            >
+              Usulkan lifecycle
+            </Link>
+            <LifecycleHistory
+              key={selectedTenant.id}
+              token={token}
+              businessId={selectedTenant.id}
+              onDenied={() => {
+                session.clear();
+                leave(true);
+              }}
+            />
+          </details>
         </SidePanel>
       )}
     </div>

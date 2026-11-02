@@ -43,10 +43,11 @@ fun FieldApp(container: AppContainer, connectOwner: () -> Unit = {}) {
     val route = current?.destination?.route
     val items = listOf(LameNavigationItem("home", "Beranda", LameIcons.home), LameNavigationItem("weigh", "Timbang", LameIcons.weigh), LameNavigationItem("history", "Riwayat", LameIcons.history))
     if (!state.ready) { Page { Text("Menyiapkan data di HP…") }; return }
-    Scaffold(containerColor = LameColors.canvas, topBar = { if (route?.startsWith("session/") != true) LameTopBar { nav.navigate("about") { launchSingleTop = true } } },
+    val workspaceRoute = route in listOf("home", "weigh", "history")
+    Scaffold(containerColor = LameColors.canvas, topBar = { if (workspaceRoute) FieldBrandBar { nav.navigate("about") { launchSingleTop = true } } },
         bottomBar = { if (state.workspace != null && route in listOf("home", "weigh", "history")) LameBottomNavigation(items, route) { nav.navigate(it) { popUpTo("home"); launchSingleTop = true } } },
     ) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).statusBarsPadding().imePadding()) {
+        Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding()) {
             if (error != null) {
                 Surface(color = LameColors.dangerSoft, contentColor = LameColors.danger) {
                     Column(Modifier.fillMaxWidth().padding(LameSpacing.medium)) {
@@ -143,7 +144,7 @@ private fun SupplierPicker(state: FieldState, select: (String) -> Unit, create: 
 
 @Composable
 private fun Choice(label: String, options: List<CatalogItem>, selected: String?, choose: (String?) -> Unit, optional: Boolean = false) =
-    FieldChoice(label, options, selected, choose, optional)
+    FieldChoice(label, options, selected, choose, optional = optional)
 
 @Composable
 private fun Setup(state: FieldState, model: WeighingViewModel, busy: Boolean, supplier: String, catalog: () -> Unit, back: () -> Unit, done: (String) -> Unit) {

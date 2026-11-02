@@ -114,16 +114,24 @@ button:disabled {
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--size-sidebar);
-  padding: var(--space-10) var(--space-6) var(--space-6);
+  padding: var(--space-8) var(--space-5) var(--space-6);
   display: flex;
   flex-direction: column;
   border-right: var(--stroke) solid var(--color-border);
+  background: var(--color-canvas);
 }
 .sidebar .brand {
-  width: 132px;
+  width: 120px;
+}
+.sidebar-caption {
+  margin-top: var(--space-3);
+  font: var(--type-caption);
+}
+.main-navigation .navigation-group {
+  margin-top: var(--space-8);
 }
 .main-navigation {
-  margin-top: var(--space-12);
+  margin-top: var(--space-10);
 }
 .main-navigation .eyebrow {
   padding: 0 var(--space-4);
@@ -141,9 +149,10 @@ button:disabled {
   font-weight: 600;
 }
 .main-navigation a.active {
-  background: var(--color-primary-soft);
+  background: var(--color-canvas);
   color: var(--color-primary-pressed);
-  box-shadow: var(--elevation-control);
+  box-shadow: var(--elevation-inset);
+  border-left: var(--active-stroke) solid var(--color-primary);
 }
 .sidebar-footer {
   margin-top: auto;
@@ -166,8 +175,8 @@ button:disabled {
   min-width: 0;
 }
 .topbar {
-  min-height: 88px;
-  padding: var(--space-5) var(--space-10);
+  min-height: 72px;
+  padding: var(--space-3) var(--space-10);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -263,7 +272,7 @@ main {
 .card,
 .directory-card {
   border-radius: var(--radius-card);
-  border: var(--stroke) solid var(--color-border);
+  border: var(--stroke) solid var(--color-highlight);
   background: var(--color-canvas);
   box-shadow: var(--elevation-raised);
 }
@@ -354,7 +363,7 @@ select {
 }
 .tenant-table th,
 .tenant-table td {
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-5) var(--space-3);
   overflow-wrap: anywhere;
 }
 .tenant-table thead th {
@@ -417,7 +426,7 @@ select {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-soft);
   color: var(--color-text-secondary);
   font: var(--type-caption);
@@ -472,7 +481,7 @@ select {
   flex-basis: 16px;
 }
 .result-state {
-  min-height: 320px;
+  min-height: 280px;
   padding: var(--space-10) var(--space-6);
   display: flex;
   flex-direction: column;
@@ -568,6 +577,7 @@ select {
   border: 0;
   border-left: var(--stroke) solid var(--color-border);
   border-radius: var(--radius-card) 0 0 var(--radius-card);
+  box-shadow: var(--elevation-overlay);
   padding: 0;
   background: var(--color-panel);
   color: var(--color-text-primary);
@@ -594,7 +604,7 @@ select {
   overscroll-behavior: contain;
   flex: 1;
   min-height: 0;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 .panel-footer {
   padding: var(--space-4) var(--space-6);
@@ -607,7 +617,7 @@ select {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding-bottom: var(--space-6);
 }
 .detail-heading h3 {
@@ -997,5 +1007,101 @@ textarea {
     position: static;
     padding: var(--space-6);
     background: var(--color-surface);
+  }
+}
+
+/* V1: desktop translation of v2's quiet disclosures and inset selection.
+   Panels stay mounted: folding presentation must not reset a pending receipt. */
+.detail-disclosure {
+  border-top: var(--stroke) solid var(--color-border);
+  padding: var(--space-5) 0;
+}
+.detail-disclosure summary {
+  cursor: pointer;
+  font: var(--type-label);
+  font-weight: 600;
+  min-height: var(--size-touch);
+}
+.detail-disclosure summary span {
+  display: block;
+  padding-top: var(--space-1);
+  font: var(--type-caption);
+  color: var(--color-text-secondary);
+}
+.detail-disclosure[open] > summary {
+  margin-bottom: var(--space-5);
+  color: var(--color-primary-pressed);
+}
+.detail-disclosure > .button {
+  margin-bottom: var(--space-5);
+}
+.panel-scroll::-webkit-scrollbar {
+  display: none;
+}
+.tenant-detail dl {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr);
+  gap: var(--space-3);
+}
+.tenant-detail dd {
+  margin: 0;
+}
+.tenant-detail dt {
+  align-self: start;
+}
+.main-navigation a {
+  color: var(--color-text-secondary);
+}
+.main-navigation a:hover {
+  color: var(--color-primary-pressed);
+}
+.main-navigation .icon {
+  width: 20px;
+  height: 20px;
+  flex-basis: 20px;
+}
+.sidebar-footer .icon {
+  color: var(--color-primary-pressed);
+}
+.sidebar-footer {
+  font: var(--type-label);
+}
+.detail-heading .state-symbol {
+  background: var(--color-canvas);
+  box-shadow: var(--elevation-control);
+}
+.detail-heading h3 {
+  font: var(--type-title-large);
+}
+.tenant-detail section {
+  margin-bottom: var(--space-5);
+}
+.directory-results {
+  min-width: 0;
+}
+.directory-card {
+  overflow: clip;
+}
+button,
+a {
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast);
+}
+button:disabled {
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .tenant-detail dl {
+    grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr);
+  }
+  .detail-heading h3 {
+    font-size: 1.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none;
   }
 }

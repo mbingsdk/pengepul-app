@@ -46,6 +46,14 @@ fun LameButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 @Composable
+fun LameOnBrandButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick, modifier.heightIn(min = LameSize.touch), shape = RoundedCornerShape(LameRadius.small),
+        colors = ButtonDefaults.buttonColors(containerColor = LameColors.surface, contentColor = LameColors.brand)) {
+        Text(label, style = LameTypography.label)
+    }
+}
+
+@Composable
 fun LameSecondaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(onClick, modifier.heightIn(min = LameSize.touch).lameRaised(LameRadius.small), enabled = enabled,
         shape = RoundedCornerShape(LameRadius.small), border = BorderStroke(LameSize.stroke, LameColors.border),

@@ -10,8 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -20,6 +18,24 @@ import androidx.compose.ui.semantics.semantics
 import id.lame.app.ui.designsystem.*
 import id.lame.app.weighing.data.*
 import id.lame.app.weighing.domain.*
+
+@Composable
+fun FieldBrandBar(onAbout: () -> Unit) {
+    Column {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = LameSpacing.comfortable, vertical = LameSpacing.small),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
+            LameMark()
+            Column(Modifier.weight(1f)) {
+                Text("LAME", style = LameTypography.label)
+                Text("Petugas timbang", style = LameTypography.caption, color = LameColors.textSecondary)
+            }
+            IconButton(onAbout, Modifier.size(LameSize.touch).lameRaised(LameRadius.small)) {
+                Icon(LameIcons.info, "Tentang Lame", tint = LameColors.brand)
+            }
+        }
+        HorizontalDivider(color = LameColors.border)
+    }
+}
 
 @Composable
 fun FieldPage(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -93,24 +109,32 @@ fun FieldHome(state: FieldState, offline: Boolean, onStart: () -> Unit, onOpen: 
         FieldHeading("Selamat bekerja")
         FieldSyncStatus(state, offline)
         Surface(Modifier.fillMaxWidth().lameRaised(), color = LameColors.brand, contentColor = LameColors.onBrand, shape = RoundedCornerShape(LameRadius.medium)) {
-            Column(Modifier.padding(LameSpacing.comfortable), verticalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
-                Icon(LameIcons.weigh, null, Modifier.size(LameSize.icon))
+            Column(Modifier.padding(LameSpacing.comfortable), verticalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("SESI TIMBANG", style = LameTypography.caption)
+                    Icon(LameIcons.weigh, null, Modifier.size(LameSize.icon))
+                }
                 Text(if (ongoing.isEmpty()) "Mulai timbang" else "Lanjutkan timbang", style = LameTypography.titleLarge)
-                Text("Satu pemasok, satu sesi. Catat setiap kemasan di HP.", style = LameTypography.body)
-                LameSecondaryButton(if (ongoing.isEmpty()) "Mulai sesi baru" else "Lanjutkan sesi terakhir",
+                Text(if (ongoing.isEmpty()) "Catat hasil panen, satu kemasan setiap kali." else "Lanjutkan dari kemasan berikutnya.", style = LameTypography.body)
+                LameOnBrandButton(if (ongoing.isEmpty()) "Mulai sesi baru" else "Lanjutkan sesi terakhir",
                     { if (ongoing.isEmpty()) onStart() else onOpen(ongoing.first()) }, Modifier.fillMaxWidth())
             }
         }
-        Text("${state.sessions.size} sesi tersimpan · ${state.options("SUPPLIER").size} pemasok", style = LameTypography.label)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
+            FieldLocalMetric("Sesi di HP", state.sessions.size.toString(), Modifier.weight(1f))
+            FieldLocalMetric("Selesai", state.sessions.count { it.state == "FINALIZED" }.toString(), Modifier.weight(1f))
+        }
         if (ongoing.isNotEmpty()) {
             Text("Sedang dikerjakan", style = LameTypography.titleMedium)
             ongoing.forEach { FieldSessionRow(state, it, { onOpen(it) }) }
             LameSecondaryButton("Mulai sesi baru", onStart, Modifier.fillMaxWidth())
         }
-        Text("Riwayat terakhir", style = LameTypography.titleMedium)
-        if (state.sessions.isEmpty()) LameEmptyState("Belum ada catatan timbang", "Mulai dari memilih pemasok.", LameIcons.history)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Riwayat terakhir", style = LameTypography.titleMedium)
+            TextButton(onHistory) { Text("Lihat semua", style = LameTypography.caption) }
+        }
+        if (state.sessions.isEmpty()) Text("Belum ada catatan timbang. Mulai dari memilih pemasok.", style = LameTypography.body, color = LameColors.textSecondary)
         else state.sessions.take(3).forEach { FieldSessionRow(state, it, { onOpen(it) }) }
-        TextButton(onHistory) { Text("Lihat semua riwayat") }
         TextButton(onCatalog) { Text("Data komoditas dan wadah") }
     }
 }
@@ -125,7 +149,7 @@ fun FieldSupplierPicker(state: FieldState, select: (String) -> Unit, create: () 
         val matches = state.options("SUPPLIER").filter { it.name.contains(search, true) }
         if (matches.isEmpty()) LameEmptyState("Pemasok belum ditemukan", "Tambahkan nama pemasok untuk mulai mencatat.", LameIcons.supplier)
         matches.take(30).forEach { item ->
-            Surface(onClick = { select(item.id) }, modifier = Modifier.fillMaxWidth().lameRaised(LameRadius.small),
+            Surface(onClick = { select(item.id) }, modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(LameRadius.small), color = LameColors.canvas) {
                 Row(Modifier.padding(LameSpacing.medium).heightIn(min = LameSize.touch), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
@@ -142,19 +166,26 @@ fun FieldSupplierPicker(state: FieldState, select: (String) -> Unit, create: () 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FieldChoice(label: String, options: List<CatalogItem>, selected: String?, choose: (String?) -> Unit, optional: Boolean = false) {
+fun FieldChoice(label: String, options: List<CatalogItem>, selected: String?, choose: (String?) -> Unit, modifier: Modifier = Modifier, optional: Boolean = false) {
     var open by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
-        Text(label, style = LameTypography.label)
-        LameSecondaryButton(options.find { it.id == selected }?.name ?: if (optional) "Tanpa wadah / tara" else "Pilih $label", { open = true }, Modifier.fillMaxWidth())
-    }
+    LameInsetSelector(label, options.find { it.id == selected }?.name ?: if (optional) "Tanpa wadah / tara" else "Pilih $label", { open = true }, modifier)
     if (open) ModalBottomSheet(onDismissRequest = { open = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = LameColors.canvas) {
-        Column(Modifier.fillMaxWidth().imePadding().heightIn(max = LameSize.content).verticalScroll(rememberScrollState())
+        Column(Modifier.fillMaxWidth().imePadding().heightIn(max = LameSize.content)
             .padding(horizontal = LameSpacing.comfortable).padding(bottom = LameSpacing.large), verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
             Text("Pilih $label", style = LameTypography.titleMedium)
-            if (optional) LameSecondaryButton("Tanpa wadah / tara", { choose(null); open = false }, Modifier.fillMaxWidth())
-            options.forEach { item -> LameSecondaryButton(item.name, { choose(item.id); open = false }, Modifier.fillMaxWidth()) }
-            if (options.isEmpty()) Text("Belum ada pilihan. Tambahkan di data timbang.")
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                if (optional) LameSecondaryButton("Tanpa wadah / tara", { choose(null); open = false }, Modifier.fillMaxWidth())
+                options.forEach { item ->
+                    TextButton({ choose(item.id); open = false }, Modifier.fillMaxWidth().heightIn(min = LameSize.touch)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(item.name, Modifier.weight(1f), color = LameColors.textPrimary)
+                            if (item.id == selected) Text("Dipilih", style = LameTypography.caption)
+                        }
+                    }
+                    HorizontalDivider(color = LameColors.border)
+                }
+                if (options.isEmpty()) Text("Belum ada pilihan. Tambahkan di data timbang.")
+            }
             LameSecondaryButton("Tutup pilihan", { open = false }, Modifier.fillMaxWidth())
         }
     }
@@ -162,12 +193,12 @@ fun FieldChoice(label: String, options: List<CatalogItem>, selected: String?, ch
 
 @Composable
 fun FieldSupplierLock(name: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(vertical = LameSpacing.small), verticalAlignment = Alignment.CenterVertically,
+    Row(modifier.fillMaxWidth().lameRaised(LameRadius.small).padding(LameSpacing.compact), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
-        Icon(LameIcons.lock, null, tint = LameColors.brand)
+        Icon(LameIcons.lock, null, Modifier.size(LameSize.selectorIcon), tint = LameColors.brand)
         Column(Modifier.weight(1f)) {
             Text("Pemasok sesi ini · tetap", style = LameTypography.caption, color = LameColors.textSecondary)
-            Text(name, style = LameTypography.titleMedium)
+            Text(name, style = LameTypography.label)
         }
     }
 }
@@ -181,9 +212,14 @@ fun FieldSetup(state: FieldState, supplier: String, busy: Boolean, onStart: (Str
     FieldPage {
         FieldHeading("Siapkan sesi", back = back)
         FieldSupplierLock(state.name(supplier))
-        FieldChoice("Komoditas", state.options("COMMODITY"), commodity, { commodity = it; grade = null })
-        FieldChoice("Grade", state.options("GRADE", commodity), grade, { grade = it })
-        FieldChoice("Wadah", state.options("PRESET"), preset, { preset = it }, true)
+        if (LocalDensity.current.fontScale > 1.3f) {
+            FieldChoice("Komoditas", state.options("COMMODITY"), commodity, { commodity = it; grade = null })
+            FieldChoice("Grade", state.options("GRADE", commodity), grade, { grade = it })
+        } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
+            FieldChoice("Komoditas", state.options("COMMODITY"), commodity, { commodity = it; grade = null }, modifier = Modifier.weight(1.4f))
+            FieldChoice("Grade", state.options("GRADE", commodity), grade, { grade = it }, modifier = Modifier.weight(1f))
+        }
+        FieldChoice("Wadah", state.options("PRESET"), preset, { preset = it }, optional = true)
         LameTextField(expected, { expected = it }, "Perkiraan jumlah kemasan (opsional)", keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
         LameButton("Mulai timbang", { onStart(commodity!!, grade!!, preset, expected) }, Modifier.fillMaxWidth(), !busy && commodity != null && grade != null)
         TextButton(catalog) { Text("Tambah pilihan timbang") }
@@ -199,38 +235,67 @@ fun ActiveWeighingScreen(state: FieldState, id: String, busy: Boolean, savedVers
     var weight by rememberSaveable(id) { mutableStateOf("") }
     var operation by rememberSaveable(id) { mutableStateOf(newId()) }
     var lastSaved by rememberSaveable(id) { mutableIntStateOf(savedVersion) }
-    val focus = remember { FocusRequester() }; val keyboard = LocalSoftwareKeyboardController.current
+    var systemKeyboard by rememberSaveable(id) { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     LaunchedEffect(savedVersion, busy) {
-        if (!busy) {
-            if (savedVersion != lastSaved) { weight = ""; operation = newId(); lastSaved = savedVersion }
-            focus.requestFocus(); keyboard?.show()
-        }
+        if (!busy && savedVersion != lastSaved) { weight = ""; operation = newId(); lastSaved = savedVersion }
     }
+    val updateWeight: (String) -> Unit = { weight = it; operation = newId() }
     Column(modifier.fillMaxSize().padding(horizontal = LameSpacing.comfortable)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
-            FieldHeading("Timbang", back = { focusManager.clearFocus(); onHome() })
-            FieldSyncStatus(state, offline)
-            FieldSupplierLock(state.name(session.supplierId))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
-                Column(Modifier.weight(1f)) { Text("Komoditas", style = LameTypography.caption); Text(state.name(session.selectedCommodityId), style = LameTypography.label) }
-                Column(Modifier.weight(1f)) { Text("Grade", style = LameTypography.caption); Text(state.name(session.selectedGradeId), style = LameTypography.label) }
-            }
-            TextButton({ focusManager.clearFocus(); onContext() }, enabled = !busy) { Text("Ubah pilihan kemasan berikutnya") }
-            Text("Kemasan #${(entries.maxOfOrNull { it.original.sequenceNumber } ?: 0) + 1}", style = LameTypography.label, color = LameColors.brand)
-            LameNumericInput(weight, { weight = it; operation = newId() }, "Berat bruto (kg)", inputModifier = Modifier.focusRequester(focus), enabled = !busy)
-            val tare = state.catalog.find { it.id == session.selectedPresetId }?.tareWeightGrams ?: 0L
-            Text("${state.name(session.selectedPresetId)} · Tara ${formatWeight(tare)}", style = LameTypography.caption, color = LameColors.textSecondary)
-            val parsed = runCatching { parseKilograms(weight) }.getOrNull()
-            if (parsed != null && unusualWeight(parsed)) Text("Periksa kembali angka berat.", color = LameColors.warningText)
-            if (parsed != null && entries.lastOrNull { !it.canceled }?.gross == parsed) Text("Sama seperti kemasan sebelumnya.", style = LameTypography.caption)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
-                LameSecondaryButton("Undo", onUndo, Modifier.weight(1f), !busy && total.count > 0)
-                LameSecondaryButton("Review", { focusManager.clearFocus(); onReview() }, Modifier.weight(1f), !busy && total.count > 0)
+        BoxWithConstraints(Modifier.weight(1f)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight), verticalArrangement = Arrangement.SpaceBetween) {
+                Column(verticalArrangement = Arrangement.spacedBy(LameSpacing.xs)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        FieldHeading("Timbang", Modifier.weight(1f), back = { focusManager.clearFocus(); onHome() })
+                        IconButton({
+                            systemKeyboard = !systemKeyboard
+                            focusManager.clearFocus()
+                            if (!systemKeyboard) keyboard?.hide()
+                        }) { Icon(LameIcons.keyboard, if (systemKeyboard) "Gunakan keypad timbang" else "Gunakan keyboard HP", tint = LameColors.brand) }
+                    }
+                    FieldSyncStatus(state, offline)
+                    FieldSupplierLock(state.name(session.supplierId))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
+                        LameInsetSelector("Komoditas", state.name(session.selectedCommodityId),
+                            { focusManager.clearFocus(); onContext() }, Modifier.weight(1.4f), !busy)
+                        LameInsetSelector("Grade", state.name(session.selectedGradeId),
+                            { focusManager.clearFocus(); onContext() }, Modifier.weight(1f), !busy)
+                    }
+                }
+                Column(Modifier.fillMaxWidth().padding(vertical = LameSpacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Kemasan #${(entries.maxOfOrNull { it.original.sequenceNumber } ?: 0) + 1}", style = LameTypography.label, color = LameColors.brand)
+                    LameWeightDisplay(weight, updateWeight, !busy, systemKeyboard, Modifier.fillMaxWidth())
+                    val tare = state.catalog.find { it.id == session.selectedPresetId }?.tareWeightGrams ?: 0L
+                    Text("${state.name(session.selectedPresetId)} · Tara ${formatWeight(tare)}", style = LameTypography.caption, color = LameColors.textSecondary)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(LameSpacing.xs)) {
+                    val parsed = runCatching { parseKilograms(weight) }.getOrNull()
+                    if (parsed != null && unusualWeight(parsed)) Text("Periksa kembali angka berat.", color = LameColors.warningText)
+                    if (parsed != null && entries.lastOrNull { !it.canceled }?.gross == parsed) Text("Sama seperti kemasan sebelumnya.", style = LameTypography.caption)
+                    Surface(Modifier.fillMaxWidth().lameInset(), shape = RoundedCornerShape(LameRadius.small), color = LameColors.canvas) {
+                        Column(Modifier.padding(horizontal = LameSpacing.compact, vertical = LameSpacing.xs)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f).align(Alignment.CenterVertically)) {
+                                    Text("${total.count}${session.expectedCount?.let { " / $it" } ?: ""} kemasan", style = LameTypography.caption, color = LameColors.textSecondary)
+                                    Text(formatWeight(total.net), style = LameTypography.label)
+                                }
+                                TextButton(onUndo, enabled = !busy && total.count > 0) { Text("Undo") }
+                                TextButton({ focusManager.clearFocus(); onReview() }, enabled = !busy && total.count > 0) { Text("Review") }
+                            }
+                        }
+                    }
+                    if (!systemKeyboard) LameWeightKeypad({ key ->
+                        updateWeight(when (key) {
+                            "Hapus" -> weight.dropLast(1)
+                            "," -> if (weight.contains(',') || weight.contains('.')) weight else weight.ifEmpty { "0" } + ","
+                            else -> weight + key
+                        })
+                    }, !busy, Modifier.fillMaxWidth())
+                }
             }
         }
-        Column(Modifier.fillMaxWidth().padding(vertical = LameSpacing.small), verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
-            Text("${total.count}${session.expectedCount?.let { " / $it" } ?: ""} kemasan · ${formatWeight(total.net)} bersih", style = LameTypography.label)
+        Column(Modifier.fillMaxWidth().padding(vertical = LameSpacing.small), verticalArrangement = Arrangement.spacedBy(LameSpacing.xs)) {
             LameButton(if (busy) "Menyimpan…" else "Simpan", { onSave(weight, operation) }, Modifier.fillMaxWidth(), !busy && weight.isNotBlank())
             Text(message ?: "Tersimpan di HP, dikirim saat terhubung.", style = LameTypography.caption, color = LameColors.textSecondary)
         }
@@ -244,5 +309,15 @@ fun FieldHistory(state: FieldState, offline: Boolean, open: (WeighingSession) ->
         FieldSyncStatus(state, offline)
         if (state.sessions.isEmpty()) LameEmptyState("Belum ada sesi", "Catatan timbang di HP akan tampil di sini.", LameIcons.history)
         state.sessions.forEach { FieldSessionRow(state, it, { open(it) }) }
+    }
+}
+
+@Composable
+private fun FieldLocalMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(modifier.lameRaised(), shape = RoundedCornerShape(LameRadius.medium), color = LameColors.canvas) {
+        Column(Modifier.padding(LameSpacing.medium), verticalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
+            Text(label, style = LameTypography.caption, color = LameColors.textSecondary)
+            Text(value, style = LameTypography.titleLarge)
+        }
     }
 }

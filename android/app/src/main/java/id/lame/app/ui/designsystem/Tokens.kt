@@ -71,6 +71,7 @@ object LameElevation {
 }
 
 object LameSize {
+    val selectorIcon = 16.dp
     val touch = 48.dp
     val primaryTouch = 56.dp
     val icon = 24.dp
@@ -92,6 +93,7 @@ object LameTypography {
     val label = style(14, 20, FontWeight.Medium)
     val caption = style(12, 18)
     val numericHero = style(48, 56, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
+    val weighingDisplay = style(60, 68, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
     val numericTable = body.copy(fontFeatureSettings = "tnum")
     val monoMeta = caption.copy(fontFamily = FontFamily.Monospace)
     val material = Typography(

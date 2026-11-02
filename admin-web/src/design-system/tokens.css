@@ -10,11 +10,12 @@
   --color-control-border: #5f6670;
   --color-shadow-soft: #d1d9e6;
   --color-highlight: #ffffff;
-  --color-brand: #eb5757;
-  --color-brand-pressed: #d94b4b;
-  --color-brand-soft: #fdecec;
-  --color-on-brand: #101010;
-  /* Web Admin v2 action hierarchy; shared Android/base colors stay intact. */
+  --color-brand: #bf3d3d;
+  --color-accent: #eb5757;
+  --color-brand-pressed: #ad3535;
+  --color-brand-soft: #f9e6e6;
+  --color-on-brand: #ffffff;
+  /* Primary aliases preserve existing platform component contracts. */
   --color-primary: #bf3d3d;
   --color-primary-pressed: #ad3535;
   --color-on-primary: #ffffff;
@@ -73,8 +74,8 @@
   --size-header-brand: 104px;
   --size-content: 960px;
   --size-admin-content: 1280px;
-  --size-sidebar: 232px;
-  --size-detail-panel: 440px;
+  --size-sidebar: 240px;
+  --size-detail-panel: 480px;
   --size-form: 560px;
   --stroke: 1px;
   --focus-stroke: 2px;

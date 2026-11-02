@@ -4,6 +4,13 @@
 
 Lame uses a restrained **Neumorphic Schematic Lite** visual language.
 
+V1 visual rebaseline: the local `Lame Design v2/` is the visual authority for
+the field slice and platform shell. [UX_REBASELINE.md](UX_REBASELINE.md) records
+the mapping and deliberate differences. Primary actions use `#BF3D3D` with
+white labels; `#EB5757` remains an accent. Restrained inset selectors/keypads
+are allowed, while the critical weight display stays flat and legible. This
+supersedes the older action palette below, not the domain/access rules.
+
 The permanent product identity, canonical logo, and placement rules are defined
 in [BRAND.md](BRAND.md). Phase 0 uses clearly labeled placeholders, never sample
 transactions presented as real data. Login previews collect no credentials.
@@ -61,7 +68,8 @@ These are raw palette values. Product code should use semantic tokens from `DESI
 
 ### Accent usage
 
-`#EB5757` is the brand/action accent, not a generic "everything important" color.
+`#BF3D3D` is the primary action color; `#EB5757` is the secondary brand accent.
+Neither is a generic "everything important" color.
 
 Use it for:
 - primary CTA;
