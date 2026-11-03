@@ -86,13 +86,21 @@ fun PurchaseApp(container: AppContainer, onFinance: () -> Unit = {}, onInventory
                     when (route) {
                         "workspace" -> Workspace(w, state.busy, model,
                             { segmentId = it; route = "price" }, { segmentId = it; route = "assign" }, { route = it }, operation)
-                        "price" -> PriceEditor(w, segmentId, state.busy) { amount, final, reason, zero ->
-                            model.price(segmentId, amount, final, reason, zero, operation)
+                        "price" -> LameSheet("Harga pembelian", { route = "workspace" }) {
+                            state.error?.let { Text(it, color = LameColors.danger) }
+                            state.message?.let { Text(it, color = LameColors.info) }
+                            PriceEditor(w, segmentId, state.busy) { amount, final, reason, zero ->
+                                model.price(segmentId, amount, final, reason, zero, operation)
+                            }
                         }
                         "assign" -> AssignmentEditor(w, segmentId, state.busy) { model.assign(segmentId, it, operation) }
-                        "review" -> PurchaseReviewScreen(w, state.busy, { model.review(operation) }, {
-                            model.finalize(operation, w.purchase.revision, (w.adjustment?.reviewDigest ?: w.purchase.reviewDigest).orEmpty())
-                        })
+                        "review" -> LameSheet("Review pembelian", { route = "workspace" }) {
+                            state.error?.let { Text(it, color = LameColors.danger) }
+                            state.message?.let { Text(it, color = LameColors.info) }
+                            PurchaseReviewScreen(w, state.busy, { model.review(operation) }, {
+                                model.finalize(operation, w.purchase.revision, (w.adjustment?.reviewDigest ?: w.purchase.reviewDigest).orEmpty())
+                            })
+                        }
                         "history" -> PurchaseHistory(w)
                         "adjust" -> AdjustmentEditor(w, state.busy) { model.adjustment(it, operation); route = "workspace" }
                         "source" -> SourceReview(w, state.busy, { model.download(w.purchase.sessionId) }, { model.refresh(operation); route = "workspace" })
@@ -147,15 +155,21 @@ internal fun purchaseStatus(state: String, sync: String): String = when {
 
 @Composable
 private fun PurchaseHome(state: PurchaseUiState, model: PurchaseViewModel, open: (String) -> Unit, remote: (String) -> Unit) {
+    var search by rememberSaveable { mutableStateOf("") }
+    var finalOnly by rememberSaveable { mutableStateOf(false) }
     PurchaseTitle("Pembelian")
     Text("Pilih timbangan selesai, lalu buat pembelian secara terpisah.")
+    LameTextField(search, { search = it }, "Cari pemasok atau ID pembelian")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
+        FilterChip(!finalOnly, { finalOnly = false }, { Text("Semua status") })
+        FilterChip(finalOnly, { finalOnly = true }, { Text("Final") })
+    }
     LameSecondaryButton("Perbarui daftar dari server", model::discover, Modifier.fillMaxWidth(), !state.busy)
     LameSecondaryButton("Kirim ulang antrean", model::retry, Modifier.fillMaxWidth(), !state.busy)
     if (state.purchases.isEmpty()) LameEmptyState("Belum ada pembelian di HP", "Unduh rincian timbangan selesai untuk mulai bekerja, termasuk saat offline.", LameIcons.history)
-    state.purchases.forEach { row ->
-        LameListRow(row.supplier, purchaseStatus(row.state, row.sync))
+    state.purchases.filter { (it.supplier.contains(search, true) || it.id.contains(search, true)) && (!finalOnly || it.state == "FINALIZED") }.forEach { row ->
+        LameActionRow("Buka pembelian ${row.supplier}", { open(row.id) }, detail = purchaseStatus(row.state, row.sync), enabled = !state.busy)
         if (row.sourceChanged) Text("Timbangan sumber berubah", color = LameColors.warningText)
-        LameSecondaryButton("Buka pembelian ${row.supplier}", { open(row.id) }, Modifier.fillMaxWidth(), !state.busy)
     }
     state.remote.filter { remote -> state.purchases.none { it.id == remote.text("id") } }.forEach { row ->
         LameListRow("Pembelian server ${row.text("id").take(8)}", "${row.text("state")} · hanya lihat saat online")
@@ -178,14 +192,31 @@ private fun PurchaseHome(state: PurchaseUiState, model: PurchaseViewModel, open:
 }
 
 @Composable
-private fun Workspace(w: PurchaseWorkspace, busy: Boolean, model: PurchaseViewModel, price: (String) -> Unit,
-    assign: (String) -> Unit, navigate: (String) -> Unit, operation: String) {
+internal fun PurchaseSummary(w: PurchaseWorkspace) {
     PurchaseTitle(if (w.adjustment != null) "Usulan penyesuaian" else "Rincian pembelian")
     Text(w.supplier, style = LameTypography.titleMedium)
-    Text("Sesi ${w.source.sessionId.take(8)} · revisi sumber ${w.source.revision} · ${w.entries.size} kemasan")
-    WeightText(w.net)
     LameStatusChip(purchaseStatus(w.purchase.state, w.purchase.syncState), status = when(w.purchase.syncState) { "SYNCED" -> LameStatus.Success; "CONFLICT", "ACCESS_REQUIRED" -> LameStatus.Danger; else -> LameStatus.Warning })
-    if (w.purchase.syncState != "SYNCED") Text("Tersimpan di HP. Penerimaan server masih memerlukan pemeriksaan akses dan sumber.")
+    LameFact("Kemasan", w.entries.size.toString())
+    LameFact("Berat bersih", formatWeight(w.net))
+    w.total?.let { LameValue(if (w.finalized) "Total pembelian saat ini" else "Subtotal / total usulan", formatMoney(it)) }
+    if (w.purchase.syncState != "SYNCED") Text("Tersimpan di HP. Penerimaan server masih memerlukan pemeriksaan akses dan sumber.", style = LameTypography.caption)
+}
+
+@Composable
+internal fun PurchaseLine(w: PurchaseWorkspace, line: PurchaseLineView) {
+    HorizontalDivider(color = LameColors.border)
+    Text(line.segment.label.ifBlank { "Segmen harga" }, style = LameTypography.titleMedium)
+    Text("${w.name(line.segment.commodityId)} · ${w.name(line.segment.gradeId)}", style = LameTypography.label)
+    LameFact("${line.entries.size} kemasan", formatWeight(line.grams))
+    LameFact(if (line.price?.status == "FINAL") "Harga final / kg" else "Harga sementara / kg",
+        line.price?.rupiahPerKg?.let(::formatMoney) ?: "Belum ditentukan")
+    LameFact("Subtotal", line.amount?.let(::formatMoney) ?: "Belum diketahui")
+}
+
+@Composable
+private fun Workspace(w: PurchaseWorkspace, busy: Boolean, model: PurchaseViewModel, price: (String) -> Unit,
+    assign: (String) -> Unit, navigate: (String) -> Unit, operation: String) {
+    PurchaseSummary(w)
     LameSecondaryButton("Kirim ulang antrean", model::retry, Modifier.fillMaxWidth(), !busy)
     w.blocker?.let { Text(purchaseProblem(it), color = LameColors.warningText) }
     if (w.conflicts.isNotEmpty()) Text("Kode pemeriksaan: ${w.conflicts.joinToString()}. Hubungi pengelola; jangan hapus data aplikasi.")
@@ -197,13 +228,7 @@ private fun Workspace(w: PurchaseWorkspace, busy: Boolean, model: PurchaseViewMo
         LameButton("Kelompokkan kemasan menurut komoditas dan grade", { model.groups(operation) }, Modifier.fillMaxWidth(), !busy && editable)
     }
     w.lines.forEach { line ->
-        HorizontalDivider(color = LameColors.border)
-        Text(line.segment.label.ifBlank { "Segmen harga" }, style = LameTypography.titleMedium)
-        Text("${w.name(line.segment.commodityId)} · ${w.name(line.segment.gradeId)} · ${line.entries.size} kemasan")
-        WeightText(line.grams)
-        Text(when { line.price?.rupiahPerKg == null -> "Harga belum ditentukan"; line.price.status == "PROVISIONAL" -> "Harga sementara"; else -> "Harga final" })
-        line.price?.rupiahPerKg?.let { Text("${formatMoney(it)}/kg", style = LameTypography.numericTable) }
-        line.amount?.let { MoneyText(it) }
+        PurchaseLine(w, line)
         if (editable) {
             LameSecondaryButton("Atur harga ${line.segment.label}", { price(line.segment.id) }, Modifier.fillMaxWidth(), !busy)
             LameSecondaryButton("Pilih kemasan ${line.segment.label}", { assign(line.segment.id) }, Modifier.fillMaxWidth(), !busy)
@@ -219,7 +244,6 @@ private fun Workspace(w: PurchaseWorkspace, busy: Boolean, model: PurchaseViewMo
         }
         LameButton("Tinjau pembelian", { navigate("review") }, Modifier.fillMaxWidth(), !busy)
     }
-    w.total?.let { LameCard(Modifier.fillMaxWidth()) { LameValue(if (w.finalized) "Total pembelian saat ini" else "Subtotal / total usulan", formatMoney(it)) } }
     LameSecondaryButton("Riwayat pembelian", { navigate("history") }, Modifier.fillMaxWidth(), !busy)
     if (w.finalized) LameButton("Buat penyesuaian", { navigate("adjust") }, Modifier.fillMaxWidth(), !busy && w.writable)
     if ((!w.finalized || w.adjustment != null) && w.writable) LameSecondaryButton(if (w.purchase.state == "CANCELED") "Buka kembali draf" else "Batalkan draf atau usulan", { navigate("cancel") }, Modifier.fillMaxWidth(), !busy)

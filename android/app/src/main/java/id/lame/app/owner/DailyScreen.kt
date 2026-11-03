@@ -63,10 +63,10 @@ private fun eventTitle(kind:String)=when(kind){
                         if(section.events.isEmpty()) item {Text("Tidak ada kejadian server pada tanggal ini.")}
                         items(section.totals){ t ->
                             Column {Text(eventTitle(t.event),style=LameTypography.label)
-                                Text("${t.count} ${if(key=="inventory")"movement" else "kejadian"}")
-                                t.rupiah?.let{Text(dailyMoney(it),style=LameTypography.numericTable)}
-                                t.grams?.let{Text("${inventoryKg(it)}",style=LameTypography.numericTable)}
-                                t.commodity?.let{Text("Komoditas $it | Grade ${t.grade}",style=LameTypography.caption)}
+                                LameFact("${if(key=="inventory")"Perubahan stok" else "Kejadian"}", t.count.toString())
+                                t.rupiah?.let{Text(dailyMoney(it),style=LameTypography.titleLarge.copy(fontFeatureSettings="tnum"))}
+                                t.grams?.let{Text(inventoryKg(it),style=LameTypography.titleLarge.copy(fontFeatureSettings="tnum"))}
+                                t.commodity?.let{Text("Komoditas ${it.takeLast(8)} · Grade ${t.grade?.takeLast(8)}",style=LameTypography.caption)}
                             }
                         }
                         if(section.events.isNotEmpty())item {LameSecondaryButton(if(expanded==key)"Sembunyikan rincian $title" else "Rincian $title",{expanded=if(expanded==key)null else key},Modifier.fillMaxWidth())}

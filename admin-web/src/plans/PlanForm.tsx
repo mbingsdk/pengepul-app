@@ -114,7 +114,7 @@ export function PlanForm({
     );
   return (
     <form
-      className="stack"
+      className="stack plan-editor"
       onSubmit={(e) => {
         e.preventDefault();
         try {

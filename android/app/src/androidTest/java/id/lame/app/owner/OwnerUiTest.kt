@@ -64,7 +64,9 @@ class OwnerUiTest {
         scroll("Perlu Diperiksa");compose.onNodeWithText("Perlu Diperiksa").assertIsDisplayed()
         scroll("Tidak ada item pada filter dan sumber yang dapat diakses. Sumber tersembunyi dan pekerjaan di perangkat lain belum tercakup.")
         compose.onNodeWithText("Rp 0",substring=true).assertDoesNotExist()
-        scroll("Stok");compose.onAllNodesWithText("Belum diaktifkan").onLast().assertExists()
+        compose.onAllNodes(hasText("Stok") and hasClickAction()).onLast().performScrollTo().performClick()
+        compose.waitForIdle()
+        scroll("Belum diaktifkan");compose.onNodeWithText("Belum diaktifkan").assertIsDisplayed()
         compose.runOnUiThread { s=s.copy(busy=true,view=OwnerView()) }
         scroll("Memuat ringkasan...");compose.onNodeWithText("Memuat ringkasan...").assertIsDisplayed()
         compose.runOnUiThread { s=s.copy(busy=false,view=OwnerView(problem="INVALID_RESPONSE")) }

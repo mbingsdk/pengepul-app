@@ -232,6 +232,7 @@ fun ActiveWeighingScreen(state: FieldState, id: String, busy: Boolean, savedVers
     modifier: Modifier = Modifier) {
     val session = state.sessions.find { it.id == id } ?: return
     val entries = state.entries(id); val total = totals(entries)
+    val tare = state.catalog.find { it.id == session.selectedPresetId }?.tareWeightGrams ?: 0L
     var weight by rememberSaveable(id) { mutableStateOf("") }
     var operation by rememberSaveable(id) { mutableStateOf(newId()) }
     var lastSaved by rememberSaveable(id) { mutableIntStateOf(savedVersion) }
@@ -262,17 +263,22 @@ fun ActiveWeighingScreen(state: FieldState, id: String, busy: Boolean, savedVers
                         LameInsetSelector("Grade", state.name(session.selectedGradeId),
                             { focusManager.clearFocus(); onContext() }, Modifier.weight(1f), !busy)
                     }
+                    LameFact("Harga acuan / kg", "Belum tersedia")
                 }
                 Column(Modifier.fillMaxWidth().padding(vertical = LameSpacing.small), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Kemasan #${(entries.maxOfOrNull { it.original.sequenceNumber } ?: 0) + 1}", style = LameTypography.label, color = LameColors.brand)
                     LameWeightDisplay(weight, updateWeight, !busy, systemKeyboard, Modifier.fillMaxWidth())
-                    val tare = state.catalog.find { it.id == session.selectedPresetId }?.tareWeightGrams ?: 0L
                     Text("${state.name(session.selectedPresetId)} · Tara ${formatWeight(tare)}", style = LameTypography.caption, color = LameColors.textSecondary)
+                    Text("Perkiraan nilai belum tersedia", style = LameTypography.caption, color = LameColors.textSecondary)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(LameSpacing.xs)) {
                     val parsed = runCatching { parseKilograms(weight) }.getOrNull()
+                    if (parsed != null && parsed <= tare) Text("Bruto harus lebih besar dari tara ${formatWeight(tare)}.", color = LameColors.danger, style = LameTypography.label)
                     if (parsed != null && unusualWeight(parsed)) Text("Periksa kembali angka berat.", color = LameColors.warningText)
                     if (parsed != null && entries.lastOrNull { !it.canceled }?.gross == parsed) Text("Sama seperti kemasan sebelumnya.", style = LameTypography.caption)
+                    entries.lastOrNull { !it.canceled }?.let { last ->
+                        LameFact("Terakhir · #${last.original.sequenceNumber}", "${formatWeight(last.net)} bersih")
+                    }
                     Surface(Modifier.fillMaxWidth().lameInset(), shape = RoundedCornerShape(LameRadius.small), color = LameColors.canvas) {
                         Column(Modifier.padding(horizontal = LameSpacing.compact, vertical = LameSpacing.xs)) {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

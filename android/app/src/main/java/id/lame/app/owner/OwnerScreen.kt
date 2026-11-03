@@ -21,7 +21,7 @@ import java.util.Locale
 import id.lame.app.purchase.sync.timestampMillis
 
 val ownerTitles = linkedMapOf("weighing" to "Timbang", "purchases" to "Pembelian", "sales" to "Penjualan", "supplier_finance" to "Keuangan Pemasok", "inventory" to "Stok", "customer_receivables" to "Piutang Pelanggan")
-private fun money(n: Long) = "Rp " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(n)
+internal fun money(n: Long) = "Rp " + NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(n)
 private fun observed(s: String) = DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT,Locale.forLanguageTag("id-ID")).format(Date(timestampMillis(s)))
 fun ownerProblem(code: String?) = when(code) {
     "OFFLINE" -> "Belum terhubung. Data tersimpan hanya tersedia selama akses lokal masih berlaku."
@@ -32,10 +32,25 @@ fun ownerProblem(code: String?) = when(code) {
     select: (OwnerIdentity)->Unit, report: (() -> Unit)? = null, open: (String,OwnerRow?)->Unit) {
     var about by remember { mutableStateOf(false) }
     var filters by remember(s.identity) { mutableStateOf(false) }
+    var notices by remember(s.identity) { mutableStateOf(false) }
+    var search by rememberSaveable(s.identity?.business, s.identity?.actor) { mutableStateOf("") }
+    var finalOnly by rememberSaveable(s.identity?.business, s.identity?.actor) { mutableStateOf(false) }
     var tab by rememberSaveable(s.identity?.business, s.identity?.actor) { mutableStateOf("home") }
     val listState = rememberLazyListState()
     LaunchedEffect(tab, s.identity) { listState.scrollToItem(0) }
     BackHandler(tab != "home") { tab = "home" }
+    if (notices) LameInfoDialog("Notifikasi", { notices = false }) {
+        Text("Perhatian dari ringkasan terakhir", style = LameTypography.label)
+        val attention = s.view.overview?.attention
+        if (attention == null) Text("Belum diketahui. Perbarui ringkasan dengan akses yang berlaku.")
+        else if (attention.isEmpty()) Text("Tidak ada perhatian pada sumber yang dapat diakses.")
+        else attention.forEach { row ->
+            LameActionRow(ownerCodes.getValue(row.code!!), {
+                notices = false; open(if (row.kind == "PURCHASE") "purchases" else "sales", row)
+            }, detail = "${if (row.kind == "PURCHASE") "Pembelian" else "Penjualan"} ${row.id.takeLast(8)}")
+        }
+        Text("Antrean offline HP lain belum tercakup.", style = LameTypography.caption)
+    }
     if (about) LameInfoDialog("Tentang ringkasan", { about = false }) {
         Text("Catatan server sesuai akses modul. Data terakhir diketahui bukan posisi real-time.")
         Text("Operasi yang belum terkirim, termasuk dari HP lain, belum tercakup.")
@@ -58,7 +73,11 @@ fun ownerProblem(code: String?) = when(code) {
     }) { insets ->
         LazyColumn(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),
             state=listState,contentPadding=PaddingValues(LameSpacing.comfortable),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)) {
-            item { Text(when(tab) { "transactions" -> "Transaksi"; "balances" -> "Saldo & kasbon"; "stock" -> "Stok"; "reports" -> "Laporan"; else -> "Beranda Pemilik" },style=LameTypography.titleLarge)
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(when(tab) { "transactions" -> "Transaksi"; "balances" -> "Saldo & kasbon"; "stock" -> "Stok"; "reports" -> "Laporan"; else -> "Beranda Pemilik" },Modifier.weight(1f),style=LameTypography.titleLarge)
+                    if (tab == "home") IconButton({ notices = true }) { Icon(LameIcons.bell, "Notifikasi") }
+                }
                 s.identity?.let { Text("Usaha ${it.business.takeLast(8)}",style=LameTypography.caption,color=LameColors.textSecondary) }
             }
             if(s.identities.size > 1) items(s.identities) { i -> LameSecondaryButton("Usaha ${i.business.takeLast(8)} · Pengguna ${i.actor.takeLast(8)}",{select(i)},Modifier.fillMaxWidth(),!s.busy) }
@@ -70,7 +89,7 @@ fun ownerProblem(code: String?) = when(code) {
                     Text("Memerlukan koneksi. Pemeriksaan akhir hari bukan penutupan kas.", style = LameTypography.caption)
                 } }
             } else {
-            item { LameSecondaryButton("Perbarui ringkasan",refresh,Modifier.fillMaxWidth(),!s.busy && s.identity != null)
+            item { TextButton(refresh, enabled = !s.busy && s.identity != null) { Text("Perbarui ringkasan") }
                 if(!s.ready || s.busy) Text("Memuat ringkasan...")
                 s.view.problem?.let { Text(ownerProblem(it),color=LameColors.warningText) }
             }
@@ -81,9 +100,22 @@ fun ownerProblem(code: String?) = when(code) {
                 item { Column(verticalArrangement=Arrangement.spacedBy(LameSpacing.small)) { Text(if(s.view.knowledge=="LAST_KNOWN") "Data terakhir diperbarui: ${observed(o.observed)}" else "Diamati: ${observed(o.observed)}",style=LameTypography.caption)
                     LameStatusChip(if(s.view.knowledge=="LAST_KNOWN") "Data terakhir diketahui" else "Catatan server",status=if(s.view.knowledge=="LAST_KNOWN") LameStatus.Warning else LameStatus.Info)
                     Text("Belum termasuk antrean offline perangkat.",style=LameTypography.caption)
-                    if(tab == "home") LameSectionHeading("Perlu Diperiksa")
                 } }
                 if(tab == "home") {
+                item { Column(verticalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
+                    OwnerDashboard(o, { tab = it }, open)
+                } }
+                val recent = listOf("purchases", "sales").flatMap { key ->
+                    o.sections.getValue(key).let { section ->
+                        if (section.status == "AVAILABLE") section.rows.orEmpty().map { key to it } else emptyList()
+                    }
+                }.sortedWith(compareByDescending<Pair<String, OwnerRow>> { it.second.recorded }.thenBy { it.second.id }).take(3)
+                if (recent.isNotEmpty()) item {
+                    LameSectionHeading("Aktivitas terakhir")
+                    recent.forEach { (key, row) -> LameActionRow("${ownerTitles.getValue(key)} ${row.id.takeLast(8)}", { open(key, row) },
+                        value = row.numbers["final_rupiah"]?.let(::money), detail = ownerStateLabel(row.state)) }
+                }
+                item { LameSectionHeading("Perlu Diperiksa") }
                 item { FlowRow(horizontalArrangement=Arrangement.spacedBy(LameSpacing.small)) {
                     FilterChip(s.source == null && s.code == null,{filter(null,null)},{Text("Semua")})
                     if(o.sections.getValue("purchases").status=="AVAILABLE") FilterChip(s.source == "PURCHASE",{filter("PURCHASE",null)},{Text("Pembelian")},modifier=Modifier.semantics { contentDescription="Periksa Pembelian" })
@@ -104,6 +136,13 @@ fun ownerProblem(code: String?) = when(code) {
                 }
                 item { Text("Ringkasan Operasional",style=LameTypography.titleMedium) }
                 }
+                if (tab == "transactions") item {
+                    LameTextField(search, { search = it }, "Cari ID transaksi")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(LameSpacing.small)) {
+                        FilterChip(!finalOnly, { finalOnly = false }, { Text("Semua status") })
+                        FilterChip(finalOnly, { finalOnly = true }, { Text("Final") })
+                    }
+                }
                 ownerTitles.filterKeys { key -> when(tab) {
                     "transactions" -> key in setOf("weighing", "purchases", "sales")
                     "balances" -> key in setOf("supplier_finance", "customer_receivables")
@@ -117,14 +156,19 @@ fun ownerProblem(code: String?) = when(code) {
                         if(section.status != "AVAILABLE") LameStatusChip(
                             if(section.status == "INACTIVE") "Belum diaktifkan" else "Akses diperlukan", status=LameStatus.Warning)
                         else {
-                            val rows=section.rows!!
+                            val rows=section.rows!!.filter { row -> tab != "transactions" ||
+                                (row.id.contains(search, true) && (!finalOnly || row.state == "FINALIZED")) }
                             if(rows.isEmpty()) Text("Belum ada catatan pada snapshot ini.", style=LameTypography.caption)
-                            rows.take(3).forEach { row -> OwnerPreview(key,row) }
-                            if(rows.size>3) Text("Menampilkan 3 dari ${rows.size} catatan yang dapat diakses.",style=LameTypography.caption)
+                            if (tab != "home") rows.take(20).forEach { row ->
+                                if (tab == "transactions") LameActionRow(row.id.takeLast(8), { open(key, row) },
+                                    detail = ownerStateLabel(row.state), value = row.numbers["final_rupiah"]?.let(::money))
+                                else OwnerPreview(key,row)
+                            }
+                            if (tab != "home" && rows.size > 20) Text("20 dari ${rows.size} catatan. Buka modul untuk rincian.", style = LameTypography.caption)
                             LameActionRow("Lihat detail $title",{open(key,null)})
                         }
                     }
-                    if(key in setOf("supplier_finance","customer_receivables","inventory")) LameCard(Modifier.fillMaxWidth(),content)
+                    if(tab != "home" && key in setOf("supplier_finance","customer_receivables")) LameCard(Modifier.fillMaxWidth(),content)
                     else Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium),content=content)
                     }
                 }
@@ -132,6 +176,10 @@ fun ownerProblem(code: String?) = when(code) {
             }
         }
     }
+}
+
+private fun ownerStateLabel(state: String?) = when (state) {
+    "FINALIZED" -> "Final"; "REVIEW" -> "Dalam review"; "CANCELED" -> "Dibatalkan"; else -> "Belum final"
 }
 
 @Composable private fun OwnerPreview(key: String, row: OwnerRow) {

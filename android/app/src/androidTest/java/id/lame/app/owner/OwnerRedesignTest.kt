@@ -99,7 +99,7 @@ class OwnerRedesignTest {
     }
     private fun click(text: String) { compose.onNodeWithText(text).performScrollTo().assertIsDisplayed().performClick(); compose.waitForIdle() }
     private fun navigate(label: String) {
-        val node = compose.onNode(hasText(label) and hasClickAction())
+        val node = compose.onAllNodes(hasText(label) and hasClickAction()).onLast()
         if (!node.isDisplayed()) node.performScrollTo()
         node.assertIsDisplayed().performClick(); compose.waitForIdle()
     }
@@ -115,6 +115,8 @@ class OwnerRedesignTest {
         compose.setContent { LameTheme { OwnerScreen(state, {}, { source, code -> state = state.copy(source = source, code = code) }, {},
             report = { reports++ }, open = { key, row -> opened = key to row }) } }
         compose.onNodeWithText("Beranda Pemilik").assertIsDisplayed(); shot("owner-home")
+        compose.onNodeWithContentDescription("Notifikasi").performClick(); shot("notifications")
+        compose.onNodeWithText("Tutup").performClick()
         navigate("Transaksi"); scroll("Pembelian"); shot("transactions")
         scroll("Lihat detail Pembelian"); compose.onNodeWithText("Lihat detail Pembelian").performClick()
         assertEquals("purchases", opened!!.first)
@@ -157,6 +159,35 @@ class OwnerRedesignTest {
             click("Review catatan"); compose.waitUntil(10000) { model.state.value.form?.stage == "REVIEW" }; scroll("Periksa sebelum menyimpan"); shot("payment-review")
             click("Konfirmasi dan simpan"); compose.waitUntil(10000) { model.state.value.form?.stage == "SAVED" }
             compose.onNodeWithText("Menunggu pengiriman").assertExists(); shot("payment-pending")
+            assertEquals(1000L, runBlocking { repo.position(f.b, f.supplier)!!.payable })
+        } finally { compose.runOnUiThread { store.clear() }; db.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun advanceSheetPreservesDraftOnDismissAndNeverChangesCachedBalance() {
+        emulatorOnly()
+        val name = "v11-advance-${UUID.randomUUID()}.db"; val db = openFinanceDb(context, name)
+        val f = FinanceFixture(); val repo = FinanceRepository(db); val store = ViewModelStore()
+        lateinit var model: FinanceViewModel
+        try {
+            runBlocking { repo.refreshSuppliers(f.b, f); repo.refresh(f.b, f.supplier, f) }
+            compose.runOnUiThread { model = FinanceViewModel(repo, f) { f.b }; store.put("finance", model) }
+            compose.setContent { LameTheme { FinanceScreen(model, true, {}) } }
+            compose.waitUntil(15000) { model.state.value.workspace != null }
+            click("Pak Amir"); compose.waitUntil(10000) { model.state.value.workspace?.detail != null }
+            click("Catat kasbon"); compose.waitUntil(10000) { model.state.value.form != null }
+            compose.onNodeWithContentDescription("Nominal Rupiah").performScrollTo().performTextReplacement("300")
+            compose.onNodeWithContentDescription("Alasan pencatatan").performScrollTo().performTextReplacement("Kasbon uji visual")
+            compose.waitUntil(10000) { model.state.value.form?.reason == "Kasbon uji visual" && !model.state.value.busy }
+            val operation = model.state.value.form!!.operationId
+            shot("advance-form")
+            click("Review catatan"); compose.waitUntil(10000) { model.state.value.form?.stage == "REVIEW" }
+            shot("advance-review")
+            compose.onNodeWithContentDescription("Tutup").performClick()
+            compose.waitUntil(10000) { model.state.value.route == "home" }
+            click("Lanjutkan catatan tersimpan")
+            compose.waitUntil(10000) { model.state.value.route == "form" }
+            assertEquals(operation, model.state.value.form!!.operationId)
+            assertEquals("300", model.state.value.form!!.amount)
             assertEquals(1000L, runBlocking { repo.position(f.b, f.supplier)!!.payable })
         } finally { compose.runOnUiThread { store.clear() }; db.close(); context.deleteDatabase(name) }
     }

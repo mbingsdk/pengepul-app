@@ -16,6 +16,8 @@ object LameIcons {
         strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
     ).build()
     val home = outline("Home", "M3,10 L12,3 L21,10 M5,9 L5,21 L10,21 L10,15 L14,15 L14,21 L19,21 L19,9")
+    val close = outline("Close", "M6,6 L18,18 M6,18 L18,6")
+    val bell = outline("Bell", "M6,16 L6,10 Q6,4 12,4 Q18,4 18,10 L18,16 L20,18 L4,18 Z M10,21 L14,21 M12,2 L12,4")
     val keyboard = outline("Keyboard", "M3,5 L21,5 L21,19 L3,19 Z M6,9 L7,9 M11,9 L12,9 M16,9 L17,9 M6,12 L7,12 M11,12 L12,12 M16,12 L17,12 M7,16 L17,16")
     val weigh = outline("Weigh", "M5,6 L19,6 Q21,6 21,8 L21,19 Q21,21 19,21 L5,21 Q3,21 3,19 L3,8 Q3,6 5,6 Z M8,11 Q12,7 16,11 M12,13 L15,10")
     val history = outline("History", "M4,7 L4,3 M4,7 L8,7 M4,7 A9,9 0,1 1,3,14 M12,7 L12,12 L16,14")

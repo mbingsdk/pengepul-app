@@ -109,6 +109,7 @@ class FieldRedesignAcceptanceTest {
         // Native keypad edits the same text field; it must not summon the IME.
         click("1"); click(","); click("2"); click("Hapus"); click("3")
         input.assertTextEquals("1,3")
+        compose.onNodeWithText("Bruto harus lebih besar dari tara", substring = true).assertExists()
         assertFalse(compose.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true)
         screenshot("weigh-keypad")
         compose.onNodeWithContentDescription("Gunakan keyboard HP").performScrollTo().performClick()
@@ -152,10 +153,13 @@ class FieldRedesignAcceptanceTest {
         click("Review"); waitText("Review timbang")
         compose.onNodeWithText("163,456 kg").assertExists()
         screenshot("review")
+        click("Buka audit lengkap"); screenshot("full-audit")
         click("Selesaikan timbang"); click("Periksa lagi")
         assertEquals("REVIEW", model.state.value.sessions.single().state)
         click("Selesaikan timbang"); click("Ya, selesai")
         compose.waitUntil(10_000) { model.state.value.sessions.single().state == "FINALIZED" }
+        compose.onNodeWithText("Nota timbang belum tersedia.", substring = true).performScrollTo().assertIsDisplayed()
+        screenshot("note-unavailable")
         click("Kembali ke beranda"); click("Riwayat")
         waitText("Riwayat timbang"); screenshot("history")
         // Activity recreation exercises the real navigation/data wiring. Separate

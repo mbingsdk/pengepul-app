@@ -147,11 +147,6 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
                 LameSecondaryButton("Coba lagi", retry, Modifier.fillMaxWidth(), !state.busy)
             } else {
                 Text("Halaman ${state.page + 1} dari ${state.pages}", style = LameTypography.label)
-                LameSecondaryButton("Halaman sebelumnya", { page(state.page - 1) }, Modifier.fillMaxWidth(), !state.busy && state.page > 0)
-                LameSecondaryButton("Halaman berikutnya", { page(state.page + 1) }, Modifier.fillMaxWidth(), !state.busy && state.page + 1 < state.pages)
-                LameSecondaryButton("Perbesar", { zoom = (zoom + .5f).coerceAtMost(4f) }, Modifier.fillMaxWidth(), zoom < 4f)
-                LameSecondaryButton("Ukuran awal", { zoom = 1f; offset = Offset.Zero }, Modifier.fillMaxWidth())
-                Text("Zoom ${(zoom * 100).toInt()}%. Cubit untuk memperbesar, geser untuk melihat rincian.")
                 Box(Modifier.fillMaxWidth().aspectRatio(state.bitmap.width.toFloat() / state.bitmap.height)
                     .clipToBounds().testTag("document-page").onSizeChanged { viewport = it }
                     .transformable(transform, canPan = { zoom > 1f })) {
@@ -159,6 +154,11 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
                         scaleX = zoom; scaleY = zoom; translationX = offset.x; translationY = offset.y
                     })
                 }
+                LameSecondaryButton("Halaman sebelumnya", { page(state.page - 1) }, Modifier.fillMaxWidth(), !state.busy && state.page > 0)
+                LameSecondaryButton("Halaman berikutnya", { page(state.page + 1) }, Modifier.fillMaxWidth(), !state.busy && state.page + 1 < state.pages)
+                LameSecondaryButton("Perbesar", { zoom = (zoom + .5f).coerceAtMost(4f) }, Modifier.fillMaxWidth(), zoom < 4f)
+                LameSecondaryButton("Ukuran awal", { zoom = 1f; offset = Offset.Zero }, Modifier.fillMaxWidth())
+                Text("Zoom ${(zoom * 100).toInt()}%. Cubit untuk memperbesar, geser untuk melihat rincian.")
                 Text("Salinan yang disimpan atau dibagikan keluar aplikasi tidak dapat dicabut oleh Lame.")
                 Text("Nota bukan konfirmasi transfer bank, bukti seluruh utang lunas, atau invoice resmi.")
                 LameButton("Simpan PDF", save, Modifier.fillMaxWidth(), !state.busy)

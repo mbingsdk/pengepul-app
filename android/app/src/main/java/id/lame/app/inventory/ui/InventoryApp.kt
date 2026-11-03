@@ -58,7 +58,11 @@ import java.util.Date
       if(w.access.cutover!="ACTIVE")Text(inventoryProblem("INVENTORY_INACTIVE"),color=LameColors.warningText)
       if("inventory.read" !in w.scopes)Text("Izin mencatat tidak memberikan akses stok atau riwayat. Jumlah stok tidak ditampilkan.")
       when(s.route){
-       "form"->InventoryForm(s,model)
+       "form"->LameSheet("Catatan stok",{keyboard?.hide();model.navigate("home")}) {
+        s.error?.let { Text(it,color=LameColors.danger) }
+        s.message?.let { Text(it,color=LameColors.info) }
+        InventoryForm(s,model)
+       }
        "operations"->{Text("Status operasi",style=LameTypography.titleMedium);LameSecondaryButton("Kirim ulang antrean asli",model::retry,Modifier.fillMaxWidth(),!s.busy);w.operations.asReversed().forEach{InventoryOperationRow(it)}}
        else->{
         if(s.businesses.size>1)s.businesses.forEach{b->LameSecondaryButton("Usaha ${b.takeLast(8)}",{model.selectBusiness(b)},Modifier.fillMaxWidth(),!s.busy)}

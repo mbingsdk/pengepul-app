@@ -141,6 +141,8 @@ class DocumentUiTest {
             click("Coba lagi")
             compose.waitUntil(15000){model.state.value.bitmap!=null&&!model.state.value.busy}
             assertEquals(3,model.state.value.pages)
+            compose.onNodeWithTag("document-page").performScrollTo().assertIsDisplayed()
+            compose.waitForIdle(); id.lame.app.owner.captureA2("document-preview")
             click("Halaman berikutnya")
             compose.waitUntil(15000){model.state.value.page==1&&!model.state.value.busy}
             click("Perbesar")

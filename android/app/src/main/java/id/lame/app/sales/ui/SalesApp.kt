@@ -62,7 +62,11 @@ import java.util.Date
       if("sales.read" !in w.scopes)Text("Tanpa sales.read, daftar pelanggan dan detail penjualan tidak ditampilkan. Gunakan identitas pelanggan yang sudah diverifikasi pengelola.")
       if("receivable.read" !in w.scopes)Text("Izin mencatat pembayaran tidak memberikan akses saldo atau histori piutang.")
       when(s.route){
-       "form"->SalesFormContent(s,model)
+       "form"->LameSheet("Penjualan & pembayaran",{keyboard?.hide();model.navigate("home")}) {
+        s.error?.let { Text(it,color=LameColors.danger) }
+        s.message?.let { Text(it,color=LameColors.info) }
+        SalesFormContent(s,model)
+       }
        "operations"->{LameSecondaryButton("Kirim ulang antrean asli",model::retry,Modifier.fillMaxWidth(),!s.busy);w.operations.asReversed().forEach{SalesOperation(it)}}
        "sale"->SalesDetailContent(s,model)
        "receivable"->{

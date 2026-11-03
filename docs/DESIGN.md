@@ -11,6 +11,13 @@ white labels; `#EB5757` remains an accent. Restrained inset selectors/keypads
 are allowed, while the critical weight display stays flat and legible. This
 supersedes the older action palette below, not the domain/access rules.
 
+V1.1 applies the same local reference to both Petugas and Pemilik/Admin modules,
+plus all existing platform pages. [V11_VISUAL_REVIEW.md](V11_VISUAL_REVIEW.md)
+records the side-by-side evidence and unresolved visual/contract gaps. Shared
+native bottom sheets keep heading/actions reachable with a scrollable, IME-safe
+body; authoritative amounts and unavailable-data states take precedence over demo
+cash or price values. Visual acceptance remains pending user review.
+
 The permanent product identity, canonical logo, and placement rules are defined
 in [BRAND.md](BRAND.md). Phase 0 uses clearly labeled placeholders, never sample
 transactions presented as real data. Login previews collect no credentials.

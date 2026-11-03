@@ -1,21 +1,18 @@
 package id.lame.app.ui.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 /** Flat, structured navigation for dense operational lists; depth belongs to summaries. */
 @Composable
@@ -65,22 +62,46 @@ fun LameModuleBar(title: String, back: () -> Unit, access: (() -> Unit)? = null)
     }
 }
 
-/** Stable window with a bounded scrolling body and an always reachable dismiss action. */
+/** One operational sheet: fixed heading/actions, bounded body, IME-safe scroll. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LameInfoDialog(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(dismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(LameSpacing.medium),
-            contentAlignment = Alignment.Center) {
-            Surface(Modifier.widthIn(max = LameSize.content).fillMaxWidth().heightIn(max = maxHeight),
-                color = LameColors.canvas, shape = RoundedCornerShape(LameRadius.medium),
-                border = BorderStroke(LameSize.stroke, LameColors.highlight)) {
-                Column(Modifier.padding(LameSpacing.large), verticalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
-                    LameSectionHeading(title)
-                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(LameSpacing.medium), content = content)
-                    LameSecondaryButton("Tutup", dismiss, Modifier.fillMaxWidth())
+fun LameSheet(title: String, dismiss: () -> Unit, modifier: Modifier = Modifier,
+    actions: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(onDismissRequest = dismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = LameColors.canvas, sheetMaxWidth = LameSize.content) {
+        BoxWithConstraints(modifier.fillMaxWidth().imePadding()) {
+            Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = LameSpacing.comfortable)) {
+                Row(Modifier.fillMaxWidth().padding(bottom = LameSpacing.compact), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f).semantics { heading() }, style = LameTypography.titleMedium)
+                    IconButton(dismiss) { Icon(LameIcons.close, "Tutup") }
                 }
+                HorizontalDivider(color = LameColors.border)
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = LameSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(LameSpacing.medium), content = content)
+                Column(Modifier.fillMaxWidth().padding(bottom = LameSpacing.medium), verticalArrangement = Arrangement.spacedBy(LameSpacing.small), content = actions)
             }
         }
     }
+}
+
+@Composable
+fun LameInfoDialog(title: String, dismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    LameSheet(title, dismiss, actions = { LameSecondaryButton("Tutup", dismiss, Modifier.fillMaxWidth()) }, content = content)
+
+/** Compact receipt-style line; long/large values wrap without hiding their sign. */
+@Composable
+fun LameFact(label: String, value: String, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(LameSpacing.xs)) {
+        Text(label, style = LameTypography.caption, color = LameColors.textSecondary)
+        Text(value, style = LameTypography.label.copy(fontFeatureSettings = "tnum"))
+    }
+}
+
+@Composable
+fun LameAuditDetails(content: @Composable ColumnScope.() -> Unit) {
+    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    TextButton({ expanded = !expanded }) { Text(if (expanded) "Tutup rincian audit" else "Rincian audit", style = LameTypography.caption) }
+    if (expanded) Column(verticalArrangement = Arrangement.spacedBy(LameSpacing.small), content = content)
 }

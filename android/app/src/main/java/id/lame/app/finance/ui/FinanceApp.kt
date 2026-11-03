@@ -70,7 +70,11 @@ fun FinanceScreen(model: FinanceViewModel, offline: Boolean, onExit: () -> Unit)
                                 if ("finance.read" !in w.scopes) Text("Izin membaca saldo dan riwayat belum tersedia. Izin mencatat tidak memberikan akses baca keuangan.")
                                 when (s.route) {
                                     "detail" -> FinanceDetail(s, model)
-                                    "form" -> FinanceForm(s, model)
+                                    "form" -> LameSheet("Catatan keuangan", { keyboard?.hide(); model.navigate("home") }) {
+                                        s.error?.let { Text(it, color = LameColors.danger) }
+                                        s.message?.let { Text(it, color = LameColors.info) }
+                                        FinanceForm(s, model)
+                                    }
                                     "operations" -> {
                                         Text("Catatan di perangkat", style = LameTypography.titleMedium)
                                         Text("Jangan catat ulang transaksi yang belum pasti hasilnya. Kirim ulang selalu memakai antrean asli.")
@@ -193,7 +197,7 @@ fun financeDateLabel(time: Long): String = DateFormat.getDateTimeInstance(DateFo
         LameSecondaryButton("Ubah draf", { model.edit(d) }, Modifier.fillMaxWidth(), active)
     } else {
         LameTextField(d.amount, { model.edit(d.copy(amount = it)) }, "Nominal Rupiah", enabled = active,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), textStyle = LameTypography.numericTable, placeholder = "Contoh: 250000")
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), textStyle = LameTypography.titleLarge.copy(fontFeatureSettings = "tnum"), placeholder = "Contoh: 250000")
         Text("Rupiah bulat, tanpa titik atau koma.", style = LameTypography.caption)
         if (d.kind == "PAYMENT") w.positions.find { it.supplierId == d.supplierId }?.takeIf { it.payable > 0 }?.let { p ->
             LameSecondaryButton("Isi sebesar utang terakhir", { model.edit(d.copy(amount = p.payable.toString())) }, Modifier.fillMaxWidth(), active)
@@ -209,7 +213,7 @@ fun financeDateLabel(time: Long): String = DateFormat.getDateTimeInstance(DateFo
         LameButton("Review catatan", { keyboard?.hide(); model.review() }, Modifier.fillMaxWidth(), active && d.amount.isNotBlank() && d.reason.isNotBlank())
         LameDangerButton("Hapus draf belum dikonfirmasi", model::closeDraft, Modifier.fillMaxWidth(), !s.busy)
     }
-    Text("ID catatan ${d.operationId}", style = LameTypography.caption)
+    LameAuditDetails { Text("ID catatan ${d.operationId}", style = LameTypography.caption) }
 }
 
 @Composable private fun FinanceOperationRow(row: FinanceOperationStatus, supplier: String?) {
