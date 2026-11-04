@@ -1,0 +1,83 @@
+/* Operational desktop translation of the local v2 workspace, not its phone demo. */
+.admin-shell { --size-sidebar: 216px; }
+.sidebar { padding: var(--space-6) var(--space-4); border-right: 0; }
+.sidebar .brand { width: 112px; }
+.sidebar-caption { margin-top: var(--space-2); }
+.main-navigation { margin-top: var(--space-8); }
+.main-navigation a { border-radius: var(--radius-sm); color: var(--color-text-secondary); border-left: 0; }
+.main-navigation a.active { color: var(--color-primary); border-left: 0; border: 1px solid var(--color-highlight); box-shadow: var(--elevation-control); }
+.main-navigation .eyebrow { font-size: 11px; letter-spacing: .05em; padding-left: var(--space-3); margin-bottom: var(--space-2); }
+.main-navigation .navigation-group { margin-top: var(--space-6); }
+.workspace { margin-left: var(--size-sidebar); border-left: 1px solid var(--color-border); min-height: 100vh; }
+.topbar { min-height: 64px; background: transparent; border-bottom: 1px solid var(--color-border); padding: var(--space-3) var(--space-8); }
+.operator-label { font-size: 12px; }
+.operator-label .icon { width: 16px; height: 16px; flex-basis: 16px; }
+.workspace main { padding: var(--space-8); max-width: 1440px; margin: 0 auto; }
+.page-heading { align-items: center; margin-bottom: var(--space-6); }
+.page-heading h1 { margin: var(--space-2) 0; font-size: 30px; font-weight: 600; }
+.page-heading .eyebrow { font-size: 11px; letter-spacing: .07em; }
+.page-heading p:not(.eyebrow) { font-size: 14px; }
+.directory-card { border-radius: var(--radius-md); border: 1px solid var(--color-highlight); box-shadow: var(--elevation-raised); overflow: hidden; }
+.directory-index-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-5) var(--space-6) var(--space-3); }
+.directory-index-heading h2 { font-size: 16px; font-weight: 600; }
+.directory-index-heading span { color: var(--color-text-secondary); font-size: 12px; }
+.directory-toolbar { padding: var(--space-3) var(--space-6) var(--space-5); border-bottom: 1px solid var(--color-border); align-items: flex-end; }
+.directory-toolbar form { gap: var(--space-3); }
+.directory-toolbar label { font-size: 12px; margin-bottom: var(--space-2); }
+.directory-toolbar input, .directory-toolbar select { border-radius: var(--radius-sm); min-height: 44px; }
+.directory-toolbar .button, .directory-toolbar .icon-button { min-height: 44px; border-radius: var(--radius-sm); }
+.tenant-table thead { background: var(--color-surface-soft); }
+.tenant-table thead th { font-size: 12px; font-weight: 500; padding-top: var(--space-3); padding-bottom: var(--space-3); }
+.tenant-table tbody th, .tenant-table tbody td { padding-top: var(--space-4); padding-bottom: var(--space-4); }
+.tenant-table tbody tr:hover { background: var(--color-surface); }
+.tenant-identity { display: flex; align-items: center; gap: var(--space-3); }
+.tenant-monogram { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 17px; color: var(--color-primary); flex-shrink: 0; }
+.tenant-name { font-size: 15px; font-weight: 600; }
+.tenant-id { font-size: 11px; margin-top: var(--space-1); }
+.tenant-table .lifecycle-chip { font-size: 12px; }
+.directory-footer { padding: var(--space-4) var(--space-6); }
+.directory-note { font-size: 12px; margin-top: var(--space-4); }
+.detail-panel { background: var(--color-canvas); }
+.detail-heading { align-items: flex-start; text-align: left; padding: var(--space-2) 0 var(--space-5); }
+.detail-heading h3 { font-size: 26px; font-weight: 600; }
+.detail-heading .eyebrow { font-size: 11px; }
+.tenant-detail section { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; box-shadow: none; background: none; padding: var(--space-5) 0; }
+.tenant-detail section h3 { font-size: 14px; font-weight: 600; }
+.tenant-detail dl { font-size: 14px; }
+.detail-disclosure { border: 0; border-top: 1px solid var(--color-border); border-radius: 0; background: none; box-shadow: none; }
+.detail-disclosure summary { padding: var(--space-4) 0; }
+.login-shell { max-width: 480px; margin: clamp(24px, 8vh, 80px) auto; }
+.login-shell .card { padding: var(--space-8); }
+.panel-header { padding: var(--space-4) var(--space-5); }
+.panel-header h2 { font-size: 20px; font-weight: 600; }
+.panel-scroll { padding: var(--space-5); }
+.panel-scroll .stack { gap: var(--space-4); }
+.panel-scroll label { font-size: 13px; line-height: 1.6; }
+.panel-scroll input:not([type='checkbox']), .panel-scroll select, .panel-scroll textarea {
+  border-radius: var(--radius-sm); border-color: var(--color-border); font-size: 14px; min-height: 44px;
+}
+.panel-scroll input[type='checkbox'] { accent-color: var(--color-primary); }
+.panel-scroll .form-section { margin: 0; padding: var(--space-4) 0 var(--space-5); border: 0; border-bottom: 1px solid var(--color-border); }
+.panel-scroll .form-section legend { padding: 0; font-size: 16px; font-weight: 600; }
+.plan-editor h3, .decision-form h3 { font-size: 16px; font-weight: 600; padding-top: var(--space-2); }
+.panel-scroll .detail-note { font-size: 12px; }
+.panel-footer { padding: var(--space-3) var(--space-5); background: var(--color-canvas); }
+.panel-footer .button { width: auto; min-width: 140px; box-shadow: none; border-radius: var(--radius-sm); }
+@media (max-width: 1100px) {
+  .workspace { margin-left: 0; border-left: 0; }
+  .workspace main { padding: var(--space-6); }
+  .topbar { padding-inline: var(--space-6); }
+}
+@media (max-width: 600px) {
+  .workspace main { padding: var(--space-4); }
+  .topbar { padding-inline: var(--space-4); }
+  .page-heading { align-items: flex-start; }
+  .page-heading h1 { font-size: 26px; }
+  .directory-index-heading { flex-direction: column; gap: var(--space-1); padding: var(--space-4); }
+  .directory-toolbar { padding: 0 var(--space-4) var(--space-4); }
+  .tenant-monogram { display: none; }
+  .tenant-table tbody th, .tenant-table tbody td { padding-inline: var(--space-3); }
+  .directory-footer { padding: var(--space-4); }
+  .operator-label { display: none; }
+  .login-shell .card { padding: var(--space-5); }
+}

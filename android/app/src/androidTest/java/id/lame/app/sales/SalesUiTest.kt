@@ -55,7 +55,7 @@ class SalesUiTest {
  @Test fun customerAndDraftDependencyRemainOffline()=fixture{_,repo,f->
   click("Tambah pelanggan");input("Nama pelanggan","Toko Baru");input("Alamat","Jalan Pasar");input("Alasan","Pelanggan baru")
   click("Review catatan");click("Konfirmasi dan simpan");val c=runBlocking{repo.dao.operations(f.b).single()};assertEquals("CUSTOMER",c.kind);click("Selesai melihat catatan")
-  click("Siapkan penjualan Toko Baru");click("Wortel");click("Grade uji");input("Berat segmen 1 (kg)","1,003");input("Harga segmen 1 (Rp/kg)","1000");input("Alasan","Penjualan offline")
+  click("Siapkan penjualan Toko Baru");click("Pilih Komoditas segmen 1");click("Wortel");click("Pilih Grade segmen 1");click("Grade uji");input("Berat segmen 1 (kg)","1,003");input("Harga segmen 1 (Rp/kg)","1000");input("Alasan","Penjualan offline")
   click("Review catatan");compose.onNodeWithText("Konfirmasi dan simpan").performScrollTo().assertIsDisplayed();click("Konfirmasi dan simpan")
   assertEquals(2,runBlocking{repo.dao.operations(f.b).size});val draft=runBlocking{repo.dao.operations(f.b).single{it.kind=="DRAFT"}}
   assertEquals(listOf(SalesDependency("CUSTOMER",c.operationId)),salesJson.decodeFromString<List<SalesDependency>>(draft.dependencies));assertTrue(f.receipts.isEmpty());assertTrue(runBlocking{repo.dao.outbox(f.b).all{it.state=="PENDING"}})

@@ -184,7 +184,9 @@ class PhysicalSalesPilotTest {
         click("Siapkan penjualan Pelanggan A27 Uji")
         (if(phase=="a3") listOf(Triple("A","0,001","500"),Triple("A","0,001","1500"),Triple("A","0,501","2000")) else listOf(Triple("A","0,001","500"),Triple("A","0,001","1500"),Triple("B","1,001","1001"))).forEachIndexed { n,v ->
             if(n>0)click("Tambah segmen")
+            click("Pilih Komoditas segmen ${n+1}")
             compose.onAllNodesWithText(label("Komoditas A27 ${v.first}")).onLast().performScrollTo().performClick();settled()
+            click("Pilih Grade segmen ${n+1}")
             compose.onAllNodesWithText(label("Grade A27 ${v.first}")).onLast().performScrollTo().performClick();settled()
             input("Berat segmen ${n+1} (kg)",v.second);input("Harga segmen ${n+1} (Rp/kg)",v.third)
         }

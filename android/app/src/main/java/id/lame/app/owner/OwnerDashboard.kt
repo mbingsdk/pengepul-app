@@ -28,28 +28,38 @@ internal fun OwnerDashboard(overview: OwnerOverview, navigate: (String) -> Unit,
             else -> ownerSnapshotTotal(section, field, finalized)?.let(::money) ?: "Belum diketahui"
         }
     }
-    LameCard(Modifier.fillMaxWidth()) {
-        Text("Ringkasan usaha", style = LameTypography.label, color = LameColors.textSecondary)
-        if (LocalDensity.current.fontScale < 1.4f) Row(horizontalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
-            LameValue("Pembelian final", amount("purchases", "final_rupiah", true), Modifier.weight(1f))
-            LameValue("Penjualan final", amount("sales", "final_rupiah", true), Modifier.weight(1f))
-        } else {
-            LameValue("Pembelian final", amount("purchases", "final_rupiah", true))
-            LameValue("Penjualan final", amount("sales", "final_rupiah", true))
-        }
-        Text("Total catatan final dalam ringkasan server · bukan arus kas", style = LameTypography.caption, color = LameColors.textSecondary)
+    LameSummaryPanel(Modifier.fillMaxWidth()) {
+        Text("Pembelian final", style = LameTypography.label)
+        Text(amount("purchases", "final_rupiah", true), style = LameTypography.amount)
+        Text("Nilai final diterima · seluruh catatan ringkasan", style = LameTypography.caption)
+        androidx.compose.material3.HorizontalDivider(color = LameColors.onBrand.copy(alpha = 0.25f))
+        Text("Penjualan final", style = LameTypography.caption)
+        Text(amount("sales", "final_rupiah", true), style = LameTypography.titleMedium)
+        Text("Bukan saldo kas atau total harian", style = LameTypography.caption)
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(LameSpacing.medium), maxItemsInEachRow = 2) {
-        LameActionRow("Utang", { open("supplier_finance", null) }, Modifier.weight(1f), icon = LameIcons.wallet,
-            enabled = overview.sections.getValue("supplier_finance").status == "AVAILABLE")
-        LameActionRow("Piutang", { open("customer_receivables", null) }, Modifier.weight(1f), icon = LameIcons.receipt,
-            enabled = overview.sections.getValue("customer_receivables").status == "AVAILABLE")
-        LameActionRow("Transaksi", { navigate("transactions") }, Modifier.weight(1f), icon = LameIcons.receipt)
-        LameActionRow("Stok", { navigate("stock") }, Modifier.weight(1f), icon = LameIcons.stock)
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LameSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(LameSpacing.compact),
+        maxItemsInEachRow = if (LocalDensity.current.fontScale >= 1.4f) 2 else 4) {
+        LameQuickAction("Timbang", LameIcons.weigh, { open("weighing", null) }, Modifier.weight(1f),
+            overview.sections.getValue("weighing").status == "AVAILABLE")
+        LameQuickAction("Transaksi", LameIcons.receipt, { navigate("transactions") }, Modifier.weight(1f))
+        LameQuickAction("Saldo", LameIcons.wallet, { navigate("balances") }, Modifier.weight(1f))
+        LameQuickAction("Lihat stok", LameIcons.stock, { navigate("stock") }, Modifier.weight(1f))
     }
-    LameFact("Utang pemasok", amount("supplier_finance", "payable_rupiah"))
-    LameFact("Kasbon tersedia", amount("supplier_finance", "advance_rupiah"))
-    LameFact("Piutang pelanggan", amount("customer_receivables", "rupiah"))
+    val balances: @Composable () -> Unit = {
+        LameValue("Utang pemasok", amount("supplier_finance", "payable_rupiah"))
+        LameFact("Kasbon tersedia", amount("supplier_finance", "advance_rupiah"))
+    }
+    // At large text size, preserve the complete signed amount instead of squeezing two columns.
+    if (LocalDensity.current.fontScale >= 1.4f ||
+        amount("supplier_finance", "payable_rupiah").length > 13 ||
+        amount("customer_receivables", "rupiah").length > 13) {
+        LameCard(Modifier.fillMaxWidth()) { balances() }
+        LameCard(Modifier.fillMaxWidth()) { LameValue("Piutang pelanggan", amount("customer_receivables", "rupiah")) }
+    } else Row(horizontalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
+        LameCard(Modifier.weight(1f)) { balances() }
+        LameCard(Modifier.weight(1f)) { LameValue("Piutang pelanggan", amount("customer_receivables", "rupiah")) }
+    }
     val stock = overview.sections.getValue("inventory")
     LameFact("Stok terakhir diketahui", when (stock.status) {
         "INACTIVE" -> "Belum aktif"

@@ -84,7 +84,7 @@ function AuthorizedDirectory({
     <div className="directory">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Direktori platform</p>
+          <p className="eyebrow">Ruang operator / Direktori</p>
           <h1>Daftar Usaha</h1>
           <p>Identitas dan status usaha di Lame.</p>
         </div>
@@ -100,6 +100,10 @@ function AuthorizedDirectory({
         </button>
       </div>
       <section className="directory-card" aria-label="Direktori usaha">
+        <div className="directory-index-heading">
+          <h2>Usaha terdaftar</h2>
+          {state.kind === 'ready' && <span>{state.page?.tenants.length} usaha pada halaman ini</span>}
+        </div>
         <div className="directory-toolbar">
           <form
             onSubmit={(event) => {
@@ -156,12 +160,6 @@ function AuthorizedDirectory({
           >
             <Icon name="refresh" />
           </button>
-        </div>
-        <div className="result-heading">
-          <h2>Usaha terdaftar</h2>
-          {state.kind === 'ready' && (
-            <span>{state.page?.tenants.length} usaha pada halaman ini</span>
-          )}
         </div>
         <div
           aria-live="polite"

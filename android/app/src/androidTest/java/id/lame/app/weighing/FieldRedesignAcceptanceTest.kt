@@ -107,10 +107,13 @@ class FieldRedesignAcceptanceTest {
         compose.onNodeWithText("Pilih pemasok").assertDoesNotExist()
         val input = compose.onNodeWithContentDescription("Berat bruto (kg)")
         // Native keypad edits the same text field; it must not summon the IME.
-        click("1"); click(","); click("2"); click("Hapus"); click("3")
+        click("1"); click(","); click("2"); compose.onNodeWithContentDescription("Hapus").performScrollTo().performClick(); click("3")
         input.assertTextEquals("1,3")
         compose.onNodeWithText("Bruto harus lebih besar dari tara", substring = true).assertExists()
         assertFalse(compose.activity.window.decorView.rootWindowInsets?.isVisible(WindowInsets.Type.ime()) == true)
+        val erase = compose.onNodeWithContentDescription("Hapus").performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        val save = compose.onNodeWithText("Simpan").assertIsDisplayed().fetchSemanticsNode().boundsInWindow
+        assertTrue("Keypad must remain above the fixed Save action", erase.bottom <= save.top)
         screenshot("weigh-keypad")
         compose.onNodeWithContentDescription("Gunakan keyboard HP").performScrollTo().performClick()
         input.performScrollTo().performClick()

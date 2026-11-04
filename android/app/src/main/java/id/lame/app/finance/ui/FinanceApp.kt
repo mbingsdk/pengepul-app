@@ -57,7 +57,7 @@ fun FinanceScreen(model: FinanceViewModel, offline: Boolean, onExit: () -> Unit)
             key(s.route, s.supplier, s.form?.operationId) {
                 Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(LameSpacing.medium), horizontalAlignment = Alignment.CenterHorizontally) {
                     Column(Modifier.widthIn(max = LameSize.content).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
-                        Text("Keuangan pemasok", style = LameTypography.titleLarge)
+                        if (s.route != "form") Text(if (s.route == "home") "Keuangan pemasok" else "Rincian pemasok", style = LameTypography.workspaceTitle)
                         if (s.busy) Text("Menyimpan atau memuat…", style = LameTypography.label)
                         s.error?.let { Text(it, color = LameColors.danger, modifier = Modifier.testTag("finance-error")) }
                         s.message?.let { Text(it, color = LameColors.info) }
@@ -86,7 +86,7 @@ fun FinanceScreen(model: FinanceViewModel, offline: Boolean, onExit: () -> Unit)
                                         if (s.businesses.size > 1) s.businesses.forEach { b -> LameSecondaryButton("Usaha ${b.takeLast(8)}${if (b == s.business) " · aktif" else ""}", { model.selectBusiness(b) }, Modifier.fillMaxWidth(), !s.busy) }
                                         Text("Saldo terakhir diketahui", style = LameTypography.label)
                                         Text("Belum termasuk catatan yang menunggu server.", style = LameTypography.caption, color = LameColors.textSecondary)
-                                        LameSecondaryButton("Perbarui pemasok dan saldo", model::refresh, Modifier.fillMaxWidth(), !s.busy)
+                                        TextButton(model::refresh, enabled = !s.busy) { Text("Perbarui pemasok dan saldo") }
                                         if (w.suppliers.isEmpty()) Text("Daftar pemasok belum diunduh. Hubungkan jaringan untuk memperbarui; tidak ada saldo yang dianggap nol.")
                                         w.suppliers.forEach { supplier ->
                                             LameActionRow(supplier.name, { model.open(supplier.id) },
@@ -100,10 +100,10 @@ fun FinanceScreen(model: FinanceViewModel, offline: Boolean, onExit: () -> Unit)
                                     }
                                 }
                                 if (w.draft != null && s.route != "form") LameSecondaryButton("Lanjutkan catatan tersimpan", model::resume, Modifier.fillMaxWidth(), !s.busy)
-                                if (s.route != "operations") LameSecondaryButton("Status operasi", { model.navigate("operations") }, Modifier.fillMaxWidth(), !s.busy)
+                                if (s.route != "operations") LameActionRow("Status operasi", { model.navigate("operations") }, enabled = !s.busy)
                             }
                         }
-                        if (s.route != "home") LameSecondaryButton("Daftar pemasok", { keyboard?.hide(); model.navigate("home") }, Modifier.fillMaxWidth(), !s.busy)
+                        if (s.route != "home") TextButton({ keyboard?.hide(); model.navigate("home") }, enabled = !s.busy) { Text("Daftar pemasok") }
                     }
                 }
             }
@@ -131,16 +131,17 @@ fun financeDateLabel(time: Long): String = DateFormat.getDateTimeInstance(DateFo
     val d = w.detail ?: return
     Text(d.supplier.name, style = LameTypography.titleMedium)
     d.position?.let { p ->
-        LameCard(Modifier.fillMaxWidth()) {
-            LameStatusChip("Saldo terakhir diketahui", status = LameStatus.Warning)
-            LameValue("Utang pemasok", formatMoney(p.payable))
-            LameListRow("Kasbon tersedia", formatMoney(p.advance))
-            LameValue("Posisi bersih", formatMoney(p.net))
+        LameSummaryPanel(Modifier.fillMaxWidth()) {
+            Text("Utang pemasok", style = LameTypography.label)
+            Text(formatMoney(p.payable), style = LameTypography.amount)
+            Text("Saldo terakhir diketahui", style = LameTypography.caption)
         }
+        LameFact("Kasbon tersedia", formatMoney(p.advance))
+        LameValue("Posisi bersih", formatMoney(p.net))
         if (p.payable < 0 || p.net < 0) Text("Posisi negatif menunjukkan kredit/kelebihan, bukan utang baru. Angka tetap ditampilkan dengan tanda minus.", color = LameColors.info)
         Text("Diperbarui ${financeDateLabel(p.fetchedAt)}. Belum tentu saldo server saat ini.", style = LameTypography.caption)
     } ?: Text("Saldo tidak tersedia. Tidak dianggap nol.")
-    LameSecondaryButton("Perbarui rincian", model::refresh, Modifier.fillMaxWidth(), !s.busy)
+    TextButton(model::refresh, enabled = !s.busy) { Text("Perbarui rincian") }
     val active = !s.busy && w.access.cutover == "ACTIVE"
     if ("payment.record" in w.scopes) LameButton("Catat pembayaran", { model.begin("PAYMENT") }, Modifier.fillMaxWidth(), active)
     if ("advance.record" in w.scopes) LameSecondaryButton("Catat kasbon", { model.begin("ADVANCE") }, Modifier.fillMaxWidth(), active)

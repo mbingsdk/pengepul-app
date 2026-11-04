@@ -43,7 +43,7 @@ import java.util.Date
   Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()){
    LameOfflineIndicator(offline,message="Offline. Draf dan antrean tersimpan di perangkat.")
    key(s.route,s.selected,s.form?.operationId){Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
-    Text("Penjualan dan Piutang",style=LameTypography.titleLarge)
+    if(s.route!="form")Text("Penjualan dan Piutang",style=LameTypography.workspaceTitle)
     s.error?.let{Text(it,color=LameColors.danger)};s.message?.let{Text(it,color=LameColors.info)}
     if(s.busy){Text("Menyimpan atau memuat…")}
     val w=s.workspace
@@ -72,7 +72,7 @@ import java.util.Date
        "receivable"->{
         val id=s.selected.orEmpty();Text(w.customers.find{it.id==id}?.name?:"Pelanggan $id",style=LameTypography.titleMedium)
         if("receivable.read" in w.scopes){val p=w.positions.find{it.customerId==id};Text("Saldo terakhir diketahui")
-         p?.let{LameCard(Modifier.fillMaxWidth()){LameValue("Piutang pelanggan",formatMoney(it.rupiah));Text("Diperbarui ${DateFormat.getDateTimeInstance().format(Date(it.fetchedAt))}",style=LameTypography.caption)}}?:Text("Belum ada snapshot saldo.")
+         p?.let{LameSummaryPanel(Modifier.fillMaxWidth()){Text("Piutang pelanggan",style=LameTypography.label);Text(formatMoney(it.rupiah),style=LameTypography.amount);Text("Diperbarui ${DateFormat.getDateTimeInstance().format(Date(it.fetchedAt))}",style=LameTypography.caption)}}?:Text("Belum ada snapshot saldo.")
          Text("Pembayaran pending tidak mengubah saldo. Histori dan saldo diambil pada waktu terpisah.")
          LameSecondaryButton("Perbarui piutang",{model.loadReceivable(id)},Modifier.fillMaxWidth(),!s.busy)
          if("customer.payment" in w.scopes)LameButton("Catat pembayaran",{model.payment(id)},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")
@@ -90,12 +90,12 @@ import java.util.Date
 }
 @Composable private fun SalesHome(s:SalesUiState,m:SalesViewModel){val w=s.workspace?:return
  if(s.businesses.size>1)s.businesses.forEach{b->LameSecondaryButton("Usaha ${b.takeLast(8)}",{m.selectBusiness(b)},Modifier.fillMaxWidth(),!s.busy)}
- LameSecondaryButton("Perbarui pelanggan dan saldo",m::refresh,Modifier.fillMaxWidth(),!s.busy)
+ TextButton(m::refresh,enabled=!s.busy){Text("Perbarui pelanggan dan saldo")}
  if("customer.write" in w.scopes)LameSecondaryButton("Tambah pelanggan",{m.customer()},Modifier.fillMaxWidth(),!s.busy)
  if("sales.write" in w.scopes)LameButton("Buat draf penjualan",{m.sale()},Modifier.fillMaxWidth(),!s.busy)
  if("customer.payment" in w.scopes)LameSecondaryButton("Catat pembayaran pelanggan",{m.payment()},Modifier.fillMaxWidth(),!s.busy&&w.access.receivableState=="ACTIVE")
  if(w.form!=null)LameSecondaryButton("Lanjutkan formulir tersimpan",m::resume,Modifier.fillMaxWidth(),!s.busy)
- LameSecondaryButton("Status operasi dan receipt",{m.navigate("operations")},Modifier.fillMaxWidth(),!s.busy)
+ LameActionRow("Status operasi dan receipt",{m.navigate("operations")},enabled=!s.busy)
  if("sales.read" in w.scopes){
   var search by remember{mutableStateOf("")};LameTextField(search,{search=it},"Cari pelanggan")
   pendingSalesCustomers(w).filter{it.name.contains(search,true)}.forEach{c->
@@ -174,8 +174,8 @@ import java.util.Date
   e.lines.forEachIndexed{i,l->key(l.id){
    Text("Segmen ${i+1}",style=LameTypography.titleMedium)
    fun edit(line:SalesLineInput)=m.edit(e.copy(lines=e.lines.mapIndexed{j,old->if(i==j)line else old}))
-   w.catalog.filter{it.kind=="COMMODITY"&&it.active}.forEach{c->LameSecondaryButton("${if(c.id==l.commodityId)"Terpilih: "else""}${c.name}",{edit(l.copy(commodityId=c.id,gradeId=""))},Modifier.fillMaxWidth(),enabled)}
-   w.catalog.filter{it.kind=="GRADE"&&it.parentId==l.commodityId&&it.active}.forEach{g->LameSecondaryButton("${if(g.id==l.gradeId)"Terpilih: "else""}${g.name}",{edit(l.copy(gradeId=g.id))},Modifier.fillMaxWidth(),enabled)}
+   LameCatalogChoice("Komoditas segmen ${i+1}",w.catalog.filter{it.kind=="COMMODITY"&&it.active}.map{it.id to it.name},l.commodityId,enabled,{edit(l.copy(commodityId=it,gradeId=""))})
+   LameCatalogChoice("Grade segmen ${i+1}",w.catalog.filter{it.kind=="GRADE"&&it.parentId==l.commodityId&&it.active}.map{it.id to it.name},l.gradeId,enabled,{edit(l.copy(gradeId=it))})
    LameTextField(l.kilograms,{edit(l.copy(kilograms=it))},"Berat segmen ${i+1} (kg)",enabled=enabled,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
    LameTextField(l.price,{edit(l.copy(price=it,zeroConfirmed=false,zeroReason=""))},"Harga segmen ${i+1} (Rp/kg)",enabled=enabled,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
    if(l.price.toLongOrNull()==0L){Text("Konfirmasi harga nol");Checkbox(l.zeroConfirmed,{edit(l.copy(zeroConfirmed=it))},enabled=enabled);LameTextField(l.zeroReason,{edit(l.copy(zeroReason=it))},"Alasan harga nol",enabled=enabled)}

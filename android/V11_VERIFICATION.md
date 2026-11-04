@@ -1,7 +1,7 @@
 # V1.1 native + platform visual verification
 
 Evidence dates: 2026-11-02–03. Branch `revamp/lame-design-v2`, base `b2ebc9b`.
-Status: **VISUAL PENDING USER REVIEW**. See [VISUAL GAP matrix](../docs/V11_VISUAL_REVIEW.md).
+Status: **VISUAL REJECTED** by the user; technical results below remain historical evidence. See [VISUAL GAP matrix](../docs/V11_VISUAL_REVIEW.md).
 
 ## Environment and safety
 

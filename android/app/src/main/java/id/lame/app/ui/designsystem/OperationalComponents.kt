@@ -53,11 +53,14 @@ fun LameSectionHeading(title: String, modifier: Modifier = Modifier) {
 @Composable
 fun LameModuleBar(title: String, back: () -> Unit, access: (() -> Unit)? = null) {
     Surface(color = LameColors.canvas) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = LameSpacing.small),
+        Column {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = LameSpacing.comfortable, vertical = LameSpacing.small),
             verticalAlignment = Alignment.CenterVertically) {
-            IconButton(back) { Icon(LameIcons.back, "Kembali", Modifier.size(LameSize.icon)) }
-            Text(title, Modifier.weight(1f), style = LameTypography.label)
+            IconButton(back, Modifier.lameRaised(LameRadius.key)) { Icon(LameIcons.back, "Kembali", Modifier.size(LameSize.icon)) }
+            Text(title, Modifier.weight(1f).padding(horizontal = LameSpacing.compact), style = LameTypography.label)
             access?.let { TextButton(it) { Text("Akses") } }
+        }
+        HorizontalDivider(color = LameColors.border)
         }
     }
 }
@@ -69,7 +72,8 @@ fun LameSheet(title: String, dismiss: () -> Unit, modifier: Modifier = Modifier,
     actions: @Composable ColumnScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = dismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = LameColors.canvas, sheetMaxWidth = LameSize.content) {
+        containerColor = LameColors.canvas, sheetMaxWidth = LameSize.content,
+        shape = RoundedCornerShape(topStart = LameRadius.large, topEnd = LameRadius.large)) {
         BoxWithConstraints(modifier.fillMaxWidth().imePadding()) {
             Column(Modifier.fillMaxWidth().heightIn(max = maxHeight).padding(horizontal = LameSpacing.comfortable)) {
                 Row(Modifier.fillMaxWidth().padding(bottom = LameSpacing.compact), verticalAlignment = Alignment.CenterVertically) {

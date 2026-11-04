@@ -62,7 +62,7 @@ class OwnerUiTest {
             LameTheme { Box(Modifier.width(360.dp).fillMaxHeight()){OwnerScreen(s,{}, { _,_-> },{}, open={ _,_-> })} }
         } }
         scroll("Perlu Diperiksa");compose.onNodeWithText("Perlu Diperiksa").assertIsDisplayed()
-        scroll("Tidak ada item pada filter dan sumber yang dapat diakses. Sumber tersembunyi dan pekerjaan di perangkat lain belum tercakup.")
+        scroll("Tidak ada item pada sumber yang dapat diakses.")
         compose.onNodeWithText("Rp 0",substring=true).assertDoesNotExist()
         compose.onAllNodes(hasText("Stok") and hasClickAction()).onLast().performScrollTo().performClick()
         compose.waitForIdle()

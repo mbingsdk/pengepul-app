@@ -105,6 +105,35 @@ class OwnerRedesignTest {
     }
     private fun shot(name: String) { compose.waitForIdle(); captureA2(name) }
 
+    @Test fun authorizedFinalSummaryAndMissingAccessRemainDistinct() {
+        emulatorOnly()
+        val f = OwnerFixture()
+        // Presentation fixture only: these amounts are never enrolled or persisted as transactions.
+        val original = decodeOwner(f.raw, f.identity.business)
+        val sections = original.sections.mapValues { (key, section) ->
+            when (key) {
+                "purchases", "sales" -> section.copy(rows = section.rows!!.take(1).map {
+                    it.copy(state = "FINALIZED", numbers = it.numbers + ("final_rupiah" to if (key == "purchases") 1004L else 1005L))
+                })
+                "supplier_finance" -> section.copy(rows = section.rows!!.take(1).map {
+                    it.copy(numbers = mapOf("payable_rupiah" to 804L, "advance_rupiah" to 100L, "net_rupiah" to 704L))
+                })
+                "customer_receivables" -> section.copy(rows = section.rows!!.take(1).map { it.copy(numbers = mapOf("rupiah" to 300L)) })
+                else -> section
+            }
+        }
+        var overview by mutableStateOf(original.copy(sections = sections, attention = emptyList()))
+        compose.setContent { LameTheme { OwnerScreen(OwnerUiState(ready = true, identity = f.identity,
+            view = OwnerView(overview, "LAST_KNOWN")), {}, { _, _ -> }, {}, open = { _, _ -> }) } }
+        compose.onAllNodesWithText("Rp 1.004").onFirst().assertExists()
+        compose.onAllNodesWithText("Rp 1.005").onFirst().assertExists()
+        shot("owner-home-final")
+        compose.runOnIdle { overview = overview.copy(sections = overview.sections + ("purchases" to OwnerSection("ACCESS_REQUIRED"))) }
+        compose.onNodeWithText("Rp 1.004").assertDoesNotExist()
+        compose.onNodeWithText("Rp 0").assertDoesNotExist()
+        shot("owner-home-partial-access")
+    }
+
     @Test fun ownerTabsOriginalReferencesPopupOfflineAndDenied() {
         emulatorOnly()
         val f = OwnerFixture()
@@ -117,20 +146,23 @@ class OwnerRedesignTest {
         compose.onNodeWithText("Beranda Pemilik").assertIsDisplayed(); shot("owner-home")
         compose.onNodeWithContentDescription("Notifikasi").performClick(); shot("notifications")
         compose.onNodeWithText("Tutup").performClick()
-        navigate("Transaksi"); scroll("Pembelian"); shot("transactions")
+        navigate("Transaksi"); scroll("Cari ID transaksi"); shot("transactions")
         scroll("Lihat detail Pembelian"); compose.onNodeWithText("Lihat detail Pembelian").performClick()
         assertEquals("purchases", opened!!.first)
         navigate("Saldo"); scroll("Utang pemasok"); shot("balances")
         // Exact signed credit remains visible; no cross-party cash total is fabricated.
         scroll("Posisi bersih pemasok"); shot("signed-credit")
+        scroll("Piutang"); compose.onNodeWithText("Piutang").performClick()
         scroll("Lihat detail Piutang Pelanggan"); compose.onNodeWithText("Lihat detail Piutang Pelanggan").performClick()
         assertEquals("customer_receivables", opened!!.first)
         navigate("Stok"); scroll("Stok terakhir diketahui"); shot("owner-stock")
         navigate("Laporan"); click("Laporan Harian"); assertEquals(1, reports)
         navigate("Beranda")
-        compose.onNodeWithText("Tentang").performClick(); compose.onNodeWithText("Tutup").assertIsDisplayed(); shot("popup")
-        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-        compose.waitForIdle(); compose.onNodeWithText("Tentang ringkasan").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Tentang").performClick(); compose.onNodeWithText("Tutup").assertIsDisplayed(); shot("popup")
+        assertTrue(InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
+        // Accessibility dispatch is asynchronous and is not covered by Compose's idle clock.
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Tentang ringkasan").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Tentang ringkasan").assertDoesNotExist()
         compose.runOnIdle { state = state.copy(view = state.view.copy(problem = "OFFLINE")) }
         scroll(ownerProblem("OFFLINE")); shot("owner-offline")
         compose.runOnIdle { state = state.copy(identity = null, view = OwnerView(knowledge = "ACCESS_REQUIRED")) }
@@ -204,7 +236,7 @@ class OwnerRedesignTest {
             compose.waitUntil(10000) { model.state.value.workspace != null }
             compose.onNodeWithText("Wortel · Campur").assertExists(); shot("stock-list")
             click("Wortel · Campur"); scroll("Riwayat perubahan stok"); shot("stock-detail")
-            click("Catat susut"); compose.waitUntil(10000) { model.state.value.form != null }; click("Wortel"); compose.waitUntil(10000) { model.state.value.form?.commodityId == f.commodity && !model.state.value.busy }; click("Campur"); compose.waitUntil(10000) { model.state.value.form?.sourceGradeId == f.source && !model.state.value.busy }
+            click("Catat susut"); compose.waitUntil(10000) { model.state.value.form != null }; click("Pilih Komoditas"); click("Wortel"); compose.waitUntil(10000) { model.state.value.form?.commodityId == f.commodity && !model.state.value.busy }; click("Pilih Grade sumber"); click("Campur"); compose.waitUntil(10000) { model.state.value.form?.sourceGradeId == f.source && !model.state.value.busy }
             compose.onNodeWithContentDescription("Berat hilang (kg)").performScrollTo().performTextReplacement("0,123")
             compose.waitUntil(10000) { model.state.value.form?.inputKg == "0,123" && !model.state.value.busy }
             compose.onNodeWithContentDescription("Alasan").performScrollTo().performClick().performTextReplacement("Rusak uji")
@@ -288,7 +320,7 @@ class PhysicalOwnerVisualTest {
         compose.onNodeWithText("Akses diperlukan").assertIsDisplayed(); compose.waitForIdle(); captureA2("physical-owner-denied")
         compose.onNode(hasText("Saldo") and hasClickAction()).performClick(); compose.onNodeWithText("Akses diperlukan").assertIsDisplayed()
         compose.onNodeWithText("Rp ", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Tentang").performClick(); compose.onNodeWithText("Tutup").assertIsDisplayed(); compose.waitForIdle(); captureA2("physical-popup")
+        compose.onNodeWithContentDescription("Tentang").performClick(); compose.onNodeWithText("Tutup").assertIsDisplayed(); compose.waitForIdle(); captureA2("physical-popup")
         compose.onNodeWithText("Tutup").performClick()
         compose.runOnUiThread { activity!!.finish() }
     }

@@ -1,7 +1,8 @@
 # Lame V1.1 — visual review
 
 Review branch: `revamp/lame-design-v2`, base `b2ebc9b`. Evidence captured
-2026-11-02–03. **VISUAL PENDING USER REVIEW**, not a declaration of visual parity.
+2026-11-02–03. **VISUAL REJECTED** by the user. Technical evidence below is historical;
+V1.2 is documented in [V12_DESIGN_REVIEW.md](V12_DESIGN_REVIEW.md).
 No merge/push to main, authentication redesign, backend/schema change, or hosted CI.
 
 Open [comparison.html](../.cache/lame-v11-review/comparison.html) locally.

@@ -32,8 +32,11 @@ Raw values may evolve. Semantic names should remain stable.
 V1 aligns native and Web actions with local Design v2; Web `primary` aliases
 these brand values. See [UX_REBASELINE.md](UX_REBASELINE.md). Native controls use
 16dp radius and cards 20dp; Web control/card aliases use 16/20px. Existing compact
-Web chips retain 10px radius. Critical weight display is flat, 60/68sp tabular
+Web chips retain 10px radius. V1.2 keypad keys use 12dp radius; critical weight display is flat, 66/74sp tabular
 (`weighingDisplay`), and supports editable text plus a 48dp native keypad.
+`workspaceTitle` is 23/30sp and `amount` is 32/40sp tabular. Catalog pickers use
+the shared bounded sheet with keyboard dismissal. These are presentation tokens, not changes
+to weight/money precision or transaction semantics. See [V12_DESIGN_REVIEW.md](V12_DESIGN_REVIEW.md).
 
 ### Semantic
 

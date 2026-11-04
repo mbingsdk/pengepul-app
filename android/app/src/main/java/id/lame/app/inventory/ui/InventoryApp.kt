@@ -40,7 +40,7 @@ import java.util.Date
   Column(Modifier.padding(insets).consumeWindowInsets(insets).imePadding()){
    LameOfflineIndicator(offline,message="Offline. Draf dan antrean tersimpan di perangkat.")
    key(s.route,s.grade,s.form?.operationId){Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
-    Text("Stok",style=LameTypography.titleLarge)
+    if(s.route!="form")Text("Stok",style=LameTypography.workspaceTitle)
     s.error?.let{Text(it,color=LameColors.danger)};s.message?.let{Text(it,color=LameColors.info)}
     if(s.busy)Text("Menyimpan atau memuat…")
     val w=s.workspace
@@ -66,7 +66,7 @@ import java.util.Date
        "operations"->{Text("Status operasi",style=LameTypography.titleMedium);LameSecondaryButton("Kirim ulang antrean asli",model::retry,Modifier.fillMaxWidth(),!s.busy);w.operations.asReversed().forEach{InventoryOperationRow(it)}}
        else->{
         if(s.businesses.size>1)s.businesses.forEach{b->LameSecondaryButton("Usaha ${b.takeLast(8)}",{model.selectBusiness(b)},Modifier.fillMaxWidth(),!s.busy)}
-        LameSecondaryButton("Perbarui stok dan katalog",model::refresh,Modifier.fillMaxWidth(),!s.busy)
+        TextButton(model::refresh,enabled=!s.busy){Text("Perbarui stok dan katalog")}
         if("inventory.read" in w.scopes){
          Text("Stok terakhir diketahui",style=LameTypography.label)
          Text("Belum termasuk antrean yang menunggu server.",style=LameTypography.caption)
@@ -75,9 +75,19 @@ import java.util.Date
          for(g in grades){
           val name=w.catalog.find{it.id==g.parentId}?.name.orEmpty()
           val stock=w.stocks.find{it.gradeId==g.id && it.commodityId==g.parentId}
-          LameActionRow("$name · ${g.name}",{model.open(g.id)}, value=if(w.snapshot==null)"Belum diketahui" else "${inventoryKg(stock?.grams ?: 0)}")
+          val quantity=if(w.snapshot==null)"Belum diketahui" else inventoryKg(stock?.grams ?: 0)
+          if(s.route=="detail")LameSummaryPanel(Modifier.fillMaxWidth()) {
+           Text("$name · ${g.name}",style=LameTypography.label)
+           Text(quantity,style=LameTypography.amount)
+           Text("Stok terakhir diketahui",style=LameTypography.caption)
+          } else LameActionRow("$name · ${g.name}",{model.open(g.id)},value=quantity)
          }
-         if(s.route=="detail"){LameSectionHeading("Riwayat perubahan stok");w.history.filter{it.gradeId==s.grade}.forEach{m->Text("${inventoryMovementLabel(m.kind)} · ${inventoryKg(m.quantityGrams)}");Text(m.reason);Text("${m.postedAt} · ${m.sourceId}",style=LameTypography.caption);HorizontalDivider(color=LameColors.border)}}
+         if(s.route=="detail"){LameSectionHeading("Riwayat perubahan stok");w.history.filter{it.gradeId==s.grade}.forEach{m->
+          LameFact(inventoryMovementLabel(m.kind),inventoryKg(m.quantityGrams))
+          Text(m.reason,style=LameTypography.label)
+          Text(m.postedAt,style=LameTypography.caption)
+          LameAuditDetails { Text(m.sourceId,style=LameTypography.monoMeta) }
+          HorizontalDivider(color=LameColors.border)}}
         }
         val active=!s.busy && w.access.cutover=="ACTIVE"
         if("inventory.sort" in w.scopes)LameButton("Catat sortir",{model.begin("SORT")},Modifier.fillMaxWidth(),active)
@@ -85,7 +95,7 @@ import java.util.Date
        }
       }
       if(w.draft!=null && s.route!="form")LameSecondaryButton("Lanjutkan draf tersimpan",model::resume,Modifier.fillMaxWidth(),!s.busy)
-      if(s.route!="operations")LameSecondaryButton("Status operasi",{model.navigate("operations")},Modifier.fillMaxWidth(),!s.busy)
+      if(s.route!="operations")LameActionRow("Status operasi",{model.navigate("operations")},enabled=!s.busy)
      }
     }
     if(s.route!="home")LameSecondaryButton("Daftar stok",{keyboard?.hide();model.navigate("home")},Modifier.fillMaxWidth(),!s.busy)
@@ -94,8 +104,7 @@ import java.util.Date
  }
 }
 @Composable private fun InventoryChoice(label:String,items:List<InventoryCatalog>,selected:String,enabled:Boolean,onSelect:(String)->Unit){
- Text(label,style=LameTypography.label)
- items.forEach{item->LameSecondaryButton("${if(item.id==selected)"Terpilih: " else ""}${item.name}",{onSelect(item.id)},Modifier.fillMaxWidth(),enabled)}
+ LameCatalogChoice(label,items.map{it.id to it.name},selected,enabled,onSelect)
 }
 @Composable private fun InventoryForm(s:InventoryUiState,model:InventoryViewModel){
  val d=s.form ?: return;val w=s.workspace ?: return;val keyboard=LocalSoftwareKeyboardController.current
