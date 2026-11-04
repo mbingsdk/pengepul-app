@@ -58,7 +58,7 @@ class DocumentUiTest {
                 replaced && compose.onAllNodesWithText(documentProblem("ACCESS_REQUIRED")).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
             }
             compose.onNodeWithText("Simpan PDF").assertDoesNotExist()
-            click("Kembali")
+            compose.onNodeWithContentDescription("Kembali").assertIsDisplayed().performClick()
             compose.waitUntil(15000) { compose.onAllNodesWithText("Transaksi asal: kemasan 17").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
             compose.onNodeWithText("Transaksi asal: kemasan 17").assertIsDisplayed()
         } finally {
@@ -141,6 +141,8 @@ class DocumentUiTest {
             click("Coba lagi")
             compose.waitUntil(15000){model.state.value.bitmap!=null&&!model.state.value.busy}
             assertEquals(3,model.state.value.pages)
+            compose.onNodeWithTag("document-page").performScrollTo().assertIsDisplayed()
+            compose.waitForIdle(); id.lame.app.owner.captureA2("document-preview")
             click("Halaman berikutnya")
             compose.waitUntil(15000){model.state.value.page==1&&!model.state.value.busy}
             click("Perbesar")
@@ -167,7 +169,7 @@ class DocumentUiTest {
             compose.runOnUiThread{model.export{saved++}}
             compose.waitUntil(15000){!model.state.value.busy}
             assertEquals(1,saved);assertEquals(5,transport.calls)
-            click("Kembali");assertEquals(1,backs)
+            compose.onNodeWithContentDescription("Kembali").assertIsDisplayed().performClick();assertEquals(1,backs)
         }finally{compose.runOnUiThread{store.clear()};db.close();context.deleteDatabase(name);dir.deleteRecursively()}
     }
     @Test fun loadingErrorRetryAndAccessChangeDuringDownloadNeverShowPartial() {

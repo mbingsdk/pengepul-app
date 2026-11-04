@@ -16,10 +16,33 @@ fun FieldReview(state: FieldState, id: String, busy: Boolean, offline: Boolean,
     val entries = state.entries(id); val total = totals(entries)
     var confirm by remember { mutableStateOf(false) }
     var showAudit by rememberSaveable(id) { mutableStateOf(false) }
+    var quick by rememberSaveable(id) { mutableStateOf(true) }
+    if (quick && session.state == "REVIEW") {
+        FieldPage { FieldHeading("Review timbang"); Text(state.name(session.supplierId)) }
+        LameSheet(if (confirm) "Selesaikan sesi?" else "Review cepat", { quick = false; confirm = false }, actions = {
+            if (confirm) {
+                LameButton("Ya, selesai", { confirm = false; onFinish() }, Modifier.fillMaxWidth(), !busy)
+                LameSecondaryButton("Periksa lagi", { confirm = false }, Modifier.fillMaxWidth())
+            } else {
+                LameButton("Selesaikan timbang", { confirm = true }, Modifier.fillMaxWidth(), !busy && total.count > 0)
+                LameSecondaryButton("Buka audit lengkap", { quick = false }, Modifier.fillMaxWidth())
+                TextButton(onResume, Modifier.fillMaxWidth()) { Text("Lanjutkan timbang") }
+            }
+        }) {
+            FieldSupplierLock(state.name(session.supplierId))
+            LameValue("Berat bersih · ${total.count} kemasan", formatWeight(total.net))
+            LameFact("Bruto / tara", "${formatWeight(total.gross)} / ${formatWeight(total.tare)}")
+            reviewGroups(entries).forEach { (group, t) -> LameFact("${state.name(group.first)} · ${state.name(group.second)}", formatWeight(t.net)) }
+            if (session.expectedCount != null && session.expectedCount != total.count) Text("Perkiraan ${session.expectedCount} kemasan, tercatat ${total.count}. Periksa selisihnya.", color = LameColors.warningText)
+            Text(if (confirm) "Perubahan berikutnya dicatat sebagai koreksi terpisah." else "Harga acuan dan perkiraan nilai belum tersedia. Ini hasil timbang, bukan pembelian.", style = LameTypography.caption)
+        }
+        return
+    }
     FieldPage {
         FieldHeading("Review timbang", back = onHome)
         FieldSupplierLock(state.name(session.supplierId))
         LameStatusChip(fieldSessionLabel(session.state))
+        if (session.state == "FINALIZED") Text("Nota timbang belum tersedia. Rincian ini adalah catatan timbang; bukan nota pembelian.", style = LameTypography.caption, color = LameColors.textSecondary)
         LameCard(Modifier.fillMaxWidth()) {
             Text(if (session.state == "FINALIZED") "HASIL TIMBANG" else "RINGKASAN SESI", style = LameTypography.caption, color = LameColors.textSecondary)
             Text(formatWeight(total.net), style = LameTypography.numericHero)

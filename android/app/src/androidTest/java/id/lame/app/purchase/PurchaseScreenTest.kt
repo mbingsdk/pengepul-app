@@ -1,7 +1,9 @@
 package id.lame.app.purchase
 
 import android.content.Context
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -13,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import id.lame.app.purchase.data.*
 import id.lame.app.purchase.ui.*
-import id.lame.app.ui.designsystem.LameTheme
+import id.lame.app.ui.designsystem.*
 import id.lame.app.weighing.domain.newId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -22,6 +24,12 @@ import org.junit.Test
 
 class PurchaseScreenTest {
     @get:Rule val compose = createComposeRule()
+    @Composable private fun VisualHost(content: @Composable () -> Unit) {
+        LameTheme { Scaffold(containerColor = LameColors.canvas,
+            topBar = { LameModuleBar("Pembelian", {}) }) { insets ->
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().padding(insets)) { content() }
+        } }
+    }
     private fun workspace(provisional: Boolean = false): PurchaseWorkspace = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "purchase-ui-${newId()}.db"
@@ -37,9 +45,20 @@ class PurchaseScreenTest {
             PurchaseWorkspaceReader(db, repo).read(b, r.purchaseId)
         } finally { db.close(); context.deleteDatabase(name) }
     }
+    @Test fun receiptLayoutKeepsExactSegmentAndTotalVisible() {
+        val w = workspace()
+        compose.setContent { VisualHost { PurchasePage {
+            PurchaseSummary(w)
+            w.lines.forEach { PurchaseLine(w, it) }
+        } } }
+        compose.onNodeWithText("Rincian pembelian").assertIsDisplayed()
+        compose.waitForIdle(); id.lame.app.owner.captureA2("purchase-detail")
+        compose.onNodeWithText("Subtotal").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Harga final / kg").assertExists()
+    }
     @Test fun provisionalPriceBlocksReviewWithoutHidingReason() {
         val w = workspace(true)
-        compose.setContent { LameTheme { PurchasePage { PurchaseReviewScreen(w, false, { fail("provisional review") }, { fail("provisional finalization") }) } } }
+        compose.setContent { VisualHost { LameSheet("Review pembelian", {}) { PurchaseReviewScreen(w, false, { fail("provisional review") }, { fail("provisional finalization") }) } } }
         compose.waitForIdle(); id.lame.app.owner.captureA2("purchase-review")
         compose.onNodeWithText(purchaseProblem("PROVISIONAL_PRICE")).assertExists()
         compose.onNodeWithText("Periksa dan simpan tinjauan").performScrollTo().assertIsNotEnabled()
@@ -53,7 +72,7 @@ class PurchaseScreenTest {
     }
     @Test fun zeroPriceNeedsSpecificConsentAndHistoryIsVisible() {
         val w = workspace()
-        compose.setContent { LameTheme { PurchasePage { PriceEditor(w, w.lines[0].segment.id, false) { _, _, _, _ -> } } } }
+        compose.setContent { VisualHost { LameSheet("Harga pembelian", {}) { PriceEditor(w, w.lines[0].segment.id, false) { _, _, _, _ -> } } } }
         compose.onNodeWithContentDescription("Harga Rupiah per kg").performScrollTo().performTextReplacement("0")
         compose.onNodeWithText("Saya menyetujui harga nol untuk segmen ini").performScrollTo().assertIsDisplayed()
         compose.waitForIdle(); id.lame.app.owner.captureA2("purchase-price-zero")

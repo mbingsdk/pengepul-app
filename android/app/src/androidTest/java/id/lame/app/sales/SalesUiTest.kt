@@ -7,6 +7,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import id.lame.app.core.local.AppDatabase
 import id.lame.app.finance.openFinanceDb
@@ -15,6 +16,7 @@ import id.lame.app.sales.sync.*
 import id.lame.app.sales.ui.*
 import id.lame.app.ui.designsystem.LameTheme
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Job
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +32,12 @@ class SalesUiTest {
    model=SalesViewModel(repo,f){repo.verify(f.b,f);f.b};store.put("sales",model)
    compose.setContent{CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density,1.6f)){LameTheme{SalesScreen(model,true,{})}}}
    compose.waitUntil(10000){model.state.value.ready};block(db,repo,f)
-  }finally{compose.runOnUiThread{store.clear()};db.close();context.deleteDatabase(name)}
+  }finally{
+   val job = model.viewModelScope.coroutineContext[Job]
+   compose.runOnUiThread{store.clear()}
+   runBlocking { job?.join() }
+   db.close();context.deleteDatabase(name)
+  }
  }
  private fun settled(){compose.waitForIdle();compose.waitUntil(15000){!model.state.value.busy};compose.waitForIdle()}
  private fun click(text:String){compose.onNodeWithText(text).performScrollTo().assertIsDisplayed().assertIsEnabled().performClick();settled()}
@@ -48,7 +55,7 @@ class SalesUiTest {
  @Test fun customerAndDraftDependencyRemainOffline()=fixture{_,repo,f->
   click("Tambah pelanggan");input("Nama pelanggan","Toko Baru");input("Alamat","Jalan Pasar");input("Alasan","Pelanggan baru")
   click("Review catatan");click("Konfirmasi dan simpan");val c=runBlocking{repo.dao.operations(f.b).single()};assertEquals("CUSTOMER",c.kind);click("Selesai melihat catatan")
-  click("Siapkan penjualan Toko Baru");click("Wortel");click("Grade uji");input("Berat segmen 1 (kg)","1,003");input("Harga segmen 1 (Rp/kg)","1000");input("Alasan","Penjualan offline")
+  click("Siapkan penjualan Toko Baru");click("Pilih Komoditas segmen 1");click("Wortel");click("Pilih Grade segmen 1");click("Grade uji");input("Berat segmen 1 (kg)","1,003");input("Harga segmen 1 (Rp/kg)","1000");input("Alasan","Penjualan offline")
   click("Review catatan");compose.onNodeWithText("Konfirmasi dan simpan").performScrollTo().assertIsDisplayed();click("Konfirmasi dan simpan")
   assertEquals(2,runBlocking{repo.dao.operations(f.b).size});val draft=runBlocking{repo.dao.operations(f.b).single{it.kind=="DRAFT"}}
   assertEquals(listOf(SalesDependency("CUSTOMER",c.operationId)),salesJson.decodeFromString<List<SalesDependency>>(draft.dependencies));assertTrue(f.receipts.isEmpty());assertTrue(runBlocking{repo.dao.outbox(f.b).all{it.state=="PENDING"}})

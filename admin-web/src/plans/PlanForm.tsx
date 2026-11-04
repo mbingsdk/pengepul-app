@@ -99,7 +99,7 @@ export function PlanForm({
         </p>
         <p>{reason}</p>
         <p className="detail-note">
-          Menyimpan versi draft. Publikasi dan penggunaan paket belum tersedia.
+          Menyimpan draft. Paket belum ditawarkan sebelum publikasi disetujui.
         </p>
         <button className="button" onClick={() => onSave(token, draft, reason)}>
           Simpan draft paket
@@ -114,7 +114,7 @@ export function PlanForm({
     );
   return (
     <form
-      className="stack"
+      className="stack plan-editor"
       onSubmit={(e) => {
         e.preventDefault();
         try {
@@ -136,6 +136,8 @@ export function PlanForm({
         }
       }}
     >
+      <fieldset className="stack form-section">
+      <legend>Identitas paket</legend>
       <label>
         Kode paket
         <input
@@ -163,6 +165,9 @@ export function PlanForm({
           onChange={(e) => set('description', e.target.value)}
         />
       </label>
+      </fieldset>
+      <fieldset className="stack form-section">
+      <legend>Harga & periode</legend>
       <label>
         Harga IDR
         <input
@@ -206,6 +211,7 @@ export function PlanForm({
           />
         </label>
       )}
+      </fieldset>
       <h3>Batas kapasitas</h3>
       <LimitEditor
         label="Pengguna"

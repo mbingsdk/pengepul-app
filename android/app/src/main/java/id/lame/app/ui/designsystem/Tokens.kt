@@ -50,6 +50,7 @@ object LameSpacing {
 
 object LameRadius {
     const val pillPercent = 50
+    val key = 12.dp
     val small = 16.dp
     val medium = 20.dp
     val large = 24.dp
@@ -89,11 +90,13 @@ object LameTypography {
         TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.sp, lineHeight = height.sp, fontWeight = weight)
     val titleLarge = style(28, 36, FontWeight.Bold)
     val titleMedium = style(20, 28, FontWeight.Medium)
+    val workspaceTitle = style(23, 30, FontWeight.SemiBold)
+    val amount = style(32, 40, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
     val body = style(16, 24)
     val label = style(14, 20, FontWeight.Medium)
     val caption = style(12, 18)
     val numericHero = style(48, 56, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
-    val weighingDisplay = style(60, 68, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
+    val weighingDisplay = style(66, 74, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum")
     val numericTable = body.copy(fontFeatureSettings = "tnum")
     val monoMeta = caption.copy(fontFamily = FontFamily.Monospace)
     val material = Typography(

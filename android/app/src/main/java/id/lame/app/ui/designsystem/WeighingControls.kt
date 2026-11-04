@@ -25,7 +25,6 @@ fun LameWeightDisplay(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Berat bruto (kg)", style = LameTypography.caption, color = LameColors.textSecondary)
         BasicTextField(
             value, onValueChange,
             Modifier.fillMaxWidth().heightIn(min = LameSize.primaryTouch)
@@ -36,11 +35,12 @@ fun LameWeightDisplay(
             cursorBrush = SolidColor(LameColors.brand),
             decorationBox = { input ->
                 Box(contentAlignment = Alignment.Center) {
-                    if (value.isEmpty()) Text("0,000", style = LameTypography.weighingDisplay, color = LameColors.textSecondary)
+                    if (value.isEmpty()) Text("0,000", style = LameTypography.weighingDisplay, color = LameColors.textMuted)
                     input()
                 }
             },
         )
+        Text("Berat bruto · kg", style = LameTypography.caption, color = LameColors.textSecondary)
     }
 }
 
@@ -53,12 +53,13 @@ fun LameWeightKeypad(onKey: (String) -> Unit, enabled: Boolean, modifier: Modifi
                 keys.forEach { key ->
                     Surface(
                         onClick = { onKey(key) }, enabled = enabled,
-                        modifier = Modifier.weight(1f).heightIn(min = LameSize.touch).lameRaised(LameRadius.small),
-                        color = LameColors.canvas, shape = RoundedCornerShape(LameRadius.small),
+                        modifier = Modifier.weight(1f).heightIn(min = LameSize.touch).lameRaised(LameRadius.key),
+                        color = LameColors.canvas, shape = RoundedCornerShape(LameRadius.key),
                         border = BorderStroke(LameSize.stroke, LameColors.highlight),
                     ) {
                         Box(Modifier.padding(LameSpacing.small), contentAlignment = Alignment.Center) {
-                            Text(key, style = if (key == "Hapus") LameTypography.label else LameTypography.titleMedium)
+                            if (key == "Hapus") Icon(LameIcons.erase, "Hapus", Modifier.size(LameSize.icon))
+                            else Text(key, style = LameTypography.workspaceTitle)
                         }
                     }
                 }

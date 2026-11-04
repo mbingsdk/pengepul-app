@@ -86,6 +86,9 @@ export function DirectoryResult({
         {page.tenants.map((tenant) => (
           <tr key={tenant.id}>
             <th scope="row">
+              <div className="tenant-identity">
+              <span className="tenant-monogram" aria-hidden="true">{tenant.name.slice(0, 1).toUpperCase()}</span>
+              <div>
               <button
                 className="tenant-name"
                 onClick={() => onSelect?.(tenant.id)}
@@ -93,6 +96,8 @@ export function DirectoryResult({
                 {tenant.name}
               </button>
               <span className="tenant-id">{tenant.id.slice(0, 8)}</span>
+              </div>
+              </div>
             </th>
             <td className="column-timezone">{tenant.timezone}</td>
             <td>
@@ -121,9 +126,7 @@ export function TenantDetails({ tenant }: { tenant: Tenant }) {
   return (
     <div className="tenant-detail">
       <div className="detail-heading">
-        <span className="state-symbol">
-          <Icon name="business" />
-        </span>
+        <p className="eyebrow">Profil usaha</p>
         <h3>{tenant.name}</h3>
         <LifecycleChip status={tenant.lifecycle.status} />
       </div>

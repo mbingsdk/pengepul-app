@@ -34,15 +34,17 @@ private fun eventTitle(kind:String)=when(kind){
     var expanded by remember(s.view.report?.snapshot,s.date){mutableStateOf<String?>(null)}
     Scaffold(containerColor=LameColors.canvas,topBar={LameModuleBar("Laporan Harian",back)}){insets ->
         LazyColumn(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding(),contentPadding=PaddingValues(LameSpacing.medium),verticalArrangement=Arrangement.spacedBy(LameSpacing.medium)){
-            item {Text(if(s.closing)"Pemeriksaan Akhir Hari" else "Laporan Harian",style=LameTypography.titleLarge)}
+            item {Text(if(s.closing)"Pemeriksaan Akhir Hari" else "Laporan Harian",style=LameTypography.workspaceTitle)}
             item {LameTextField(s.date,date,"Tanggal (YYYY-MM-DD)",Modifier.fillMaxWidth(),error=if(validDailyDate(s.date))null else "Tanggal tidak valid")
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(LameSpacing.small)) {
                 LameSecondaryButton("Pilih tanggal",{
                     keyboard?.hide();val cal=Calendar.getInstance();val parts=s.date.split("-")
                     if(validDailyDate(s.date)){cal.set(parts[0].toInt(),parts[1].toInt()-1,parts[2].toInt())}
                     DatePickerDialog(context,{_,y,m,d->date(String.format(Locale.ROOT,"%04d-%02d-%02d",y,m+1,d))},cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH)).show()
-                },Modifier.fillMaxWidth())
+                })
+                LameButton("Muat laporan",{keyboard?.hide();refresh()},enabled=!s.busy && validDailyDate(s.date))
+                }
                 Text("Tanggal memakai zona waktu usaha pada laporan. Pilihan awal mengikuti tanggal HP.",style=LameTypography.caption)
-                LameButton("Muat laporan",{keyboard?.hide();refresh()},Modifier.fillMaxWidth(),!s.busy && validDailyDate(s.date))
                 if(s.busy){Text("Memuat laporan...")}
                 s.view.problem?.let {Text(when(it){"ACCESS_REQUIRED"->"Akses diperlukan. Periksa izin modul.";"INVALID_DATE"->"Tanggal tidak valid";"OFFLINE"->"Laporan memerlukan koneksi. Tidak ada laporan lama yang ditampilkan.";else->"Laporan belum dapat diverifikasi. Coba muat kembali."},color=LameColors.warningText)}
             }
@@ -50,9 +52,9 @@ private fun eventTitle(kind:String)=when(kind){
             if(report!=null){
                 item {LameStatusChip("Laporan berhasil dimuat",status=LameStatus.Success)
                     Text("${report.date} | ${report.timezone}");Text("Diamati: ${report.observed}",style=LameTypography.caption)
-                    Text("Rekonstruksi kejadian server, bukan saldo historis akhir hari. Hari belum ditutup.")
-                    Text("Antrean offline dari HP lain mungkin belum tercatat server.",color=LameColors.warningText)
-                    Text("Bukan laba rugi, arus kas resmi, atau saldo kas fisik. Kasbon dan penerapannya ditampilkan terpisah.",style=LameTypography.caption)
+                    Text("Rekonstruksi kejadian server, bukan saldo historis akhir hari. Hari belum ditutup.",style=LameTypography.label)
+                    Text("Antrean offline dari HP lain mungkin belum tercatat server.",color=LameColors.warningText,style=LameTypography.caption)
+                    LameAuditDetails { Text("Bukan laba rugi, arus kas resmi, atau saldo kas fisik. Kasbon dan penerapannya ditampilkan terpisah.",style=LameTypography.caption) }
                     LameSecondaryButton(if(s.closing)"Kembali ke laporan" else "Pemeriksaan Akhir Hari",closing,Modifier.fillMaxWidth())
                 }
                 ownerTitles.forEach { (key,title)->
@@ -63,10 +65,10 @@ private fun eventTitle(kind:String)=when(kind){
                         if(section.events.isEmpty()) item {Text("Tidak ada kejadian server pada tanggal ini.")}
                         items(section.totals){ t ->
                             Column {Text(eventTitle(t.event),style=LameTypography.label)
-                                Text("${t.count} ${if(key=="inventory")"movement" else "kejadian"}")
-                                t.rupiah?.let{Text(dailyMoney(it),style=LameTypography.numericTable)}
-                                t.grams?.let{Text("${inventoryKg(it)}",style=LameTypography.numericTable)}
-                                t.commodity?.let{Text("Komoditas $it | Grade ${t.grade}",style=LameTypography.caption)}
+                                LameFact("${if(key=="inventory")"Perubahan stok" else "Kejadian"}", t.count.toString())
+                                t.rupiah?.let{Text(dailyMoney(it),style=LameTypography.titleLarge.copy(fontFeatureSettings="tnum"))}
+                                t.grams?.let{Text(inventoryKg(it),style=LameTypography.titleLarge.copy(fontFeatureSettings="tnum"))}
+                                t.commodity?.let{Text("Komoditas ${it.takeLast(8)} · Grade ${t.grade?.takeLast(8)}",style=LameTypography.caption)}
                             }
                         }
                         if(section.events.isNotEmpty())item {LameSecondaryButton(if(expanded==key)"Sembunyikan rincian $title" else "Rincian $title",{expanded=if(expanded==key)null else key},Modifier.fillMaxWidth())}

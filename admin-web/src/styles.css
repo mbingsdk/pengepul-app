@@ -1016,6 +1016,135 @@ textarea {
   border-top: var(--stroke) solid var(--color-border);
   padding: var(--space-5) 0;
 }
+
+/* V1.1: one operational rhythm across directory, approvals, catalog and billing. */
+.page-heading .eyebrow {
+  color: var(--color-primary-pressed);
+  margin-bottom: var(--space-2);
+}
+.page-heading h1 + p {
+  margin-top: var(--space-2);
+  font: var(--type-label);
+}
+.tenant-table td {
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+.tenant-table tbody tr:hover {
+  background: var(--color-surface-soft);
+}
+.tenant-table td .button {
+  box-shadow: none;
+  background: transparent;
+  color: var(--color-primary-pressed);
+}
+.tenant-id {
+  font: var(--type-mono-meta);
+  color: var(--color-text-muted);
+}
+.panel-scroll > .stack > section,
+.panel-scroll .decision-form {
+  border-top: var(--stroke) solid var(--color-border);
+  padding-top: var(--space-5);
+}
+.panel-scroll dl {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr);
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+.panel-scroll dl dd {
+  margin: 0;
+}
+.panel-scroll dl dt {
+  color: var(--color-text-secondary);
+  font: var(--type-caption);
+}
+.panel-scroll .mono {
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+}
+.panel-scroll fieldset {
+  min-width: 0;
+  border: 0;
+  border-top: var(--stroke) solid var(--color-border);
+  padding: var(--space-5) 0 0;
+  margin: 0;
+}
+.panel-scroll legend {
+  padding: 0 var(--space-2) 0 0;
+  font: var(--type-label);
+  font-weight: 600;
+}
+.panel-scroll input,
+.panel-scroll select,
+.panel-scroll textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.decision-form > .button,
+.plan-editor > .button {
+  align-self: stretch;
+}
+.billing-surface {
+  gap: 0;
+}
+@media (max-width: 600px) {
+  .panel-scroll dl {
+    grid-template-columns: minmax(5rem, 1fr) minmax(0, 2fr);
+  }
+  .billing-table {
+    min-width: 0;
+  }
+  .billing-table th:nth-child(2),
+  .billing-table td:nth-child(2) {
+    display: none;
+  }
+  .billing-table th:last-child {
+    width: auto;
+  }
+  .billing-table td:last-child .button {
+    white-space: normal;
+  }
+  .billing-table,
+  .billing-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .billing-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .billing-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: var(--space-4);
+    border-bottom: var(--stroke) solid var(--color-border);
+  }
+  .billing-table tbody th,
+  .billing-table tbody td {
+    width: auto;
+    padding: var(--space-2) 0;
+    border: 0;
+  }
+  .billing-table tbody th,
+  .billing-table td:last-child {
+    grid-column: 1 / -1;
+  }
+  .billing-table td:nth-child(3)::before {
+    content: 'Sisa tagihan';
+    display: block;
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-1);
+  }
+  .billing-table td:last-child .button {
+    width: 100%;
+  }
+}
 .detail-disclosure summary {
   cursor: pointer;
   font: var(--type-label);

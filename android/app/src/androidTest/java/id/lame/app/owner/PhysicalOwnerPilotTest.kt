@@ -180,7 +180,7 @@ class PhysicalOwnerPilotTest {
         compose.waitForIdle()
     }
     private fun nav(text: String) {
-        compose.onNode(hasText(text) and hasClickAction()).let { if(!it.isDisplayed()) it.performScrollTo();it.performClick() };compose.waitForIdle()
+        compose.onAllNodes(hasText(text) and hasClickAction()).onLast().let { if(!it.isDisplayed()) it.performScrollTo();it.performClick() };compose.waitForIdle()
     }
     private fun financeModel(b:String) = androidx.lifecycle.ViewModelProvider(activity)["finance-$b",id.lame.app.finance.ui.FinanceViewModel::class.java]
     private fun shot(name: String) {
@@ -356,8 +356,8 @@ class PhysicalOwnerPilotTest {
         click("Perbarui stok dan katalog");compose.waitUntil(30_000){!model.state.value.busy && model.state.value.workspace?.snapshot!=null}
         click("Wortel A25 Uji · Campur A25 Uji");waitText("Riwayat perubahan stok")
         click("Catat susut");compose.waitUntil(15_000){model.state.value.form!=null && !model.state.value.busy}
-        click(label("Wortel A25 Uji"));compose.waitUntil(15_000){model.state.value.form?.commodityId?.isNotBlank()==true && !model.state.value.busy}
-        click(label("Campur A25 Uji"));compose.waitUntil(15_000){model.state.value.form?.sourceGradeId?.isNotBlank()==true && !model.state.value.busy}
+        click("Pilih Komoditas");click(label("Wortel A25 Uji"));compose.waitUntil(15_000){model.state.value.form?.commodityId?.isNotBlank()==true && !model.state.value.busy}
+        click("Pilih Grade sumber");click(label("Campur A25 Uji"));compose.waitUntil(15_000){model.state.value.form?.sourceGradeId?.isNotBlank()==true && !model.state.value.busy}
         compose.onNodeWithContentDescription("Berat hilang (kg)").performScrollTo().performClick().performTextReplacement("0,123")
         compose.waitUntil(15_000){model.state.value.form?.inputKg=="0,123"}
         compose.onNodeWithContentDescription("Alasan").performScrollTo().performTextReplacement("Rusak disposable A25")
@@ -382,7 +382,7 @@ class PhysicalOwnerPilotTest {
         container.weighingRepository.enroll(workspace)
         container.deviceCredentials.save(auth.removePrefix("Bearer "))
         container.weighingSync.flush()
-        launch();waitText("Ringkasan Operasional");nav("Transaksi");click("Lihat detail Timbang")
+        launch();waitText("Ringkasan Operasional");nav("Transaksi");nav("Timbang");click("Lihat detail Timbang")
         waitText("Selamat bekerja")
         val model=androidx.lifecycle.ViewModelProvider(activity)[id.lame.app.weighing.ui.WeighingViewModel::class.java]
         compose.waitUntil(15_000){model.state.value.ready}
@@ -426,7 +426,7 @@ class PhysicalOwnerPilotTest {
         val s=dao.sessionsFlow(b).first().single()
         check(s.state=="IN_PROGRESS" && dao.entries(b,s.id).map{it.netWeightGrams}==listOf(500L,503L,10L))
         check(dao.corrections(b,s.id).isEmpty()) { "Do not repeat an existing correction" }
-        launch();waitText("Ringkasan Operasional");nav("Transaksi");click("Lihat detail Timbang")
+        launch();waitText("Ringkasan Operasional");nav("Transaksi");nav("Timbang");click("Lihat detail Timbang")
         waitText("Selamat bekerja");click("Lanjutkan sesi terakhir");waitText("Simpan")
         val model=androidx.lifecycle.ViewModelProvider(activity)[id.lame.app.weighing.ui.WeighingViewModel::class.java]
         compose.waitUntil(15_000){model.state.value.sessions.size==1 && model.state.value.entries.size==3 && !model.busy.value}
@@ -523,7 +523,7 @@ class PhysicalOwnerPilotTest {
     }
     @Test fun largeFontPopupBackAndNavigation() = runBlocking {
         isolated();launch();waitText("Beranda Pemilik");shot("owner-large")
-        click("Tentang");waitText("Tentang ringkasan")
+        compose.onNodeWithContentDescription("Tentang").performClick();waitText("Tentang ringkasan")
         val identity=container.ownerRepository.identities().single()
         compose.onNodeWithText("Usaha ${identity.business}\nPengguna ${identity.actor}").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Tutup").assertIsDisplayed();shot("popup-large")

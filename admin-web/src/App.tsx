@@ -97,7 +97,7 @@ export function App() {
           </div>
           <span className="operator-label">
             <Icon name="shield" />
-            Area operator
+            Operator platform
           </span>
         </header>
         <main id="main" tabIndex={-1}>

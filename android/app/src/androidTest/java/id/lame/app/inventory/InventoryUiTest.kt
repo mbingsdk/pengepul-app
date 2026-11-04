@@ -52,12 +52,21 @@ class InventoryUiTest {
 
     @Test fun sortingLargeFontKeyboardOfflineDoubleTapAndRecovery() = fixture { db, repo, f ->
         compose.onNodeWithText("Stok terakhir diketahui").assertExists()
-        click("Catat sortir"); click("Wortel"); click("Campur")
+        click("Catat sortir"); click("Pilih Komoditas"); click("Wortel"); click("Pilih Grade sumber"); click("Campur")
         input("Berat masuk (kg)", "10")
-        click("Tambah grade hasil")
+        click("Tambah grade hasil"); click("Pilih Grade hasil 1")
         compose.onAllNodesWithText("Pilihan").onLast().performScrollTo().performClick(); settled()
         input("Hasil 1 (kg)", "9"); input("Susut proses (kg)", "1"); input("Alasan", "Sortir diperiksa")
+        val draft = model.state.value.form!!
+        assertEquals(f.commodity, draft.commodityId)
+        assertEquals(f.source, draft.sourceGradeId)
+        assertEquals("10", draft.inputKg)
+        assertEquals("1", draft.lossKg)
+        val selectedOutputs = inventoryJson.decodeFromString<List<InventoryDraftOutput>>(draft.outputs)
+        assertEquals(f.output, selectedOutputs.single().gradeId)
+        assertEquals("9", selectedOutputs.single().kilograms)
         click("Review catatan")
+        assertEquals(model.state.value.error, "REVIEW", model.state.value.form?.stage)
         compose.onNodeWithText("Konfirmasi dan simpan").performScrollTo().assertIsDisplayed()
         compose.runOnUiThread { model.confirm(); model.confirm() }; settled()
         assertEquals(1, runBlocking { repo.dao.operations(f.b).size })
@@ -79,7 +88,7 @@ class InventoryUiTest {
         click("Daftar stok")
     }
     @Test fun shrinkageConflictExpiryAndRevocation() = fixture { db, repo, f ->
-        click("Catat susut"); click("Wortel"); click("Campur")
+        click("Catat susut"); click("Pilih Komoditas"); click("Wortel"); click("Pilih Grade sumber"); click("Campur")
         input("Berat hilang (kg)", "0,001"); input("Alasan", "Rusak")
         click("Review catatan"); click("Konfirmasi dan simpan")
         assertEquals(1L, runBlocking { repo.dao.operations(f.b).single().inputGrams })
@@ -113,7 +122,7 @@ class InventoryUiTest {
         }
         compose.onNodeWithText("Stok terakhir diketahui").assertDoesNotExist()
         compose.onNodeWithText("Catat sortir").assertDoesNotExist()
-        click("Catat susut"); click("Wortel"); click("Campur")
+        click("Catat susut"); click("Pilih Komoditas"); click("Wortel"); click("Pilih Grade sumber"); click("Campur")
         input("Berat hilang (kg)", "999"); input("Alasan", "Server memeriksa")
         click("Review catatan")
         // Hidden cache cannot disclose availability through validation errors either.

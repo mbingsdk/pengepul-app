@@ -143,13 +143,19 @@ fun LameStatusChip(label: String, modifier: Modifier = Modifier, status: LameSta
 @Composable
 fun LameTopBar(onAbout: () -> Unit) {
     Surface(color = LameColors.canvas) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = LameSpacing.large, vertical = LameSpacing.small),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            LameWordmark(Modifier.width(LameSize.headerBrand))
-            TextButton(onAbout, Modifier.heightIn(min = LameSize.touch),
-                colors = ButtonDefaults.textButtonColors(contentColor = LameColors.textPrimary)) {
-                Text(stringResource(R.string.about_short))
+        Column {
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = LameSpacing.comfortable, vertical = LameSpacing.small),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LameSpacing.compact)) {
+                LameMark()
+                Column(Modifier.weight(1f)) {
+                    Text("LAME", style = LameTypography.label)
+                    Text("Pemilik / Admin", style = LameTypography.caption, color = LameColors.textSecondary)
+                }
+                IconButton(onAbout, Modifier.size(LameSize.touch).lameRaised(LameRadius.small)) {
+                    Icon(LameIcons.info, stringResource(R.string.about_short), tint = LameColors.brand)
+                }
             }
+            HorizontalDivider(color = LameColors.border)
         }
     }
 }

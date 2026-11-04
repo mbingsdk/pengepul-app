@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -130,15 +131,15 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
         offset = Offset((offset.x + pan.x).coerceIn(-viewport.width * (zoom - 1) / 2, viewport.width * (zoom - 1) / 2),
             (offset.y + pan.y).coerceIn(-viewport.height * (zoom - 1) / 2, viewport.height * (zoom - 1) / 2))
     }
-    Scaffold(containerColor = LameColors.canvas) { insets ->
+    Scaffold(containerColor = LameColors.canvas, topBar = { LameModuleBar("Pratinjau Nota", back) }) { insets ->
         Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding()
             .verticalScroll(rememberScrollState()).padding(LameSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(LameSpacing.medium)) {
-            LameSecondaryButton("Kembali", back, Modifier.fillMaxWidth())
-            Text("Pratinjau Nota", style = LameTypography.titleLarge)
-            Text(ref.kind.title, style = LameTypography.titleMedium)
-            Text("Sumber ${ref.source}", style = LameTypography.caption)
-            ref.version?.let { Text("Versi $it", style = LameTypography.caption) }
+            Text(ref.kind.title, style = LameTypography.workspaceTitle)
+            LameAuditDetails {
+                Text("Sumber ${ref.source}", style = LameTypography.caption)
+                ref.version?.let { Text("Versi $it", style = LameTypography.caption) }
+            }
             if (state.busy) Text("Memuat dokumen terotorisasi…")
             state.error?.let { Text(documentProblem(it), color = LameColors.danger) }
             state.message?.let { Text(it, color = LameColors.info) }
@@ -147,11 +148,6 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
                 LameSecondaryButton("Coba lagi", retry, Modifier.fillMaxWidth(), !state.busy)
             } else {
                 Text("Halaman ${state.page + 1} dari ${state.pages}", style = LameTypography.label)
-                LameSecondaryButton("Halaman sebelumnya", { page(state.page - 1) }, Modifier.fillMaxWidth(), !state.busy && state.page > 0)
-                LameSecondaryButton("Halaman berikutnya", { page(state.page + 1) }, Modifier.fillMaxWidth(), !state.busy && state.page + 1 < state.pages)
-                LameSecondaryButton("Perbesar", { zoom = (zoom + .5f).coerceAtMost(4f) }, Modifier.fillMaxWidth(), zoom < 4f)
-                LameSecondaryButton("Ukuran awal", { zoom = 1f; offset = Offset.Zero }, Modifier.fillMaxWidth())
-                Text("Zoom ${(zoom * 100).toInt()}%. Cubit untuk memperbesar, geser untuk melihat rincian.")
                 Box(Modifier.fillMaxWidth().aspectRatio(state.bitmap.width.toFloat() / state.bitmap.height)
                     .clipToBounds().testTag("document-page").onSizeChanged { viewport = it }
                     .transformable(transform, canPan = { zoom > 1f })) {
@@ -159,6 +155,15 @@ fun DocumentScreen(ref: DocumentRef, state: DocumentState, retry: () -> Unit, pa
                         scaleX = zoom; scaleY = zoom; translationX = offset.x; translationY = offset.y
                     })
                 }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton({ page(state.page - 1) }, enabled = !state.busy && state.page > 0) { Text("Halaman sebelumnya") }
+                    TextButton({ page(state.page + 1) }, enabled = !state.busy && state.page + 1 < state.pages) { Text("Halaman berikutnya") }
+                }
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton({ zoom = (zoom + .5f).coerceAtMost(4f) }, enabled = zoom < 4f) { Text("Perbesar") }
+                    TextButton({ zoom = 1f; offset = Offset.Zero }) { Text("Ukuran awal") }
+                }
+                Text("Zoom ${(zoom * 100).toInt()}%. Cubit untuk memperbesar, geser untuk melihat rincian.")
                 Text("Salinan yang disimpan atau dibagikan keluar aplikasi tidak dapat dicabut oleh Lame.")
                 Text("Nota bukan konfirmasi transfer bank, bukti seluruh utang lunas, atau invoice resmi.")
                 LameButton("Simpan PDF", save, Modifier.fillMaxWidth(), !state.busy)
