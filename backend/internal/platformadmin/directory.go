@@ -13,6 +13,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -101,7 +102,7 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 	if !validToken(token) {
 		return empty, ErrAccess
 	}
-	after, e := q.validate()
+	_, e := q.validate()
 	if e != nil {
 		return empty, e
 	}
@@ -114,7 +115,30 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 	if e != nil {
 		return empty, e
 	}
-	out := Page{Tenants: []Tenant{}, AccessExpiresAt: access.expiry}
+	out, e := ReadDirectory(ctx, tx, q)
+	if e != nil {
+		return empty, e
+	}
+	out.AccessExpiresAt = access.expiry
+	now, e := finishRead(ctx, tx, access, "")
+	if e != nil {
+		return empty, e
+	}
+	if out.ObservedAt.IsZero() {
+		out.ObservedAt = now
+	}
+	return out, nil
+}
+
+// ReadDirectory shares only the sanitized query. Caller must authorize and audit
+// within the same transaction before releasing any result. It never commits.
+func ReadDirectory(ctx context.Context, tx pgx.Tx, q Query) (Page, error) {
+	var empty Page
+	after, e := q.validate()
+	if e != nil {
+		return empty, e
+	}
+	out := Page{Tenants: []Tenant{}}
 	// This single statement gives items and observed_at one PostgreSQL snapshot.
 	rows, e := tx.Query(ctx, `SELECT b.id::text,b.name,b.timezone,b.created_at,
  l.status,l.revision,l.recorded_at,l.origin,statement_timestamp()
@@ -144,12 +168,6 @@ func (s Store) List(ctx context.Context, token string, q Query) (Page, error) {
 		out.Tenants = out.Tenants[:q.Limit]
 		out.NextCursor = nextCursor(out.Tenants[q.Limit-1].ID, q.Search, q.Status)
 	}
-	now, e := finishRead(ctx, tx, access, "")
-	if e != nil {
-		return empty, e
-	}
-	if out.ObservedAt.IsZero() {
-		out.ObservedAt = now
-	}
+
 	return out, nil
 }

@@ -1,4 +1,6 @@
 ﻿import { useState } from 'react';
+import { AuthApp } from './auth/AuthApp';
+import './auth/auth.css';
 import { Approvals } from './approvals/Approvals';
 import { PlanCatalog } from './plans/PlanCatalog';
 import { Billing } from './billing/Billing';
@@ -43,6 +45,13 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
 export function App() {
   const location = useLocation();
   const [navigationOpen, setNavigationOpen] = useState(false);
+  if (
+    location.pathname === '/' ||
+    location.pathname === '/login' ||
+    location.pathname === '/forgot-password' ||
+    location.pathname.startsWith('/platform')
+  )
+    return <AuthApp />;
   return (
     <div className="admin-shell">
       <a className="skip-link" href="#main">

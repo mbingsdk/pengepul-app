@@ -1,0 +1,25 @@
+.auth-form {
+  max-width: 640px;
+}
+.auth-identity {
+  display: grid;
+  gap: var(--space-2);
+}
+.auth-identity dt {
+  font-weight: 600;
+}
+.auth-identity dd {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+.auth-mobile-nav {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .auth-mobile-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+}
