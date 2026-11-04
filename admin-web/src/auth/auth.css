@@ -23,3 +23,34 @@
     margin-bottom: var(--space-6);
   }
 }
+
+.auth-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-4, 16px);
+}
+.auth-confirm {
+  display: flex;
+  align-items: start;
+  gap: var(--space-3, 12px);
+}
+.auth-confirm input {
+  width: auto;
+  min-height: auto;
+  flex: 0 0 auto;
+}
+.auth-tenant-detail {
+  border-block: 1px solid var(--color-border);
+  padding-block: var(--space-4, 16px);
+}
+.tenant-name-button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+}

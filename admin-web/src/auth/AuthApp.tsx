@@ -4,6 +4,7 @@ import { LameBrand } from '../design-system/components';
 import { authMessage, authRequest, type Session } from './api';
 import { Profile, Recovery } from './ContactForms';
 import { AccountDirectory } from './AccountDirectory';
+import { Applications } from './Onboarding';
 
 export function AuthApp() {
   const [session, setSession] = useState<Session | null>(null);
@@ -90,6 +91,7 @@ export function AuthApp() {
         <nav className="main-navigation" aria-label="Navigasi akun">
           <Link to="/platform">Ringkasan</Link>
           <Link to="/platform/tenants">Daftar Usaha</Link>
+          <Link to="/platform/applications">Pengajuan Usaha</Link>
           <Link to="/platform/profile">Profil & keamanan</Link>
         </nav>
         <div className="sidebar-footer">
@@ -110,6 +112,7 @@ export function AuthApp() {
           <nav className="auth-mobile-nav" aria-label="Navigasi akun ringkas">
             <Link to="/platform">Ringkasan</Link>
             <Link to="/platform/tenants">Usaha</Link>
+            <Link to="/platform/applications">Pengajuan</Link>
             <Link to="/platform/profile">Profil</Link>
           </nav>
           {problem && <p role="alert">{problem}</p>}
@@ -124,8 +127,16 @@ export function AuthApp() {
               onSession={setSession}
               onLogout={() => void logout(true)}
             />
+          ) : location.pathname === '/platform/applications' ? (
+            <Applications
+              key={session.account.permissions.join()}
+              session={session}
+            />
           ) : location.pathname === '/platform/tenants' ? (
-            <AccountDirectory session={session} />
+            <AccountDirectory
+              key={session.account.permissions.join()}
+              session={session}
+            />
           ) : (
             <section className="stack">
               <div className="page-heading">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CreateBusiness, Invitations } from './Onboarding';
 import { authMessage, authRequest, type Session } from './api';
 type TenantPage = {
   tenants: {
@@ -17,6 +18,9 @@ export function AccountDirectory({ session }: { session: Session }) {
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [detail, setDetail] = useState('');
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     let current = true;
@@ -46,7 +50,7 @@ export function AccountDirectory({ session }: { session: Session }) {
       current = false;
       controller.abort();
     };
-  }, [query, cursor, session.session_id]);
+  }, [query, cursor, session.session_id, revision]);
   return (
     <section className="stack">
       <div className="page-heading">
@@ -56,6 +60,30 @@ export function AccountDirectory({ session }: { session: Session }) {
           <p>Identitas dan status administratif.</p>
         </div>
       </div>
+      {session.account.permissions.includes('platform.tenants.create') &&
+        session.account.permissions.includes('platform.owners.invite') && (
+          <button className="button" onClick={() => setAdding(!adding)}>
+            {adding ? 'Kembali ke direktori' : 'Tambah Usaha'}
+          </button>
+        )}
+      {adding && (
+        <CreateBusiness
+          session={session}
+          onCreated={(r) => {
+            setAdding(false);
+            setDetail(r.business_id!);
+            setRevision((v) => v + 1);
+          }}
+        />
+      )}
+      {detail && (
+        <aside className="auth-tenant-detail">
+          <button className="button secondary" onClick={() => setDetail('')}>
+            Tutup rincian
+          </button>
+          <Invitations key={detail} session={session} business={detail} />
+        </aside>
+      )}
       <form
         className="directory-toolbar"
         onSubmit={(e) => {
@@ -91,7 +119,12 @@ export function AccountDirectory({ session }: { session: Session }) {
                 {page.tenants.map((t) => (
                   <tr key={t.id}>
                     <th scope="row">
-                      {t.name}
+                      <button
+                        className="tenant-name-button"
+                        onClick={() => setDetail(t.id)}
+                      >
+                        {t.name}
+                      </button>
                       <span className="tenant-id">{t.id}</span>
                     </th>
                     <td>{t.timezone}</td>

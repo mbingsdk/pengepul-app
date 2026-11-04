@@ -60,7 +60,13 @@ func TestAuthBrowserHarness(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	e = json.NewEncoder(file).Encode(map[string]string{"database_url": uri.String(), "api": server.URL, "test_key": nonce, "password": secret()})
+	password := secret()
+	if os.Getenv("AUTH_BROWSER_ONBOARDING") == "true" {
+		if _, e = s.Bootstrap(context.Background(), "owner-auth2@example.test", "+628123456789", password); e != nil {
+			t.Fatal(e)
+		}
+	}
+	e = json.NewEncoder(file).Encode(map[string]string{"database_url": uri.String(), "api": server.URL, "test_key": nonce, "password": password})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -80,4 +86,12 @@ func TestAuthBrowserHarness(t *testing.T) {
 	if e = pool.QueryRow(context.Background(), `SELECT count(*) FROM weighing_devices`).Scan(&count); e != nil || count != 0 {
 		t.Fatal("AUTH-1 issued module devices", count, e)
 	}
+	if os.Getenv("AUTH_BROWSER_ONBOARDING") == "true" {
+		for table, want := range map[string]int{"businesses": 2, "memberships": 2, "auth_invitation_activations": 1, "auth_business_applications": 1, "auth_application_decisions": 1, "auth_onboarding_operations": 4} {
+			if e = pool.QueryRow(context.Background(), "SELECT count(*) FROM "+table).Scan(&count); e != nil || count != want {
+				t.Fatalf("%s count %d want %d: %v", table, count, want, e)
+			}
+		}
+	}
+
 }

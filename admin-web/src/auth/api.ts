@@ -50,6 +50,10 @@ export async function authRequest<T>(
 }
 export function authMessage(error: unknown): string {
   if (error instanceof AuthError) {
+    if (error.code === 'STEP_UP_REQUIRED')
+      return 'Verifikasi tindakan terlebih dahulu; kode berlaku 5 menit.';
+    if (error.code === 'CONFLICT')
+      return 'Data atau hasil operasi tidak cocok. Periksa catatan yang sudah ada; jangan membuat pengganti.';
     if (error.code === 'ACCESS_REQUIRED')
       return 'Tidak dapat memverifikasi akses. Periksa data masuk atau masuk kembali.';
     if (error.code === 'TRY_LATER')

@@ -23,9 +23,10 @@ func (BlockedDelivery) Available(string) bool                              { ret
 func (BlockedDelivery) Send(context.Context, string, string, string) error { return ErrDelivery }
 
 type ChallengeRequest struct {
-	Purpose string `json:"purpose"`
-	Channel string `json:"channel"`
-	Contact string `json:"contact"`
+	Purpose    string `json:"purpose"`
+	Channel    string `json:"channel"`
+	Contact    string `json:"contact"`
+	ResourceID string `json:"resource_id,omitempty"`
 }
 type ChallengeResult struct {
 	ID       string `json:"challenge_id"`
@@ -42,6 +43,9 @@ func (s Store) Challenge(ctx context.Context, in ChallengeRequest, token, client
 	if len(s.ChallengeKey) != 32 {
 		return out, ErrDelivery
 	}
+	if in.Purpose != "INVITATION" && in.ResourceID != "" {
+		return out, ErrInvalid
+	}
 	if in.Channel != "EMAIL" && in.Channel != "WHATSAPP" {
 		return out, ErrInvalid
 	}
@@ -55,7 +59,7 @@ func (s Store) Challenge(ctx context.Context, in ChallengeRequest, token, client
 	if e := s.limit(ctx, "challenge-ip:"+ip, 30); e != nil {
 		return out, e
 	}
-	if in.Purpose == "LOGIN" || in.Purpose == "RESET_PASSWORD" {
+	if in.Purpose == "LOGIN" || in.Purpose == "RESET_PASSWORD" || in.Purpose == "REGISTER" {
 		contact := in.Contact
 		var e error
 		if in.Channel == "EMAIL" {
@@ -80,6 +84,28 @@ func (s Store) Challenge(ctx context.Context, in ChallengeRequest, token, client
 	var account, destination string
 	var protectedSession Session
 	switch in.Purpose {
+	case "INVITATION":
+		if in.Channel != "WHATSAPP" || !validID(in.ResourceID) {
+			return out, ErrInvalid
+		}
+		e = tx.QueryRow(ctx, `SELECT a.id::text,a.phone FROM auth_owner_invitations i JOIN auth_accounts a ON a.id=i.account_id WHERE i.id=$1 AND i.expires_at>clock_timestamp() AND a.disabled_at IS NULL AND NOT EXISTS(SELECT 1 FROM auth_invitation_activations WHERE invitation_id=i.id) FOR UPDATE OF a`, in.ResourceID).Scan(&account, &destination)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return out, nil
+		}
+		if e != nil {
+			return out, e
+		}
+	case "REGISTER":
+		if in.Channel != "WHATSAPP" {
+			return out, ErrInvalid
+		}
+		e = tx.QueryRow(ctx, `SELECT id::text,phone FROM auth_accounts WHERE phone=$1 AND kind='TENANT' AND disabled_at IS NULL FOR UPDATE`, in.Contact).Scan(&account, &destination)
+		if errors.Is(e, pgx.ErrNoRows) {
+			return out, nil
+		}
+		if e != nil {
+			return out, e
+		}
 	case "LOGIN", "RESET_PASSWORD":
 		// A login challenge never verifies an unverified contact implicitly.
 		e = tx.QueryRow(ctx, `SELECT id::text,CASE WHEN $2='EMAIL' THEN email ELSE phone END FROM auth_accounts
@@ -142,7 +168,7 @@ func (s Store) Challenge(ctx context.Context, in ChallengeRequest, token, client
 	if _, e = tx.Exec(ctx, `UPDATE auth_challenges SET consumed_at=clock_timestamp() WHERE account_id=$1 AND purpose=$2 AND consumed_at IS NULL`, account, in.Purpose); e != nil {
 		return out, e
 	}
-	if _, e = tx.Exec(ctx, `INSERT INTO auth_challenges(id,account_id,purpose,channel,destination,code_hash,expires_at,delivery) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()+interval '5 minutes',$7)`, out.ID, account, in.Purpose, in.Channel, destination, s.codeHash(out.ID, code), out.Delivery); e != nil {
+	if _, e = tx.Exec(ctx, `INSERT INTO auth_challenges(id,account_id,purpose,channel,destination,code_hash,expires_at,delivery,invitation_id) VALUES($1,$2,$3,$4,$5,$6,clock_timestamp()+interval '5 minutes',$7,NULLIF($8,'')::uuid)`, out.ID, account, in.Purpose, in.Channel, destination, s.codeHash(out.ID, code), out.Delivery, in.ResourceID); e != nil {
 		return out, e
 	}
 	if e = audit(ctx, tx, account, "CHALLENGE_REQUESTED", out.ID, in.Purpose); e != nil {
@@ -224,7 +250,7 @@ func (s Store) Verify(ctx context.Context, in VerifyRequest, token, client, csrf
 		return nil, ErrAccess
 	}
 	var sess Session
-	if purpose != "LOGIN" && purpose != "RESET_PASSWORD" {
+	if purpose != "LOGIN" && purpose != "RESET_PASSWORD" && purpose != "INVITATION" && purpose != "REGISTER" {
 		sess, e = authorize(ctx, tx, token, client, csrf, true)
 		if e != nil || sess.Account.ID != account {
 			return nil, ErrAccess
@@ -232,6 +258,25 @@ func (s Store) Verify(ctx context.Context, in VerifyRequest, token, client, csrf
 	}
 	var result *Session
 	switch purpose {
+	case "REGISTER", "INVITATION":
+		if purpose == "INVITATION" {
+			var live bool
+			if e = tx.QueryRow(ctx, `SELECT i.expires_at>clock_timestamp() AND i.account_id=$2 FROM auth_owner_invitations i JOIN auth_challenges c ON c.invitation_id=i.id WHERE c.id=$1`, in.ID, account).Scan(&live); e != nil || !live {
+				return nil, ErrAccess
+			}
+		}
+		tag, err := tx.Exec(ctx, `UPDATE auth_accounts SET phone_verified_at=COALESCE(phone_verified_at,clock_timestamp()) WHERE id=$1 AND kind='TENANT' AND phone=$2`, account, destination)
+		if err != nil {
+			return nil, err
+		}
+		if tag.RowsAffected() != 1 {
+			return nil, ErrAccess
+		}
+		created, err := newSession(ctx, tx, account, client, nil)
+		if err != nil {
+			return nil, err
+		}
+		result = &created
 	case "VERIFY_PHONE":
 		tag, err := tx.Exec(ctx, `UPDATE auth_accounts SET phone_verified_at=clock_timestamp() WHERE id=$1 AND phone=$2`, account, destination)
 		if err != nil {
@@ -241,6 +286,20 @@ func (s Store) Verify(ctx context.Context, in VerifyRequest, token, client, csrf
 			return nil, ErrAccess
 		}
 	case "VERIFY_EMAIL":
+		if in.Password != "" {
+			hash, err := HashPassword(in.Password)
+			if err != nil {
+				return nil, err
+			}
+			// Contact proof can establish an initial password, never silently replace one.
+			tag, err := tx.Exec(ctx, `UPDATE auth_accounts SET password_hash=$2 WHERE id=$1 AND password_hash IS NULL`, account, hash)
+			if err != nil {
+				return nil, err
+			}
+			if tag.RowsAffected() != 1 {
+				return nil, ErrConflict
+			}
+		}
 		tag, err := tx.Exec(ctx, `UPDATE auth_accounts SET email_verified_at=clock_timestamp() WHERE id=$1 AND email=$2`, account, destination)
 		if err != nil {
 			return nil, err

@@ -279,6 +279,13 @@ func TestHTTPCookieOriginIsolationAndMigration(t *testing.T) {
 	if w = request("POST", "/v1/auth/logout", "{}", h.Origin, cookies[0], sess.CSRF); w.Code != 200 {
 		t.Fatal("logout", w.Code)
 	}
+	down25, e := os.ReadFile("../../migrations/000025_auth_onboarding.down.sql")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.Pool.Exec(ctx, string(down25)); e != nil {
+		t.Fatal(e)
+	}
 	down, e := os.ReadFile("../../migrations/000024_auth_identity.down.sql")
 	if e != nil {
 		t.Fatal(e)
@@ -291,6 +298,13 @@ func TestHTTPCookieOriginIsolationAndMigration(t *testing.T) {
 		t.Fatal(e)
 	}
 	if _, e = s.Pool.Exec(ctx, string(up)); e != nil {
+		t.Fatal(e)
+	}
+	up25, e := os.ReadFile("../../migrations/000025_auth_onboarding.up.sql")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.Pool.Exec(ctx, string(up25)); e != nil {
 		t.Fatal(e)
 	}
 	var count int

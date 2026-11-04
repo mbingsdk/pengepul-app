@@ -86,6 +86,10 @@ func send(w http.ResponseWriter, status int, value any) {
 func failure(w http.ResponseWriter, e error) {
 	status, code := 503, "AUTH_UNAVAILABLE"
 	switch {
+	case errors.Is(e, ErrNotFound):
+		status, code = 404, "NOT_FOUND"
+	case errors.Is(e, ErrStepUp):
+		status, code = 403, "STEP_UP_REQUIRED"
 	case errors.Is(e, ErrAccess):
 		status, code = 401, "ACCESS_REQUIRED"
 	case errors.Is(e, ErrInvalid):
@@ -139,7 +143,7 @@ func (h *HTTP) serve(w http.ResponseWriter, r *http.Request) {
 		failure(w, ErrAccess)
 		return
 	}
-	if r.URL.RawQuery != "" && r.URL.Path != "/v1/auth/platform/tenants" {
+	if r.URL.RawQuery != "" && r.URL.Path != "/v1/auth/platform/tenants" && r.URL.Path != "/v1/auth/platform/invitations" && r.URL.Path != "/v1/auth/platform/applications" && r.URL.Path != "/v1/auth/applications" && r.URL.Path != "/v1/auth/operations" {
 		failure(w, ErrInvalid)
 		return
 	}
@@ -152,6 +156,9 @@ func (h *HTTP) serve(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 8*time.Second)
 	defer cancel()
+	if h.onboardingHTTP(ctx, w, r, token, client, csrf, ip) {
+		return
+	}
 	switch r.Method + " " + r.URL.Path {
 	case "GET /v1/auth/platform/tenants":
 		values, err := url.ParseQuery(r.URL.RawQuery)
