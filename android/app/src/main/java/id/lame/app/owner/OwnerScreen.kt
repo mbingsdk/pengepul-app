@@ -29,7 +29,7 @@ fun ownerProblem(code: String?) = when(code) {
     else -> "Ringkasan belum tersedia. Coba perbarui kembali."
 }
 @Composable fun OwnerScreen(s: OwnerUiState, refresh: ()->Unit, filter: (String?,String?)->Unit,
-    select: (OwnerIdentity)->Unit, report: (() -> Unit)? = null, open: (String,OwnerRow?)->Unit) {
+    select: (OwnerIdentity)->Unit, report: (() -> Unit)? = null, account: (() -> Unit)? = null, open: (String,OwnerRow?)->Unit) {
     var about by remember { mutableStateOf(false) }
     var filters by remember(s.identity) { mutableStateOf(false) }
     var notices by remember(s.identity) { mutableStateOf(false) }
@@ -54,6 +54,7 @@ fun ownerProblem(code: String?) = when(code) {
         Text("Antrean offline HP lain belum tercakup.", style = LameTypography.caption)
     }
     if (about) LameInfoDialog("Tentang ringkasan", { about = false }) {
+        account?.let { LameSecondaryButton("Akun & usaha", { about=false;it() }) }
         Text("Catatan server sesuai akses modul. Data terakhir diketahui bukan posisi real-time.")
         Text("Operasi yang belum terkirim, termasuk dari HP lain, belum tercakup.")
         Text("Usaha ${s.identity?.business.orEmpty()}\nPengguna ${s.identity?.actor.orEmpty()}", style = LameTypography.caption)

@@ -61,9 +61,9 @@ verification 40/peer. Password work has a four-request process bound.
 Eight-digit codes are HMAC-hashed with the challenge key, expire after five minutes, allow
 five wrong attempts and have a 60-second resend cooldown. Wrong attempts commit independently
 of rejection. Delivery occurs after challenge commit; failure never rolls back account data.
-Known/unknown contacts receive generic responses. The production provider is currently
-**BLOCKED**; the in-memory test provider exists only in integration tests. It is not real
-WhatsApp/email delivery. No plaintext OTP is persisted or exposed by the production API.
+Known/unknown contacts receive generic responses. Real delivery remains **BLOCKED** unless
+an official channel is explicitly configured (see AUTH-3 below). The in-memory test provider
+exists only in integration tests. No plaintext OTP is persisted or exposed by the production API.
 
 ## Verification and recovery
 
@@ -141,6 +141,106 @@ form contacts/password/session tokens; while a result is unknown it freezes and 
 original in-memory payload. Reload first recovers the receipt; if none exists the operator must
 re-enter the same request, still using that UUID. It never silently creates a replacement operation.
 
-Web provides real create, invitation status/resend and application approval/rejection. Android
-presentation and device authorization are AUTH-3; HTTP-client acceptance is not an APK claim.
+Web provides real create, invitation status/resend and application approval/rejection. AUTH-2
+HTTP-client acceptance is not an APK claim; native acceptance is recorded separately for AUTH-3.
 No business creation/approval activates Finance, Inventory, Sales, trial, subscription or entitlement.
+
+## AUTH-3: native login, applications and independent device access
+
+Android presents phone/OTP, email/password, new-owner registration and password recovery.
+Phone proof and email/password authenticate the same immutable TENANT account. Platform
+accounts are directed to Web; a client-side role never grants module access. The account page
+loads verified memberships, own invitations (`GET /v1/auth/invitations`), and application status
+from the server. A failed/expired refresh clears visible account data to UNKNOWN/access-required;
+it does not substitute a cached membership. Invitation activation is an explicit action.
+
+New-business submission saves the exact actor-bound operation ID and payload in encrypted
+storage before POST. Every retry checks the original receipt first; response loss, restart and
+double tap cannot generate a replacement application. A completed intent remains recoverable.
+Approval must still happen through the independently authorized Web workflow. Login and
+approval alone issue no module grant, transaction, financial activation or subscription.
+
+Account sessions and application/installation intents use a separate `account_auth` file and
+`lame_account_auth` Android Keystore alias. There is no Room migration. Logout removes only
+the new session after confirmed server revocation; failed offline logout reports uncertainty.
+It never deletes Room/WAL, pending operations, installation proof or pilot credentials. Old
+pilot enrollment remains accessible through an explicit legacy-data action. Newly selected
+Owner navigation is bound to that exact business/account and cannot fall back to another
+stored pilot identity.
+
+### Explicit module provisioning
+
+Migration `000026` records immutable account installations and business-scoped module
+enrollments. An installation has an account-bound random UUID plus 256-bit proof; the server
+stores only the proof hash. `POST /v1/auth/installations` registers it under a verified ANDROID
+session. This creates **no authorization**. `POST /v1/auth/device-access` requires that session,
+installation ID/proof and business ID; it returns only live, explicitly provisioned grants for
+the same account, membership and installation. Web cookies cannot use these endpoints.
+
+A legitimate database operator must first review account, membership, installation and
+each module's scope/expiry separately. Server and CLI share a private random 32-byte base64
+`AUTH_ENROLLMENT_KEY`, distinct from `AUTH_CHALLENGE_KEY`. Store the key in deployment secret
+management, never CLI arguments, screenshots or source control. The provisioner requires
+`AUTH_DEVICE_MAX_GRANT_HOURS` (explicit reviewed ceiling, 1..720 hours; no default):
+
+```sh
+go run ./cmd/provision-account-device \
+  --business-id <UUID> --account-id <UUID> --installation-id <UUID> \
+  --module <FIELD|PURCHASE|FINANCE|INVENTORY|SALES> --role <membership-role> \
+  --scopes <explicit-module-scopes> --expires-at <RFC3339> \
+  --operator <operator-reference> --approval <approved-scope-reference> --reason <reason>
+```
+
+This is a privileged database-operator command, not a public grant endpoint. Approval references
+record accountability; they are not authentication. The database connection must own the identity
+schema (or be a database superuser). An ordinary platform login cannot invoke it or inherit its
+authority. Operators can inspect `auth_client_installations` by account ID to select the registered
+installation; the proof hash and encrypted bearer must not be exported. A second active grant is
+not silently created for the same installation/business/module.
+
+The command calls existing independent module provisioners and creates a **fresh** device; it
+never adopts an old device ID or queue. FIELD uses only `weighing.write`; PURCHASE requires
+`purchase.manage`; Finance/Inventory/Sales retain their existing independently approved scopes.
+FIELD_WORKER cannot receive financial grants. Operator/approval/reason, database actor, deadline
+and immutable audit are stored atomically. The CLI prints only the enrollment ID, never a bearer.
+
+Delivery stores the original bearer encrypted with AES-GCM and identity-bound authenticated
+data. Recovery returns the same device ID/token; it never reissues on a lost response. Android
+checks the actual module capability endpoint before storing its existing Keystore credential,
+and refuses a conflicting local actor/device. A partially prepared group of independent modules
+is recoverable by retry; it is not represented as a single all-module permission.
+
+Account-session revocation and independent device-grant revocation are different boundaries:
+logout/reset revokes account sessions, **not** existing offline module grants. Those retain their
+explicit scope/expiry/revocation contracts. Controlled account disable additionally revokes all
+devices issued through this enrollment mechanism; legacy pilot devices are unaffected. New FIELD
+credentials have server-enforced expiry and cannot be substituted by Finance/Inventory/Sales
+tokens on weighing routes. Existing Phase 1A pilot credentials retain their previous contract.
+
+Lost Keystore/proof, another installation, expired/revoked module grants, role conflict or an
+existing local workspace with a different identity require supervised recovery. No queue is
+discarded, grant silently renewed, or operation reassigned. This version intentionally provides
+same-installation recovery only; cross-device recovery/renewal requires a reviewed protocol.
+Rollback of 000026 revokes its mapped devices before removing enrollment metadata, so expiry
+cannot be bypassed by downgrade. Old businesses/accounts/pilot credentials are preserved.
+
+### Delivery configuration and deployment boundaries
+
+Official WhatsApp Cloud delivery requires all of `AUTH_WHATSAPP_ACCESS_TOKEN`,
+`AUTH_WHATSAPP_PHONE_ID`, `AUTH_WHATSAPP_GRAPH_VERSION`, `AUTH_WHATSAPP_AUTH_TEMPLATE`, and
+`AUTH_WHATSAPP_LANGUAGE`. Configure an approved AUTHENTICATION copy-code template and a
+supported Graph API version; none is invented or silently selected. Requests go only to
+`graph.facebook.com` over HTTPS, have a bounded timeout/response and refuse redirects.
+`SENT` means accepted by the provider, **not** delivered/read; receipt webhooks are not implemented.
+
+Email uses `AUTH_SMTP_HOST`, `AUTH_SMTP_PORT`, `AUTH_SMTP_USER`, `AUTH_SMTP_PASSWORD`, and
+`AUTH_SMTP_FROM`, with mandatory STARTTLS, TLS 1.2+, authenticated SMTP and a bounded deadline.
+No channel configured means BLOCKED, never a generated success. OTP is delivered only to the
+verified/request-bound destination; no plaintext code, password or token is logged. Test mailboxes
+and fixture control routes compile only with Go integration tests, never into `cmd/api`.
+
+Native JSON requests may include `charset=utf-8`; the API continues rejecting other media types,
+charsets, unknown JSON fields, trailing payloads and oversized bodies. Release Android still uses
+the existing intentionally invalid deployment host: production HTTPS and provider credentials must
+be configured and verified separately. Local acceptance does not certify real delivery or production
+recovery. Auth traffic has no dependency on weighing's offline transaction completion.

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"lame.local/backend/internal/platformadmin"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -45,6 +46,18 @@ func Configure(store Store, getenv func(string) string) (*HTTP, error) {
 		return nil, errors.New("AUTH_CHALLENGE_KEY must contain a private random 32-byte base64 key")
 	}
 	store.ChallengeKey = key
+	if configured := getenv("AUTH_ENROLLMENT_KEY"); configured != "" {
+		store.EnrollmentKey, e = base64.StdEncoding.DecodeString(configured)
+		if e != nil || len(store.EnrollmentKey) != 32 {
+			return nil, errors.New("AUTH_ENROLLMENT_KEY requires a separate random 32-byte base64 secret")
+		}
+	}
+	if store.Provider == nil {
+		store.Provider, e = ConfigureDelivery(getenv)
+		if e != nil {
+			return nil, e
+		}
+	}
 	return &HTTP{Store: store, Origin: origin, DevLoopback: dev, slots: make(chan struct{}, 4)}, nil
 }
 func loopback(host string) bool {
@@ -105,8 +118,14 @@ func failure(w http.ResponseWriter, e error) {
 	send(w, status, map[string]string{"code": code})
 }
 func decode(w http.ResponseWriter, r *http.Request, out any) error {
-	if r.Header.Get("Content-Type") != "application/json" {
+	media, params, e := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	if len(r.Header.Values("Content-Type")) != 1 || e != nil || media != "application/json" || len(params) > 1 {
 		return ErrInvalid
+	}
+	for name, value := range params {
+		if name != "charset" || !strings.EqualFold(value, "utf-8") {
+			return ErrInvalid
+		}
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 8192)
 	d := json.NewDecoder(r.Body)

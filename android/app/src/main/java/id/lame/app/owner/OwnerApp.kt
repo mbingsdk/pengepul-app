@@ -22,8 +22,8 @@ import id.lame.app.sales.ui.SalesApp
 import id.lame.app.weighing.ui.FieldApp
 import id.lame.app.ui.designsystem.*
 
-@Composable fun OwnerApp(container: AppContainer) {
-    val model: OwnerViewModel = viewModel(factory=viewModelFactory { initializer { OwnerViewModel(container.ownerRepository) } })
+@Composable fun OwnerApp(container: AppContainer, onAccount: () -> Unit = {}, boundIdentity: OwnerIdentity? = null) {
+    val model: OwnerViewModel = viewModel(key="owner-${boundIdentity ?: "pilot"}",factory=viewModelFactory { initializer { OwnerViewModel(container.ownerRepository,boundIdentity) } })
     val keyboard = LocalSoftwareKeyboardController.current
     val s by model.state.collectAsStateWithLifecycle()
     var showDaily by rememberSaveable { mutableStateOf(false) }
@@ -58,7 +58,7 @@ import id.lame.app.ui.designsystem.*
     // actor/tenant/scope/expiry/revocation checks still gate the route.
     if(target==null || !model.canRemain(target,OwnerIdentity(routeBusiness.orEmpty(),routeActor.orEmpty())) || s.identity==null) {
         OwnerScreen(s,model::refresh,model::filter,{home();model.select(it)},
-            report={showDaily=true},open=::open)
+            report={showDaily=true},account=onAccount,open=::open)
     } else {
         BackHandler { home() }
         Column(Modifier.fillMaxSize()) {

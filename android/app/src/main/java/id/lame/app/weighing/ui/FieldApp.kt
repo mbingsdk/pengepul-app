@@ -30,7 +30,7 @@ import id.lame.app.weighing.data.*
 import id.lame.app.weighing.domain.*
 
 @Composable
-fun FieldApp(container: AppContainer, connectOwner: () -> Unit = {}) {
+fun FieldApp(container: AppContainer, onAccount: () -> Unit = {}, connectOwner: () -> Unit = {}) {
     val model: WeighingViewModel = viewModel(factory = viewModelFactory { initializer { WeighingViewModel(container) } })
     val state by model.state.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
@@ -94,6 +94,7 @@ fun FieldApp(container: AppContainer, connectOwner: () -> Unit = {}) {
                         LameWordmark(); Title(stringResource(R.string.about)); Text(stringResource(R.string.product_description))
                         LameListRow(stringResource(R.string.brand_origin), stringResource(R.string.brand_meaning))
                         Text("Pencatatan timbang disimpan di HP, lalu dikirim saat ada jaringan. Akses pemilik/admin memerlukan kredensial terpisah dari pengelola.")
+                        LameSecondaryButton("Akun & usaha", onAccount)
                         LameSecondaryButton("Hubungkan perangkat", { nav.navigate("enroll") })
                         LameSecondaryButton("Hubungkan pemilik/admin", connectOwner)
                         LameSecondaryButton("Kembali", { nav.popBackStack() })

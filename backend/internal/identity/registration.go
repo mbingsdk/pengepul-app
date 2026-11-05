@@ -131,6 +131,54 @@ type Membership struct {
 	Role       string `json:"role"`
 }
 
+type MyInvitation struct {
+	ID         string `json:"id"`
+	BusinessID string `json:"business_id"`
+	Name       string `json:"name"`
+	Method     string `json:"activation_method"`
+	Status     string `json:"status"`
+	ExpiresAt  string `json:"expires_at"`
+}
+
+func (s Store) MyInvitations(ctx context.Context, token, client string) ([]MyInvitation, error) {
+	tx, e := s.Pool.Begin(ctx)
+	if e != nil {
+		return nil, e
+	}
+	defer tx.Rollback(ctx)
+	sess, e := authorize(ctx, tx, token, client, "", false)
+	if e != nil {
+		return nil, e
+	}
+	if sess.Account.Kind != "TENANT" || !sess.Account.PhoneVerified {
+		return nil, ErrAccess
+	}
+	rows, e := tx.Query(ctx, `SELECT i.id::text,i.business_id::text,b.name,i.activation_method,
+ CASE WHEN x.invitation_id IS NOT NULL THEN 'ACTIVATED' WHEN i.expires_at<=clock_timestamp() THEN 'EXPIRED' ELSE 'INVITED' END,
+ to_char(i.expires_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+ FROM auth_owner_invitations i JOIN businesses b ON b.id=i.business_id LEFT JOIN auth_invitation_activations x ON x.invitation_id=i.id WHERE i.account_id=$1 ORDER BY i.created_at LIMIT 100`, sess.Account.ID)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	out := []MyInvitation{}
+	for rows.Next() {
+		var v MyInvitation
+		if e = rows.Scan(&v.ID, &v.BusinessID, &v.Name, &v.Method, &v.Status, &v.ExpiresAt); e != nil {
+			return nil, e
+		}
+		out = append(out, v)
+	}
+	if e = rows.Err(); e != nil {
+		return nil, e
+	}
+	rows.Close()
+	if e = finish(ctx, tx, sess); e != nil {
+		return nil, e
+	}
+	return out, nil
+}
+
 func (s Store) Memberships(ctx context.Context, token, client string) ([]Membership, error) {
 	tx, e := s.Pool.Begin(ctx)
 	if e != nil {

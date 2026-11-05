@@ -45,7 +45,11 @@ func (s Service) Authenticate(ctx context.Context, token string) (Scope, error) 
 	if err != nil {
 		return Scope{}, err
 	}
-	return Scope{idText(d.BusinessID), idText(d.UserID), idText(d.ID)}, nil
+	scope := Scope{idText(d.BusinessID), idText(d.UserID), idText(d.ID)}
+	if _, err = accountDeviceAccess(ctx, s.Pool, scope, false); err != nil {
+		return Scope{}, err
+	}
+	return scope, nil
 }
 
 type Snapshot struct {
@@ -120,6 +124,10 @@ func (s Service) Apply(ctx context.Context, scope Scope, op Operation) (receipt 
 	if _, err = q.LockWeighingBusiness(ctx, business); err != nil {
 		return
 	}
+	deadline, accessErr := accountDeviceAccess(ctx, tx, scope, true)
+	if accessErr != nil {
+		return receipt, &Fault{"UNAUTHORIZED", "Akses perangkat tidak tersedia. Data lokal tetap disimpan."}
+	}
 	encoded, _ := json.Marshal(op)
 	hash := sha256.Sum256(encoded)
 	prior, found := q.GetWeighingOperation(ctx, dbgen.GetWeighingOperationParams{BusinessID: business, OperationID: UUID(op.OperationID)})
@@ -160,6 +168,15 @@ func (s Service) Apply(ctx context.Context, scope Scope, op Operation) (receipt 
 	result, _ := json.Marshal(receipt)
 	if err = q.RecordWeighingOperation(ctx, dbgen.RecordWeighingOperationParams{BusinessID: business, OperationID: UUID(op.OperationID), DeviceID: UUID(scope.DeviceID), RequestHash: hash[:], Result: result}); err != nil {
 		return
+	}
+	if deadline != nil {
+		var live bool
+		if err = tx.QueryRow(ctx, `SELECT $1::timestamptz>clock_timestamp()`, *deadline).Scan(&live); err != nil {
+			return receipt, err
+		}
+		if !live {
+			return receipt, &Fault{"UNAUTHORIZED", "Akses perangkat berakhir. Data lokal tetap disimpan."}
+		}
 	}
 	err = tx.Commit(ctx)
 	return

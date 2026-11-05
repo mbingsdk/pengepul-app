@@ -11,9 +11,10 @@ import (
 )
 
 type Store struct {
-	Pool         *pgxpool.Pool
-	Provider     Delivery
-	ChallengeKey []byte
+	Pool          *pgxpool.Pool
+	Provider      Delivery
+	ChallengeKey  []byte
+	EnrollmentKey []byte
 }
 type Account struct {
 	ID            string   `json:"id"`
