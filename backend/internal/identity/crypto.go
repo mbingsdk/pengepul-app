@@ -57,7 +57,7 @@ var phonePattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 func Phone(v string) bool { return phonePattern.MatchString(v) }
 func Password(v string) bool {
-	return utf8.ValidString(v) && utf8.RuneCountInString(v) >= 15 && len(v) <= 256
+	return utf8.ValidString(v) && utf8.RuneCountInString(v) >= 8 && len(v) <= 256
 }
 
 // Fixed, bounded PHC parameters prevent corrupted rows from allocating arbitrary memory.

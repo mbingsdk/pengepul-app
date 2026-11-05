@@ -21,7 +21,7 @@ least-privilege runtime role for the HTTP service; never expose migration/bootst
 to browsers. The command grants only four named onboarding permissions: tenants.read,
 tenants.create, owners.invite and applications.review, each under `platform.`.
 
-Passwords have a minimum of 15 characters and a maximum of 256 UTF-8 bytes. Argon2id
+Passwords have a minimum of 8 characters and a maximum of 256 UTF-8 bytes. Argon2id
 uses a random 16-byte salt, 19 MiB, two iterations, one lane and a 32-byte hash, following
 [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 Dependencies added for this purpose: official `x/crypto v0.58.0` and `x/term v0.47.0`.
