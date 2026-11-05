@@ -24,6 +24,25 @@ import java.util.UUID
 class OwnerUiTest {
     @get:Rule val compose=createAndroidComposeRule<ComponentActivity>()
     private fun scroll(text:String)=compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+    @Test fun accountBoundNavigationNeverFallsBackToLegacyIdentity() {
+        val context=ApplicationProvider.getApplicationContext<Context>();val name="owner-auth-${UUID.randomUUID()}.db"
+        val db=openFinanceDb(context,name);val f=OwnerFixture();val store=ViewModelStore()
+        lateinit var denied:OwnerViewModel;lateinit var allowed:OwnerViewModel
+        try {
+            runBlocking {f.seed(db)}
+            compose.runOnUiThread {
+                denied=OwnerViewModel(OwnerRepository(db,f.transport),f.identity.copy(actor=UUID.randomUUID().toString()))
+                allowed=OwnerViewModel(OwnerRepository(db,f.transport),f.identity)
+                store.put("denied",denied);store.put("allowed",allowed)
+            }
+            compose.waitUntil(15000){denied.state.value.ready&&allowed.state.value.ready}
+            assertTrue(denied.state.value.identities.isEmpty());assertNull(denied.state.value.identity)
+            assertNull(denied.state.value.view.overview)
+            assertEquals(listOf(f.identity),allowed.state.value.identities)
+            compose.runOnUiThread {denied.select(f.identity)}
+            assertNull(denied.state.value.identity)
+        } finally {compose.runOnUiThread{store.clear()};db.close();context.deleteDatabase(name)}
+    }
     @Test fun viewModelFiltersOriginalNavigationRefreshAndRevocationAtLargeFont() {
         val context=ApplicationProvider.getApplicationContext<Context>();val name="owner-ui-${UUID.randomUUID()}.db"
         val db=openFinanceDb(context,name);val f=OwnerFixture();val store=ViewModelStore();lateinit var model:OwnerViewModel

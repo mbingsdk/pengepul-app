@@ -8,13 +8,17 @@ import kotlinx.coroutines.flow.*
 data class OwnerUiState(val ready: Boolean = false, val busy: Boolean = false, val identities: List<OwnerIdentity> = emptyList(),
     val identity: OwnerIdentity? = null, val view: OwnerView = OwnerView(), val source: String? = null, val code: String? = null,
     val permittedSections: Set<String> = emptySet())
-class OwnerViewModel(private val repo: OwnerRepository): ViewModel() {
+class OwnerViewModel(private val repo: OwnerRepository, private val boundIdentity: OwnerIdentity? = null): ViewModel() {
     private val mutable = MutableStateFlow(OwnerUiState())
     val state = mutable.asStateFlow()
     private var watching: Job? = null
     private var refreshing: Job? = null
     private var generation = 0
-    init { viewModelScope.launch { val ids = repo.identities(); mutable.value = OwnerUiState(ready=true,identities=ids); ids.firstOrNull()?.let(::select) } }
+    init { viewModelScope.launch {
+        val ids = repo.identities().filter { boundIdentity == null || it == boundIdentity }
+        mutable.value = OwnerUiState(ready=true,identities=ids)
+        ids.firstOrNull()?.let(::select)
+    } }
     fun select(i: OwnerIdentity) {
         if(i !in mutable.value.identities) return
         generation++; watching?.cancel(); refreshing?.cancel()

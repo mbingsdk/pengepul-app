@@ -30,6 +30,7 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 // Manual application-scoped composition keeps DI simple at this stage.
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+    val authRepository by lazy { id.lame.app.auth.AuthRepository(id.lame.app.auth.authApi(BuildConfig.API_BASE_URL), id.lame.app.auth.AuthVault(appContext)) }
     val documentRepository by lazy {
         id.lame.app.documents.DocumentRepository(id.lame.app.documents.DocumentAccess(database),
             id.lame.app.documents.HttpDocumentTransport(BuildConfig.API_BASE_URL),
