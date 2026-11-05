@@ -60,7 +60,7 @@ func run() error {
 	if _, e = identity.Email(*email); e != nil || !identity.Phone(*phone) {
 		return errors.New("valid email and E.164 phone required")
 	}
-	fmt.Fprint(os.Stderr, "Password (minimum 15 characters): ")
+	fmt.Fprint(os.Stderr, "Password (minimum 8 characters): ")
 	first, e := term.ReadPassword(int(os.Stdin.Fd()))
 	fmt.Fprintln(os.Stderr)
 	if e != nil {
